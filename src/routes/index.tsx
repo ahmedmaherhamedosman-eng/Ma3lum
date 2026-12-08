@@ -1,6 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import {
+  RealisticCertificateIcon,
+  RealisticCommunityIcon,
+  RealisticMobileIcon,
+  RealisticQuizIcon,
+  RealisticTargetIcon,
+  RealisticVideoIcon,
+} from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
 import { CourseCard } from "@/components/CourseCard";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
@@ -88,12 +96,54 @@ const platformInfo: Record<string, { label: string; icon: string; color: string 
 };
 
 const featureKeys = [
-  { icon: "▶", titleKey: "home.feat1Title", descKey: "home.feat1Desc" },
-  { icon: "✓", titleKey: "home.feat2Title", descKey: "home.feat2Desc" },
-  { icon: "🏅", titleKey: "home.feat3Title", descKey: "home.feat3Desc" },
-  { icon: "👥", titleKey: "home.feat4Title", descKey: "home.feat4Desc" },
-  { icon: "📱", titleKey: "home.feat5Title", descKey: "home.feat5Desc" },
-  { icon: "🎯", titleKey: "home.feat6Title", descKey: "home.feat6Desc" },
+  {
+    icon: RealisticVideoIcon,
+    titleKey: "home.feat1Title",
+    descKey: "home.feat1Desc",
+    iconBox: "bg-blue-50/80 border-blue-200/70 dark:bg-blue-950/40 dark:border-blue-500/25",
+    glow: "bg-blue-500/5 group-hover:bg-blue-500/10",
+    hoverBorder: "hover:border-blue-500/35",
+  },
+  {
+    icon: RealisticQuizIcon,
+    titleKey: "home.feat2Title",
+    descKey: "home.feat2Desc",
+    iconBox: "bg-emerald-50/80 border-emerald-200/70 dark:bg-emerald-950/40 dark:border-emerald-500/25",
+    glow: "bg-emerald-500/5 group-hover:bg-emerald-500/10",
+    hoverBorder: "hover:border-emerald-500/35",
+  },
+  {
+    icon: RealisticCertificateIcon,
+    titleKey: "home.feat3Title",
+    descKey: "home.feat3Desc",
+    iconBox: "bg-amber-50/80 border-amber-200/70 dark:bg-amber-950/40 dark:border-amber-500/25",
+    glow: "bg-amber-500/5 group-hover:bg-amber-500/10",
+    hoverBorder: "hover:border-amber-500/35",
+  },
+  {
+    icon: RealisticCommunityIcon,
+    titleKey: "home.feat4Title",
+    descKey: "home.feat4Desc",
+    iconBox: "bg-indigo-50/80 border-indigo-200/70 dark:bg-indigo-950/40 dark:border-indigo-500/25",
+    glow: "bg-indigo-500/5 group-hover:bg-indigo-500/10",
+    hoverBorder: "hover:border-indigo-500/35",
+  },
+  {
+    icon: RealisticMobileIcon,
+    titleKey: "home.feat5Title",
+    descKey: "home.feat5Desc",
+    iconBox: "bg-sky-50/80 border-sky-200/70 dark:bg-sky-950/40 dark:border-sky-500/25",
+    glow: "bg-sky-500/5 group-hover:bg-sky-500/10",
+    hoverBorder: "hover:border-sky-500/35",
+  },
+  {
+    icon: RealisticTargetIcon,
+    titleKey: "home.feat6Title",
+    descKey: "home.feat6Desc",
+    iconBox: "bg-rose-50/80 border-rose-200/70 dark:bg-rose-950/40 dark:border-rose-500/25",
+    glow: "bg-rose-500/5 group-hover:bg-rose-500/10",
+    hoverBorder: "hover:border-rose-500/35",
+  },
 ] as const;
 
 function HomePage() {
@@ -372,17 +422,34 @@ function HomePage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featureKeys.map((feature) => (
-              <div key={feature.titleKey} className="group relative bg-card rounded-2xl border border-border p-6 card-hover overflow-hidden">
-                <div className="absolute top-0 end-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors" />
-                <div className="relative w-14 h-14 rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 flex items-center justify-center mb-4 text-primary text-2xl ring-1 ring-primary/10">
-                  {feature.icon}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {featureKeys.map((feature, index) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={feature.titleKey}
+                  className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${feature.hoverBorder}`}
+                >
+                  <div className={`pointer-events-none absolute -top-10 -end-10 h-32 w-32 rounded-full blur-2xl transition-colors duration-300 ${feature.glow}`} />
+                  <div className="relative mb-5 flex items-center justify-between">
+                    <div
+                      className={`flex h-15 w-15 items-center justify-center rounded-2xl border shadow-xs transition-transform duration-300 group-hover:scale-105 ${feature.iconBox}`}
+                    >
+                      <Icon className="h-10 w-10" />
+                    </div>
+                    <span className="text-xs font-bold tracking-wider text-muted-foreground/50">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h3 className="relative mb-2 text-lg font-bold text-card-foreground">
+                    {t(feature.titleKey)}
+                  </h3>
+                  <p className="relative text-sm leading-relaxed text-muted-foreground">
+                    {t(feature.descKey)}
+                  </p>
                 </div>
-                <h3 className="relative text-lg font-bold text-card-foreground mb-2">{t(feature.titleKey)}</h3>
-                <p className="relative text-sm text-muted-foreground leading-relaxed">{t(feature.descKey)}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

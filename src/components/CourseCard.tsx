@@ -160,14 +160,14 @@ export function CourseCard({
 
   return (
     <article
-      className="group relative flex min-h-[31rem] h-full flex-col overflow-hidden rounded-[1.35rem] border border-primary/10 bg-card text-card-foreground shadow-[0_8px_30px_-18px_oklch(0.25_0.08_255_/_0.45)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/35 hover:shadow-[0_24px_55px_-20px_oklch(0.42_0.16_255_/_0.38)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-card-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/35 hover:shadow-[0_20px_45px_-18px_rgba(37,99,235,0.22)] dark:hover:shadow-[0_20px_45px_-18px_rgba(59,130,246,0.28)]"
     >
-      <div className="absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-primary via-primary-glow to-warm" />
-      {/* Image */}
+      {/* Cover Image */}
       <button
+        type="button"
         onClick={handleStart}
         disabled={loading}
-        className="relative h-52 overflow-hidden text-start disabled:opacity-70 sm:h-56"
+        className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden bg-muted text-start disabled:opacity-70"
         aria-label={`فتح كورس ${title}`}
       >
         {image ? (
@@ -175,127 +175,130 @@ export function CourseCard({
             src={image}
             alt={title}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
-          <div className="w-full h-full gradient-hero flex items-center justify-center">
-            <BookOpen className="w-12 h-12 text-white/40" />
+          <div className="gradient-hero flex h-full w-full items-center justify-center">
+            <BookOpen className="h-12 w-12 text-sky-200/80" />
           </div>
         )}
 
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent opacity-90 transition-opacity group-hover:opacity-100" />
-        <div className="absolute -end-10 -top-10 h-28 w-28 rounded-full bg-white/15 blur-2xl transition-transform duration-500 group-hover:scale-150" />
+        {/* Subtle gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent transition-opacity duration-300 group-hover:from-slate-950/85" />
 
         {/* Play button on hover */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="bg-white rounded-full p-3 shadow-xl scale-90 group-hover:scale-100 transition-transform">
-            <PlayCircle className="w-7 h-7 text-primary" fill="currentColor" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 group-hover:opacity-100">
+          <div className="scale-90 rounded-full bg-white/95 p-3 shadow-xl ring-4 ring-white/25 backdrop-blur-md transition-transform duration-300 group-hover:scale-100">
+            <PlayCircle className="h-7 w-7 text-blue-600" fill="currentColor" />
           </div>
         </div>
 
         {/* Top badges */}
-        <div className="absolute top-3 start-3 flex gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-slate-900 shadow-sm backdrop-blur-md dark:bg-slate-950/80 dark:text-white">
-            <Sparkles className="h-3 w-3 text-primary" />
-            {category}
+        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+          <span className="inline-flex max-w-[60%] items-center gap-1.5 truncate rounded-full border border-white/25 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-900 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/80 dark:text-slate-100">
+            <Sparkles className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400" />
+            <span className="truncate">{category}</span>
           </span>
-        </div>
 
-        {/* Price badge */}
-        <div className="absolute top-3 end-3">
           <span
-            className={`text-xs font-bold px-3 py-1.5 rounded-full shadow-md ${
+            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold shadow-sm backdrop-blur-md ${
               isFree
-                ? "bg-primary text-primary-foreground"
-                : "bg-gradient-to-r from-warm to-[oklch(0.75_0.18_60)] text-warm-foreground"
+                ? "bg-blue-600/95 text-white"
+                : "bg-gradient-to-r from-warm to-amber-500 text-white"
             }`}
           >
             {isFree ? t("courses.free") : priceLabel}
           </span>
         </div>
 
-        {/* Enrolled badge */}
-        {isEnrolled && (
-          <div className="absolute bottom-3 start-3">
-            <span className="flex items-center gap-1 rounded-full border border-white/20 bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground shadow-md">
-              <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
+        {/* Bottom image badges */}
+        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+          {isEnrolled ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-600/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
               <BadgeCheck className="h-3 w-3" />
               {t("card.enrolled")}
             </span>
-          </div>
-        )}
+          ) : (
+            <span />
+          )}
 
-        {/* Level on image bottom */}
-        {level && (
-          <div className="absolute bottom-3 end-3">
-            <span className="rounded-full border border-white/20 bg-slate-950/75 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur-md">
+          {level && (
+            <span className="rounded-full border border-white/15 bg-slate-950/70 px-2.5 py-1 text-[10px] font-medium text-white/95 shadow-sm backdrop-blur-md">
               {level}
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </button>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className="flex flex-1 flex-col p-5">
         {/* Title */}
-        <button onClick={handleStart} disabled={loading} className="text-start disabled:opacity-70">
-          <h3 className="min-h-[2.8rem] line-clamp-2 text-[1.05rem] font-extrabold leading-snug text-card-foreground transition-colors group-hover:text-primary">
+        <button
+          type="button"
+          onClick={handleStart}
+          disabled={loading}
+          className="cursor-pointer text-start disabled:opacity-70"
+        >
+          <h3 className="line-clamp-2 min-h-[2.75rem] text-base font-bold leading-snug tracking-tight text-card-foreground transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
             {title}
           </h3>
         </button>
 
         {/* Description */}
-        <p className="mt-2 line-clamp-2 min-h-[2.25rem] text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 line-clamp-2 min-h-[2.35rem] text-[13px] leading-relaxed text-muted-foreground">
           {description}
         </p>
 
-        {/* Rating */}
-        <div className="mt-4 flex items-center gap-2 rounded-lg bg-muted/45 px-2.5 py-2">
-          <StarRating value={rating} size="sm" readOnly />
-          <span className="text-xs font-semibold text-foreground">
-            {rating > 0 ? rating.toFixed(1) : "—"}
-          </span>
-          {ratingCount > 0 && (
-            <span className="text-[11px] text-muted-foreground">({ratingCount} {t("card.rating")})</span>
-          )}
+        {/* Rating & Stats */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-border/50 py-2.5 text-xs">
+          <div className="flex items-center gap-1.5">
+            <StarRating value={rating} size="sm" readOnly />
+            <span className="font-bold text-foreground">
+              {rating > 0 ? rating.toFixed(1) : "—"}
+            </span>
+            {ratingCount > 0 && (
+              <span className="text-[11px] text-muted-foreground">
+                ({ratingCount})
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 font-semibold text-blue-700 dark:text-blue-300">
+              <Users className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              {students.toLocaleString(lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US")}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
+              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              {lessons} {lessons === 1 ? t("courses.lesson") : t("courses.lessons")}
+            </span>
+          </div>
         </div>
 
-        {/* Stats */}
-        <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-lg border border-blue-500/10 bg-blue-500/10 px-2.5 py-1 text-blue-700 dark:text-blue-300">
-            <Users className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            {students.toLocaleString(lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US")}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/10 bg-amber-500/10 px-2.5 py-1 text-amber-700 dark:text-amber-300">
-            <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            {lessons} {lessons === 1 ? t("courses.lesson") : t("courses.lessons")}
-          </span>
-        </div>
-
-        {/* Footer */}
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/60 pt-4">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-primary/15">
+        {/* Instructor & CTA Footer */}
+        <div className="mt-auto flex flex-col gap-3 pt-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-border shadow-xs">
               <img src="/logo.png" alt="شعار معلوم" className="h-full w-full object-contain" />
             </div>
-            <span className="text-xs font-medium text-muted-foreground truncate">
+            <span className="truncate text-xs font-medium text-muted-foreground">
               {instructor || "معلوم"}
             </span>
           </div>
+
           <button
+            type="button"
             onClick={handleStart}
             disabled={loading}
-            className={`inline-flex max-w-[58%] items-center justify-center gap-1 rounded-xl px-3 py-2 text-[11px] font-bold transition-all disabled:opacity-50 ${
-              isEnrolled
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:-translate-y-0.5 hover:bg-primary/90"
-                : isFree
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/30 hover:-translate-y-0.5 hover:bg-primary/90"
-                : "bg-gradient-to-r from-warm to-amber-500 text-white shadow-md shadow-warm/25 hover:-translate-y-0.5 hover:from-amber-500 hover:to-orange-500"
+            className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 ${
+              isEnrolled || isFree
+                ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md hover:shadow-blue-600/30 dark:bg-blue-500 dark:hover:bg-blue-600"
+                : "bg-gradient-to-r from-warm to-amber-500 text-white shadow-sm shadow-warm/25 hover:-translate-y-0.5 hover:from-amber-500 hover:to-orange-500 hover:shadow-md"
             }`}
           >
-            {ctaLabel}
-            {!loading && <ArrowLeft className="w-3 h-3" />}
+            <span>{ctaLabel}</span>
+            {!loading && <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />}
           </button>
         </div>
       </div>

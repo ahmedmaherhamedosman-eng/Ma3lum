@@ -47,9 +47,9 @@ const primaryLinks = [
 
 // Secondary nav (inside "المزيد" dropdown)
 const moreLinks = [
-  { to: "/play", labelKey: "nav.play", icon: Gamepad2 },
-  { to: "/books", labelKey: "nav.books", icon: BookOpen },
-  { to: "/teach-with-us", labelKey: "nav.teachWithUs", icon: GraduationCap },
+  { to: "/play", labelKey: "nav.play", icon: Gamepad2, iconClass: "text-violet-600 dark:text-violet-400", badgeClass: "bg-violet-500/10" },
+  { to: "/books", labelKey: "nav.books", icon: BookOpen, iconClass: "text-sky-600 dark:text-sky-400", badgeClass: "bg-sky-500/10" },
+  { to: "/teach-with-us", labelKey: "nav.teachWithUs", icon: GraduationCap, iconClass: "text-emerald-600 dark:text-emerald-400", badgeClass: "bg-emerald-500/10" },
 ] as const;
 
 export function Header() {
@@ -149,7 +149,7 @@ export function Header() {
                 align="end"
                 className="w-56 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 z-50 rounded-2xl border-border shadow-elevated p-1.5"
               >
-                {moreLinks.map(({ to, labelKey, icon: LinkIcon }) => {
+                {moreLinks.map(({ to, labelKey, icon: LinkIcon, iconClass, badgeClass }) => {
                   const active = location.pathname === to;
                   return (
                     <DropdownMenuItem key={to} asChild>
@@ -159,7 +159,9 @@ export function Header() {
                           active ? "bg-primary/10 text-primary font-medium" : ""
                         }`}
                       >
-                        <LinkIcon className="h-4 w-4 opacity-75 shrink-0" />
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${badgeClass}`}>
+                          <LinkIcon className={`h-4 w-4 ${iconClass}`} />
+                        </span>
                         <span>{t(labelKey)}</span>
                       </Link>
                     </DropdownMenuItem>
@@ -253,7 +255,7 @@ export function Header() {
                   >
                     <DropdownMenuItem asChild>
                       <Link to="/my-courses" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer">
-                        <BookOpenCheck className="h-4 w-4 text-primary" />
+                        <BookOpenCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                         <span>{t("nav.myCourses")}</span>
                       </Link>
                     </DropdownMenuItem>
@@ -265,13 +267,13 @@ export function Header() {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/my-results" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer">
-                        <FileCheck2 className="h-4 w-4 text-emerald-600" />
+                        <FileCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                         <span>{t("nav.myResults")}</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/profile" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer">
-                        <UserIcon className="h-4 w-4 text-muted-foreground" />
+                        <UserIcon className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                         <span>{t("nav.profile")}</span>
                       </Link>
                     </DropdownMenuItem>
@@ -280,13 +282,13 @@ export function Header() {
                       <>
                         <DropdownMenuItem asChild>
                           <Link to="/instructor/students" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer text-primary font-medium">
-                            <Presentation className="h-4 w-4" />
+                            <Presentation className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                             <span>طلابي المرتبطون</span>
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to="/instructor/live" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer text-foreground font-medium">
-                            <Presentation className="h-4 w-4 text-muted-foreground" />
+                            <Presentation className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                             <span>{t("nav.teacher")}</span>
                           </Link>
                         </DropdownMenuItem>
@@ -295,7 +297,7 @@ export function Header() {
                     {isAdmin && (
                       <DropdownMenuItem asChild>
                         <Link to="/admin" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer text-primary font-medium">
-                          <ShieldCheck className="h-4 w-4" />
+                          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                           <span>{t("nav.admin")}</span>
                         </Link>
                       </DropdownMenuItem>
@@ -402,18 +404,20 @@ export function Header() {
               <div className="space-y-1.5">
                 <p className="px-2 text-[11px] font-semibold text-muted-foreground">{t("nav.more")}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {moreLinks.map(({ to, labelKey, icon: LinkIcon }) => (
+                  {moreLinks.map(({ to, labelKey, icon: LinkIcon, iconClass, badgeClass }) => (
                     <Link
                       key={to}
                       to={to}
                       onClick={() => setMobileOpen(false)}
-                      className={`min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors active:scale-[0.98] ${
+                      className={`min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors active:scale-[0.98] ${
                         location.pathname === to
                           ? "bg-primary/10 text-primary font-semibold"
                           : "bg-muted/40 text-foreground/85 hover:bg-muted/70"
                       }`}
                     >
-                      <LinkIcon className="h-4 w-4 shrink-0 opacity-75" />
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${badgeClass}`}>
+                        <LinkIcon className={`h-4 w-4 ${iconClass}`} />
+                      </span>
                       <span className="truncate">{t(labelKey)}</span>
                     </Link>
                   ))}
@@ -454,7 +458,7 @@ export function Header() {
                       onClick={() => setMobileOpen(false)}
                       className="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-muted/50 hover:bg-muted active:scale-[0.98]"
                     >
-                      <UserIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <UserIcon className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
                       <span>{t("nav.profile")}</span>
                     </Link>
                     {isInstructor && !isAdmin && (

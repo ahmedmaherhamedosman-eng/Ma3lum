@@ -1,0 +1,19 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Run every 3 days at 00:00 UTC to prevent Supabase free tier from pausing
+    - cron: "0 0 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            "https://qwdifepbaxylvvymbfls.supabase.co/rest/v1/categories?select=id&limit=1")
+          echo "Supabase ping HTTP status: $status"
+          test "$status" -ge 200 -a "$status" -lt 400

@@ -1,0 +1,447 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  PlayCircle,
+  RefreshCw,
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { getLessonVideoPath } from "@/lib/lessonVideos";
+import { getVideoEmbedInfo } from "@/lib/mediaLinks";
+
+type PlayerMode = "lesson" | "course_preview" | "direct";
+
+type PlaybackPayload =
+  | { kind: "empty" }
+  | { kind: "native"; src: string }
+  | { kind: "embed"; provider: "youtube" | "gdrive" | "vimeo"; embedUrl: string };
+
+export interface Ma3lumVideoPlayerProps {
+  mode: PlayerMode;
+  lessonId?: string;
+  courseId?: string;
+  /** Only used in admin direct preview mode */
+  directUrl?: string | null;
+  title?: string;
+  poster?: string | null;
+  resumeSeconds?: number;
+  completed?: boolean;
+  studentLabel?: string | null;
+  onProgressSeconds?: (seconds: number) => void;
+  onEnded?: () => void;
+  className?: string;
+}
+
+function formatTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const total = Math.floor(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function Ma3lumVideoPlayer({
+  mode,
+  lessonId,
+  courseId,
+  directUrl,
+  title = "فيديو الدرس",
+  poster,
+  resumeSeconds = 0,
+  completed = false,
+  studentLabel,
+  onProgressSeconds,
+  onEnded,
+  className = "",
+}: Ma3lumVideoPlayerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const lastReportedRef = useRef<number>(0);
+
+  const [payload, setPayload] = useState<PlaybackPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Native player controls state
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+
+  const resolvePlayback = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+
+    try {
+      if (mode === "direct") {
+        if (!directUrl) {
+          setPayload({ kind: "empty" });
+          return;
+        }
+        const storagePath = getLessonVideoPath(directUrl);
+        if (storagePath) {
+          const { data, error } = await supabase.storage
+            .from("lesson-videos")
+            .createSignedUrl(storagePath, 60 * 60);
+          if (error || !data?.signedUrl) {
+            throw new Error(error?.message || "تعذر تجهيز معاينة الفيديو");
+          }
+          setPayload({ kind: "native", src: data.signedUrl });
+          return;
+        }
+        const embed = getVideoEmbedInfo(directUrl);
+        if (embed) {
+          setPayload({ kind: "embed", provider: embed.provider, embedUrl: embed.embedUrl });
+          return;
+        }
+        setPayload({ kind: "native", src: directUrl });
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke<PlaybackPayload & { error?: string }>(
+        "lesson-video-access",
+        {
+          body: { mode, lessonId, courseId },
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message || "تعذر التحقق من صلاحية مشاهدة الفيديو");
+      }
+      if (data && "error" in data && data.error) {
+        throw new Error(data.error);
+      }
+      setPayload(data || { kind: "empty" });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الفيديو");
+      setPayload(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [mode, lessonId, courseId, directUrl]);
+
+  useEffect(() => {
+    void resolvePlayback();
+  }, [resolvePlayback]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      void v.play();
+    } else {
+      v.pause();
+    }
+  };
+
+  const toggleMute = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const next = !isMuted;
+    v.muted = next;
+    setIsMuted(next);
+  };
+
+  const handleVolumeChange = (val: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = val;
+    v.muted = val === 0;
+    setVolume(val);
+    setIsMuted(val === 0);
+  };
+
+  const handleSeek = (val: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = val;
+    setCurrentTime(val);
+  };
+
+  const cycleSpeed = () => {
+    const speeds = [0.75, 1, 1.25, 1.5, 2];
+    const next = speeds[(speeds.indexOf(playbackRate) + 1) % speeds.length];
+    if (videoRef.current) videoRef.current.playbackRate = next;
+    setPlaybackRate(next);
+  };
+
+  const toggleFullscreen = async () => {
+    const el = containerRef.current;
+    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (v?.webkitEnterFullscreen) {
+        v.webkitEnterFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen rejection on restricted browsers
+    }
+  };
+
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <div
+      ref={containerRef}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 shadow-2xl shadow-primary/10 ring-1 ring-border/50 select-none group ${className}`}
+    >
+      {/* Loading State */}
+      {loading && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 text-center">
+          <Loader2 className="h-9 w-9 animate-spin text-primary-glow" />
+          <p className="text-sm font-semibold text-white/90">جاري التحقق وتحضير الفيديو بأمان...</p>
+        </div>
+      )}
+
+      {/* Error State */}
+      {!loading && errorMsg && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950 text-white p-5 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/20 text-destructive">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <p className="text-sm sm:text-base font-bold max-w-md">{errorMsg}</p>
+          <button
+            type="button"
+            onClick={() => void resolvePlayback()}
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 active:scale-95 transition-all"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!loading && !errorMsg && payload?.kind === "empty" && (
+        poster ? (
+          <img src={poster} alt={title} className="h-full w-full object-contain bg-muted" />
+        ) : (
+          <div className="h-full w-full flex flex-col items-center justify-center gradient-hero text-primary-foreground gap-3 p-4 text-center">
+            <PlayCircle size={48} className="opacity-85" />
+            <p className="text-base sm:text-lg font-semibold">الفيديو قيد التحضير</p>
+            <p className="text-xs opacity-80">يمكنك متابعة المحتوى المكتوب أدناه</p>
+          </div>
+        )
+      )}
+
+      {/* Protected Embedded Player (Google Drive / YouTube / Vimeo) */}
+      {!loading && !errorMsg && payload?.kind === "embed" && (
+        <>
+          <iframe
+            src={payload.embedUrl}
+            title={title}
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            className="h-full w-full border-0"
+          />
+          {/* Block Google Drive's top-right pop-out ("Open in Drive") button */}
+          {payload.provider === "gdrive" && (
+            <div
+              aria-hidden="true"
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-0 right-0 z-10 h-14 w-16 bg-transparent"
+              title="مشغل معلوم المحمي"
+            />
+          )}
+        </>
+      )}
+
+      {/* Custom Native Ma3lum HTML5 Player */}
+      {!loading && !errorMsg && payload?.kind === "native" && (
+        <>
+          <video
+            ref={videoRef}
+            src={payload.src}
+            poster={poster || undefined}
+            playsInline
+            preload="metadata"
+            controlsList="nodownload noplaybackrate"
+            disablePictureInPicture
+            onClick={togglePlay}
+            onWaiting={() => setBuffering(true)}
+            onCanPlay={() => setBuffering(false)}
+            onPlay={() => {
+              setIsPlaying(true);
+              setBuffering(false);
+            }}
+            onPause={() => setIsPlaying(false)}
+            onLoadedMetadata={(e) => {
+              const v = e.currentTarget;
+              setDuration(v.duration || 0);
+              if (resumeSeconds > 5 && v.duration && resumeSeconds < v.duration - 5) {
+                v.currentTime = resumeSeconds;
+                setCurrentTime(resumeSeconds);
+              }
+            }}
+            onTimeUpdate={(e) => {
+              const sec = e.currentTarget.currentTime;
+              setCurrentTime(sec);
+              if (onProgressSeconds && Math.abs(sec - lastReportedRef.current) >= 10) {
+                lastReportedRef.current = sec;
+                onProgressSeconds(Math.floor(sec));
+              }
+            }}
+            onEnded={() => {
+              setIsPlaying(false);
+              onEnded?.();
+            }}
+            onError={() => {
+              setErrorMsg("تعذر تشغيل الفيديو، يرجى المحاولة مرة أخرى.");
+            }}
+            className="h-full w-full bg-black object-contain cursor-pointer"
+          />
+
+          {/* Center Play / Buffering Overlay */}
+          {(!isPlaying || buffering) && (
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? "إيقاف مؤقت" : "تشغيل الفيديو"}
+              className="absolute inset-0 flex items-center justify-center bg-black/25 transition-opacity"
+            >
+              <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/90 text-white shadow-xl shadow-primary/30 backdrop-blur-sm transition-transform hover:scale-105 active:scale-95">
+                {buffering ? (
+                  <Loader2 className="h-7 w-7 animate-spin" />
+                ) : (
+                  <Play className="h-7 w-7 fill-current ms-0.5" />
+                )}
+              </span>
+            </button>
+          )}
+
+          {/* Custom Bottom Control Bar */}
+          <div
+            dir="ltr"
+            className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pt-8 pb-2.5 text-white transition-opacity"
+          >
+            {/* Seek Bar */}
+            <input
+              type="range"
+              min={0}
+              max={duration || 100}
+              step={0.5}
+              value={currentTime}
+              onChange={(e) => handleSeek(Number(e.target.value))}
+              aria-label="شريط تقدم الفيديو"
+              className="w-full h-1.5 mb-2 cursor-pointer accent-amber-400 rounded-lg"
+              style={{
+                background: `linear-gradient(to right, #f59e0b ${progressPct}%, rgba(255,255,255,0.25) ${progressPct}%)`,
+              }}
+            />
+
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? "إيقاف" : "تشغيل"}
+                  className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                >
+                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? "إلغاء الكتم" : "كتم الصوت"}
+                    className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  >
+                    {isMuted || volume === 0 ? (
+                      <VolumeX className="h-4 w-4 text-white/75" />
+                    ) : (
+                      <Volume2 className="h-4 w-4" />
+                    )}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={isMuted ? 0 : volume}
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                    aria-label="مستوى الصوت"
+                    className="hidden sm:block w-16 h-1 cursor-pointer accent-white"
+                  />
+                </div>
+
+                <span className="tabular-nums text-[11px] text-white/85">
+                  {formatTime(currentTime)} / {formatTime(duration)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={cycleSpeed}
+                  className="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-[11px] font-bold tabular-nums transition"
+                  title="سرعة التشغيل"
+                >
+                  {playbackRate}x
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={isFullscreen ? "إنهاء ملء الشاشة" : "ملء الشاشة"}
+                  className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                >
+                  {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Subtle Brand / Protection Badge */}
+      {!loading && !errorMsg && payload && payload.kind !== "empty" && (
+        <div className="pointer-events-none absolute top-2.5 start-2.5 z-10 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold text-white/85 backdrop-blur-md">
+          <ShieldCheck className="h-3 w-3 text-amber-400" />
+          <span>معلوم</span>
+          {studentLabel && <span className="hidden sm:inline text-white/65">• {studentLabel}</span>}
+        </div>
+      )}
+
+      {/* Completed Badge */}
+      {completed && (
+        <div className="pointer-events-none absolute top-2.5 end-2.5 z-10 bg-success text-success-foreground text-[11px] font-bold px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1 backdrop-blur-sm">
+          <CheckCircle2 size={13} /> مكتمل
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,2 @@
+-- The canonical payments table is created in
+-- 20260415172505_0755ce40-e343-44db-9b41-e721a9e91841.sql.

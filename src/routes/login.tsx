@@ -1,0 +1,212 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { SITE_URL } from "@/lib/site-url";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
+import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
+
+export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirect =
+      typeof search.redirect === "string" && search.redirect.startsWith("/")
+        ? search.redirect
+        : undefined;
+    return redirect ? { redirect } : {};
+  },
+  head: () => ({
+    meta: [
+      { title: "تسجيل الدخول — معلوم" },
+      { name: "description", content: "سجّل دخولك لمنصة معلوم التعليمية" },
+    ],
+  }),
+  component: LoginPage,
+});
+
+async function isProfileComplete(userId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("profiles")
+    .select("full_name, age, phone, country")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return !!(data && data.full_name && data.age && data.phone && data.country);
+}
+
+function LoginPage() {
+  const navigate = useNavigate();
+  const { redirect } = Route.useSearch();
+  const redirectTo = redirect && redirect !== "/login" ? redirect : "/dashboard";
+  const goToRedirect = useCallback(() => {
+    void navigate({ href: redirectTo, replace: true });
+  }, [navigate, redirectTo]);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const checkExistingSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+
+      if (!mounted || !user) return;
+
+      if (!(await isProfileComplete(user.id))) {
+        navigate({ to: "/complete-profile" });
+        return;
+      }
+
+      goToRedirect();
+    };
+
+    void checkExistingSession();
+
+    return () => {
+      mounted = false;
+    };
+  }, [navigate, goToRedirect]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const identifier = email.trim();
+    const loginEmail = identifier.includes("@")
+      ? identifier
+      : `${identifier.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@students.ma3lum.app`;
+
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
+
+    if (signInError) {
+      setError(translateAuthError(signInError.message));
+      setLoading(false);
+      return;
+    }
+
+    if (data.user && !(await isProfileComplete(data.user.id))) {
+      navigate({ to: "/complete-profile" });
+      return;
+    }
+
+    goToRedirect();
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setLoading(true);
+    const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
+
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${origin}/login${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""}`,
+      },
+    });
+
+    if (oauthError) {
+      setError(translateAuthError(oauthError.message));
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthLayout title="مرحباً بعودتك" subtitle="سجّل دخولك لمتابعة دروسك وتقدمك التعليمي">
+      {error && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-xl p-3.5 mb-5 text-center font-medium">
+          {error}
+        </div>
+      )}
+
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="w-full gap-3 rounded-xl h-11 font-semibold"
+        disabled={loading}
+        onClick={handleGoogleSignIn}
+      >
+        <GoogleIcon />
+        المتابعة باستخدام Google
+      </Button>
+
+      <div className="relative my-6">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-card px-3 text-muted-foreground">أو عبر البريد الإلكتروني</span>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="email">البريد الإلكتروني أو اسم المستخدم</Label>
+          <div className="relative">
+            <Mail className="h-4 w-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              id="email"
+              type="text"
+              autoComplete="username"
+              placeholder="example@email.com أو username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              dir="ltr"
+              className="text-left ps-3.5 pe-10 h-11 rounded-xl"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">كلمة المرور</Label>
+            <Link to="/forgot-password" className="text-xs text-primary font-semibold hover:underline">
+              نسيت كلمة المرور؟
+            </Link>
+          </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+              className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+            <Lock className="h-4 w-4 text-muted-foreground absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              dir="ltr"
+              className="text-left ps-10 pe-10 h-11 rounded-xl"
+              minLength={6}
+            />
+          </div>
+        </div>
+
+        <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
+          <LogIn className="h-4 w-4" />
+          {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
+        </Button>
+      </form>
+
+      <p className="text-center text-sm text-muted-foreground mt-6">
+        ليس لديك حساب بعد؟{" "}
+        <Link to="/signup" className="text-primary font-bold hover:underline">
+          أنشئ حساباً مجانياً
+        </Link>
+      </p>
+    </AuthLayout>
+  );
+}

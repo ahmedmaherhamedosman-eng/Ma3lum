@@ -1,0 +1,7 @@
+project_id = "qwdifepbaxylvvymbfls"
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.lesson-video-access]
+verify_jwt = false

@@ -1,0 +1,49 @@
+{
+  "id": "/",
+  "name": "معلوم — منصة تعليمية عربية متكاملة",
+  "short_name": "معلوم",
+  "description": "منصة معلوم التعليمية للطلاب العرب. كورسات في العلوم والرياضيات واللغات والبرمجة.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["education", "books"],
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "shortcuts": [
+    {
+      "name": "الكورسات",
+      "short_name": "الكورسات",
+      "url": "/courses",
+      "icons": [{ "src": "/logo.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "الاختبارات",
+      "short_name": "الاختبارات",
+      "url": "/quizzes",
+      "icons": [{ "src": "/logo.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "لوحة التحكم",
+      "short_name": "لوحتي",
+      "url": "/dashboard",
+      "icons": [{ "src": "/logo.png", "sizes": "192x192" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

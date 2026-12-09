@@ -99,12 +99,12 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-slate-900 shadow-[0_4px_24px_rgb(15_23_42_/_0.05)]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-3">
+      <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr]">
           {/* Brand */}
           <Link
             to="/"
-            className="flex items-center shrink-0"
+            className="flex items-center shrink-0 xl:justify-self-start"
             aria-label="معلوم"
           >
             <BrandLogo size="sm" subtitle={t("brand.subtitle")} />
@@ -113,7 +113,7 @@ export function Header() {
           {/* Desktop Navigation */}
           <nav
             aria-label={t("nav.menu")}
-            className="hidden lg:flex items-center gap-1 rounded-2xl border border-border/60 bg-muted/40 p-1"
+            className="hidden lg:flex items-center gap-1 rounded-2xl border border-border/60 bg-muted/40 p-1 xl:justify-self-center"
           >
             {primaryLinks.map((link) => {
               const active = location.pathname === link.to;
@@ -173,10 +173,10 @@ export function Header() {
           </nav>
 
           {/* Desktop Actions & Account */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 xl:justify-self-end">
             {/* Social Links */}
             <div
-              className="hidden xl:flex items-center gap-1 pe-1"
+              className="hidden 2xl:flex items-center gap-1 pe-1"
               aria-label="صفحاتنا على مواقع التواصل الاجتماعي"
             >
               {socialLinks.map(({ label, href, icon: Icon }) => (

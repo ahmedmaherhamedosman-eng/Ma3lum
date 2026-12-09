@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { MessageCircle, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TeacherStudentChat } from "@/components/chat/TeacherStudentChat";
+import { AdminDirectChat } from "@/components/chat/AdminDirectChat";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,13 +11,26 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface ChatThread {
-  linkId: string;
-  name: string;
-  subtitle?: string;
-  avatarUrl?: string | null;
-  viewerRole: "student" | "teacher";
-}
+type ChatThread =
+  | {
+      kind: "teacher_student";
+      id: string;
+      linkId: string;
+      name: string;
+      subtitle?: string;
+      avatarUrl?: string | null;
+      viewerRole: "student" | "teacher";
+    }
+  | {
+      kind: "admin_direct";
+      id: string;
+      participantUserId: string;
+      participantRole: "student" | "teacher";
+      viewerRole: "student" | "teacher" | "admin";
+      name: string;
+      subtitle?: string;
+      avatarUrl?: string | null;
+    };
 
 interface HeaderChatButtonProps {
   userId?: string;
@@ -37,60 +51,143 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
     }
     setLoading(true);
     try {
-      if (isInstructor && !isAdmin) {
+      const nextThreads: ChatThread[] = [];
+
+      if (isAdmin) {
+        // Admin sees direct conversations from students and teachers
+        const { data: directRows } = await supabase
+          .from("admin_direct_messages" as never)
+          .select("participant_user_id, participant_role, message, created_at")
+          .order("created_at", { ascending: false });
+
+        const rows = (directRows as unknown as Array<{
+          participant_user_id: string;
+          participant_role: "student" | "teacher";
+          message: string;
+          created_at: string;
+        }> | null) || [];
+
+        const latestByUser = new Map<
+          string,
+          { participant_role: "student" | "teacher"; message: string }
+        >();
+        for (const row of rows) {
+          if (!latestByUser.has(row.participant_user_id)) {
+            latestByUser.set(row.participant_user_id, {
+              participant_role: row.participant_role,
+              message: row.message,
+            });
+          }
+        }
+
+        const participantIds = Array.from(latestByUser.keys());
+        const profileMap: Record<string, { name: string; avatar: string | null }> = {};
+        if (participantIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from("profiles")
+            .select("user_id, full_name, avatar_url")
+            .in("user_id", participantIds);
+          (profiles || []).forEach((p) => {
+            if (p.full_name) {
+              profileMap[p.user_id] = { name: p.full_name, avatar: p.avatar_url ?? null };
+            }
+          });
+        }
+
+        for (const [uid, info] of latestByUser.entries()) {
+          const profile = profileMap[uid];
+          const roleLabel = info.participant_role === "teacher" ? "معلم" : "طالب";
+          nextThreads.push({
+            kind: "admin_direct",
+            id: `admin-${uid}`,
+            participantUserId: uid,
+            participantRole: info.participant_role,
+            viewerRole: "admin",
+            name: profile?.name || roleLabel,
+            subtitle: `${roleLabel} • ${info.message}`,
+            avatarUrl: profile?.avatar ?? null,
+          });
+        }
+
+        setThreads(nextThreads);
+        return;
+      }
+
+      // Direct chat with Admin is always available for logged-in teachers & students
+      const myRole: "teacher" | "student" = isInstructor ? "teacher" : "student";
+      nextThreads.push({
+        kind: "admin_direct",
+        id: `admin-self-${userId}`,
+        participantUserId: userId,
+        participantRole: myRole,
+        viewerRole: myRole,
+        name: "الإدارة (الدعم والمتابعة)",
+        subtitle: myRole === "teacher" ? "تواصل مباشر بين المعلم والأدمن" : "تواصل مباشر بين الطالب والأدمن",
+      });
+
+      if (isInstructor) {
         const { data: apps } = await supabase
           .from("teacher_applications")
           .select("id")
-          .eq("user_id", userId);
+          .eq("instructor_user_id", userId);
         const teacherIds = (apps || []).map((a) => a.id);
+
         if (teacherIds.length > 0) {
           const { data: links } = await supabase
             .from("teacher_students")
             .select("id, student_user_id, subject")
             .in("teacher_id", teacherIds)
-            .eq("status", "active")
             .order("created_at", { ascending: false });
+
           const studentIds = Array.from(new Set((links || []).map((l) => l.student_user_id)));
-          const profileMap: Record<string, string> = {};
+          const profileMap: Record<string, { name: string; avatar: string | null }> = {};
           if (studentIds.length > 0) {
             const { data: profiles } = await supabase
               .from("profiles")
-              .select("id, full_name")
-              .in("id", studentIds);
+              .select("user_id, full_name, avatar_url")
+              .in("user_id", studentIds);
             (profiles || []).forEach((p) => {
-              if (p.full_name) profileMap[p.id] = p.full_name;
+              if (p.full_name) {
+                profileMap[p.user_id] = { name: p.full_name, avatar: p.avatar_url ?? null };
+              }
             });
           }
-          setThreads(
-            (links || []).map((l) => ({
+
+          (links || []).forEach((l) => {
+            const profile = profileMap[l.student_user_id];
+            nextThreads.push({
+              kind: "teacher_student",
+              id: `ts-${l.id}`,
               linkId: l.id,
-              name: profileMap[l.student_user_id] || "طالب",
-              subtitle: l.subject || undefined,
+              name: profile?.name || "طالب",
+              subtitle: l.subject ? `طالب • ${l.subject}` : "طالب مرتبط بك",
+              avatarUrl: profile?.avatar ?? null,
               viewerRole: "teacher",
-            }))
-          );
-          return;
+            });
+          });
         }
+      } else {
+        const { data: studentLinks } = await supabase
+          .from("teacher_students")
+          .select("id, subject, teacher:teacher_applications(full_name, specialization, teaching_subject, profile_image_url)")
+          .eq("student_user_id", userId)
+          .order("created_at", { ascending: false });
+
+        (studentLinks || []).forEach((row) => {
+          const teacher = Array.isArray(row.teacher) ? row.teacher[0] : row.teacher;
+          nextThreads.push({
+            kind: "teacher_student",
+            id: `ts-${row.id}`,
+            linkId: row.id,
+            name: teacher?.full_name || "المعلم",
+            subtitle: row.subject || teacher?.teaching_subject || teacher?.specialization || "معلمك المرتبط",
+            avatarUrl: teacher?.profile_image_url ?? null,
+            viewerRole: "student",
+          });
+        });
       }
 
-      // Default: student view (linked teachers)
-      const { data: studentLinks } = await supabase
-        .from("teacher_students")
-        .select("id, subject, teacher:teacher_applications(full_name, specialization, teaching_subject, profile_image_url)")
-        .eq("student_user_id", userId)
-        .eq("status", "active");
-
-      const mapped: ChatThread[] = (studentLinks || []).map((row) => {
-        const teacher = Array.isArray(row.teacher) ? row.teacher[0] : row.teacher;
-        return {
-          linkId: row.id,
-          name: teacher?.full_name || "المعلم",
-          subtitle: row.subject || teacher?.teaching_subject || teacher?.specialization || undefined,
-          avatarUrl: teacher?.profile_image_url ?? null,
-          viewerRole: "student",
-        };
-      });
-      setThreads(mapped);
+      setThreads(nextThreads);
     } finally {
       setLoading(false);
     }
@@ -141,7 +238,7 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
                 className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                إدارة المحادثات
+                لوحة المحادثات
               </Link>
             )}
           </div>
@@ -152,9 +249,9 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
                 <MessageCircle className="h-5 w-5" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-bold">تواصل مع معلميك مباشرة</p>
+                <p className="text-sm font-bold">تواصل مع معلميك أو الإدارة</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  سجّل الدخول لفتح المحادثات المباشرة مع المعلمين المرتبطين بك.
+                  سجّل الدخول لفتح المحادثات المباشرة مع المعلمين المرتبطين بك أو الإدارة.
                 </p>
               </div>
               <div className="flex gap-2 pt-1">
@@ -174,62 +271,67 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
             <div className="p-6 text-center text-xs text-muted-foreground">جاري تحميل المحادثات...</div>
           ) : threads.length === 0 ? (
             <div className="p-5 text-center space-y-3">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-bold">لا توجد محادثات نشطة حالياً</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  عند الاشتراك في الدروس الخصوصية أو ربطك بمعلم ستظهر المحادثات هنا مباشرة.
-                </p>
-              </div>
-              <div className="flex gap-2 pt-1">
-                <Link to="/private-lessons" className="flex-1" onClick={() => setOpen(false)}>
-                  <Button size="sm" variant="outline" className="w-full rounded-xl text-xs">
-                    الدروس الخصوصية
+              <p className="text-sm font-bold">لا توجد رسائل مباشرة بعد</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                يمكنك متابعة جميع محادثات المعلمين والطلاب من لوحة المحادثات.
+              </p>
+              {isAdmin && (
+                <Link to="/admin/messages" className="block" onClick={() => setOpen(false)}>
+                  <Button size="sm" variant="hero" className="w-full rounded-xl text-xs">
+                    فتح لوحة المحادثات
                   </Button>
                 </Link>
-                <Link to="/contact" className="flex-1" onClick={() => setOpen(false)}>
-                  <Button size="sm" variant="ghost" className="w-full rounded-xl text-xs">
-                    الدعم الفني
-                  </Button>
-                </Link>
-              </div>
+              )}
             </div>
           ) : (
             <div className="max-h-80 overflow-y-auto divide-y divide-border/60">
-              {threads.map((thread) => (
-                <button
-                  key={thread.linkId}
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    setActiveChat(thread);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-muted/60"
-                >
-                  {thread.avatarUrl ? (
-                    <img
-                      src={thread.avatarUrl}
-                      alt={thread.name}
-                      className="h-9 w-9 shrink-0 rounded-full object-cover border border-border"
-                    />
-                  ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400">
-                      <UserCheck className="h-4 w-4" />
+              {threads.map((thread) => {
+                const isAdminThread = thread.kind === "admin_direct";
+                return (
+                  <button
+                    key={thread.id}
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setActiveChat(thread);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-muted/60"
+                  >
+                    {thread.avatarUrl ? (
+                      <img
+                        src={thread.avatarUrl}
+                        alt={thread.name}
+                        className="h-9 w-9 shrink-0 rounded-full object-cover border border-border"
+                      />
+                    ) : (
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                          isAdminThread
+                            ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                            : "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                        }`}
+                      >
+                        {isAdminThread ? <ShieldCheck className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{thread.name}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {thread.subtitle || "اضغط لفتح المحادثة المباشرة"}
+                      </p>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{thread.name}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {thread.subtitle || "اضغط لفتح المحادثة المباشرة"}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-lg bg-sky-500/10 px-2 py-1 text-[10px] font-bold text-sky-600 dark:text-sky-400">
-                    فتح
-                  </span>
-                </button>
-              ))}
+                    <span
+                      className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold ${
+                        isAdminThread
+                          ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                          : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                      }`}
+                    >
+                      فتح
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </DropdownMenuContent>
@@ -242,13 +344,24 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
           onClick={() => setActiveChat(null)}
         >
           <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <TeacherStudentChat
-              linkId={activeChat.linkId}
-              title={`محادثة مع ${activeChat.name}`}
-              subtitle={activeChat.subtitle}
-              viewerRole={activeChat.viewerRole}
-              onClose={() => setActiveChat(null)}
-            />
+            {activeChat.kind === "teacher_student" ? (
+              <TeacherStudentChat
+                linkId={activeChat.linkId}
+                title={`محادثة مع ${activeChat.name}`}
+                subtitle={activeChat.subtitle}
+                viewerRole={activeChat.viewerRole}
+                onClose={() => setActiveChat(null)}
+              />
+            ) : (
+              <AdminDirectChat
+                participantUserId={activeChat.participantUserId}
+                participantRole={activeChat.participantRole}
+                viewerRole={activeChat.viewerRole}
+                title={activeChat.viewerRole === "admin" ? `محادثة مع ${activeChat.name}` : activeChat.name}
+                subtitle={activeChat.subtitle}
+                onClose={() => setActiveChat(null)}
+              />
+            )}
           </div>
         </div>
       )}

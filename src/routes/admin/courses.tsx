@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Award,
   BookOpen,
+  Calendar,
   Copy,
   Eye,
   FileText,
@@ -68,6 +69,8 @@ function AdminCourses() {
   const [bulkSelected, setBulkSelected] = useState<Set<string>>(new Set());
   const [materialsCourse, setMaterialsCourse] = useState<{ id: string; title: string } | null>(null);
 
+  const todayDateInput = () => new Date().toISOString().slice(0, 10);
+
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -81,6 +84,7 @@ function AdminCourses() {
     lessons_count: 0,
     is_published: false,
     certificate_requirement: "completion" as CertificateRequirement,
+    created_at: todayDateInput(),
   });
   const [certConfig, setCertConfig] = useState<CourseCertificateConfig>({
     theme: "royal_blue",
@@ -141,6 +145,7 @@ function AdminCourses() {
       lessons_count: 0,
       is_published: false,
       certificate_requirement: "completion",
+      created_at: todayDateInput(),
     });
     setCertConfig({
       theme: "royal_blue",
@@ -161,9 +166,11 @@ function AdminCourses() {
       toast.error("أدخل اسم الكورس");
       return;
     }
+    const { created_at: createdAtDate, ...restForm } = form;
     const payload = {
-      ...form,
+      ...restForm,
       price: form.is_free ? 0 : form.price,
+      ...(createdAtDate ? { created_at: new Date(`${createdAtDate}T12:00:00`).toISOString() } : {}),
       certificate_config:
         form.certificate_requirement === "none" ? null : (certConfig as unknown as Json),
     };
@@ -207,6 +214,7 @@ function AdminCourses() {
       is_published: course.is_published,
       certificate_requirement: ((course as Course & { certificate_requirement?: CertificateRequirement })
         .certificate_requirement || "completion") as CertificateRequirement,
+      created_at: course.created_at ? course.created_at.slice(0, 10) : todayDateInput(),
     });
     const rawCert = (course.certificate_config as CourseCertificateConfig | null) || {};
     setCertConfig({
@@ -425,6 +433,18 @@ function AdminCourses() {
                 value={form.lessons_count}
                 onChange={(e) => setForm({ ...form, lessons_count: Number(e.target.value) })}
                 min={0}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-primary" />
+                تاريخ إنشاء الكورس
+              </Label>
+              <Input
+                type="date"
+                value={form.created_at}
+                onChange={(e) => setForm({ ...form, created_at: e.target.value })}
+                dir="ltr"
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
@@ -769,13 +789,14 @@ function AdminCourses() {
                 <th className="text-right p-3.5 font-semibold text-muted-foreground">السعر</th>
                 <th className="text-right p-3.5 font-semibold text-muted-foreground hidden sm:table-cell">الطلاب والتقدم</th>
                 <th className="text-right p-3.5 font-semibold text-muted-foreground hidden md:table-cell">الحالة</th>
+                <th className="text-right p-3.5 font-semibold text-muted-foreground hidden lg:table-cell">تاريخ الإنشاء</th>
                 <th className="text-right p-3.5 font-semibold text-muted-foreground">المحتوى والإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-6">
+                  <td colSpan={7} className="p-6">
                     <div className="space-y-3">
                       <Skeleton className="h-12 rounded-xl" />
                       <Skeleton className="h-12 rounded-xl" />
@@ -784,7 +805,7 @@ function AdminCourses() {
                 </tr>
               ) : filteredCourses.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-10 text-center text-muted-foreground">
+                  <td colSpan={7} className="p-10 text-center text-muted-foreground">
                     لا توجد كورسات مطابقة حالياً.
                   </td>
                 </tr>
@@ -846,6 +867,16 @@ function AdminCourses() {
                           }`}
                         >
                           {course.is_published ? "منشور" : "مسودة"}
+                        </span>
+                      </td>
+                      <td className="p-3.5 hidden lg:table-cell whitespace-nowrap text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1 font-medium text-foreground/80">
+                          <Calendar className="h-3.5 w-3.5 text-primary" />
+                          {new Date(course.created_at).toLocaleDateString("ar-EG", {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          })}
                         </span>
                       </td>
                       <td className="p-3.5">

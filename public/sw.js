@@ -1,5 +1,5 @@
-const CACHE_NAME = "ma3lum-static-v1";
-const CORE_ASSETS = ["/", "/logo.png", "/manifest.webmanifest"];
+const CACHE_NAME = "ma3lum-static-v2";
+const CORE_ASSETS = ["/logo.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,24 +40,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets (images, CSS, JS, fonts)
+  // Network-first for hashed assets so new deployments never hit stale chunks
   if (
     url.pathname.startsWith("/assets/") ||
     /\.(png|jpg|jpeg|svg|webp|woff2?|css|js)$/i.test(url.pathname)
   ) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
   }
 });

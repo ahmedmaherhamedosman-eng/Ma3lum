@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { playNotificationSound } from "@/lib/notificationSound";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,8 +36,31 @@ export function UserNotificationsBell({ userId }: { userId: string }) {
   useEffect(() => {
     void load();
     const interval = window.setInterval(() => void load(), 60000);
-    return () => window.clearInterval(interval);
-  }, [load]);
+
+    const channel = supabase
+      .channel(`user-notifications-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "user_notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const next = payload.new as UserNotification;
+          setItems((prev) => (prev.some((i) => i.id === next.id) ? prev : [next, ...prev].slice(0, 15)));
+          playNotificationSound(next.title.includes("رسالة") || next.title.includes("رد") ? "message" : "default");
+          toast.info(next.title, { description: next.message, duration: 7000 });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.clearInterval(interval);
+      void supabase.removeChannel(channel);
+    };
+  }, [load, userId]);
 
   const unreadCount = items.filter((i) => !i.is_read).length;
 

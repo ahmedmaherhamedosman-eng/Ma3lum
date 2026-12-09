@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { playNotificationSound } from "@/lib/notificationSound";
 
 interface WatcherSession {
   id: string;
@@ -45,6 +46,7 @@ export function SessionRemindersWatcher() {
           if (!localStorage.getItem(key1h)) {
             localStorage.setItem(key1h, "1");
             const mins = Math.round(diffMinutes);
+            playNotificationSound("reminder");
             toast.info(`⏰ تذكير: حصتك "${s.title}" تبدأ خلال ${mins} دقيقة`, {
               description: `الموعد: الساعة ${s.session_time}`,
               action: {
@@ -61,6 +63,7 @@ export function SessionRemindersWatcher() {
           const keyStart = `ma3lum_reminded_start_${s.id}`;
           if (!localStorage.getItem(keyStart)) {
             localStorage.setItem(keyStart, "1");
+            playNotificationSound("reminder");
             toast.success(`🔴 حان الآن موعد حصتك "${s.title}"!`, {
               description: "اضغط للدخول إلى رابط الحصة المباشرة",
               action: {

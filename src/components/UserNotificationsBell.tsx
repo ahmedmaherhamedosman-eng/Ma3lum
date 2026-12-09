@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ interface UserNotification {
 export function UserNotificationsBell({ userId }: { userId: string }) {
   const [items, setItems] = useState<UserNotification[]>([]);
   const [open, setOpen] = useState(false);
+  const instanceId = useId();
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -38,7 +39,7 @@ export function UserNotificationsBell({ userId }: { userId: string }) {
     const interval = window.setInterval(() => void load(), 60000);
 
     const channel = supabase
-      .channel(`user-notifications-${userId}`)
+      .channel(`user-notifications-${userId}-${instanceId}`)
       .on(
         "postgres_changes",
         {
@@ -60,7 +61,7 @@ export function UserNotificationsBell({ userId }: { userId: string }) {
       window.clearInterval(interval);
       void supabase.removeChannel(channel);
     };
-  }, [load, userId]);
+  }, [load, userId, instanceId]);
 
   const unreadCount = items.filter((i) => !i.is_read).length;
 

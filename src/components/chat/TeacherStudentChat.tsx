@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { Eye, MessageCircle, RefreshCw, Send, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,7 @@ export function TeacherStudentChat({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const instanceId = useId();
 
   const loadMessages = useCallback(async () => {
     setLoading(true);
@@ -66,7 +67,7 @@ export function TeacherStudentChat({
     void loadMessages();
 
     const channel = supabase
-      .channel(`ts-chat-${linkId}`)
+      .channel(`ts-chat-${linkId}-${instanceId}`)
       .on(
         "postgres_changes",
         {
@@ -85,7 +86,7 @@ export function TeacherStudentChat({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [linkId, loadMessages]);
+  }, [linkId, loadMessages, instanceId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { UserNotificationsBell } from "@/components/UserNotificationsBell";
+import { HeaderChatButton } from "@/components/chat/HeaderChatButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -196,6 +197,7 @@ export function Header() {
             <InstallAppButton variant="compact" />
             <LanguageSwitcher />
 
+            <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
             {user && <UserNotificationsBell userId={user.id} />}
 
             {user && (
@@ -327,6 +329,7 @@ export function Header() {
             <span className="hidden sm:inline-flex">
               <LanguageSwitcher />
             </span>
+            <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
             {user && <UserNotificationsBell userId={user.id} />}
             {user && (
               <Link

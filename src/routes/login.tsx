@@ -39,8 +39,8 @@ function LoginPage() {
   const { redirect } = Route.useSearch();
   const redirectTo = redirect && redirect !== "/login" ? redirect : "/dashboard";
   const goToRedirect = useCallback(() => {
-    void navigate({ href: redirectTo, replace: true });
-  }, [navigate, redirectTo]);
+    window.location.replace(redirectTo);
+  }, [redirectTo]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

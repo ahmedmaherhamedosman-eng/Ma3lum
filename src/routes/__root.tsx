@@ -37,6 +37,52 @@ function NotFoundComponent() {
   );
 }
 
+function RootErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  const handleHardReload = async () => {
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      /* ignore */
+    }
+    reset();
+    window.location.reload();
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4" dir="rtl">
+      <div className="max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm space-y-4">
+        <div className="text-3xl">⚠️</div>
+        <h2 className="text-lg font-bold text-foreground">حدث خطأ غير متوقع</h2>
+        <p className="text-xs text-muted-foreground break-words" dir="ltr">
+          {error?.message || "Unexpected error"}
+        </p>
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => void handleHardReload()}
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          >
+            تحديث الصفحة
+          </button>
+          <a
+            href="/"
+            className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            الرئيسية
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -79,6 +125,7 @@ export const Route = createRootRoute({
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
+  errorComponent: RootErrorComponent,
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {

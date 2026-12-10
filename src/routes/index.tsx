@@ -14,6 +14,7 @@ import { CourseCard } from "@/components/CourseCard";
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
+import { Ma3lumLibrarySection, type LibraryBook } from "@/components/Ma3lumLibrarySection";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
 import { type TeacherProfileRow } from "@/lib/teachers";
@@ -158,6 +159,7 @@ function HomePage() {
   const [liveSessions, setLiveSessions] = useState<LiveRow[]>([]);
   const [specialties, setSpecialties] = useState<SpecialtyRow[]>([]);
   const [teachers, setTeachers] = useState<TeacherProfileRow[]>([]);
+  const [books, setBooks] = useState<LibraryBook[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
@@ -194,7 +196,7 @@ function HomePage() {
 
   useEffect(() => {
     (async () => {
-      const [coursesRes, postsRes, liveRes, specRes, teachersRes] = await Promise.all([
+      const [coursesRes, postsRes, liveRes, specRes, teachersRes, booksRes] = await Promise.all([
         supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
           .eq("is_published", true).order("created_at", { ascending: false }).limit(8),
         supabase.from("posts").select("id,title,excerpt,image_url,published_at")
@@ -209,6 +211,13 @@ function HomePage() {
           .eq("status", "accepted")
           .eq("is_home_visible", true)
           .order("display_order", { ascending: true }),
+        supabase
+          .from("books")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order")
+          .order("created_at", { ascending: false })
+          .limit(12),
       ]);
 
       setCourses(coursesRes.data || []);
@@ -216,6 +225,7 @@ function HomePage() {
       setLiveSessions(liveRes.data || []);
       setSpecialties(specRes.data || []);
       setTeachers((teachersRes.data as TeacherProfileRow[] | null) || []);
+      setBooks((booksRes.data as LibraryBook[] | null) || []);
 
       // Fetch current user's enrollments to mark cards correctly
       const { data: { session } } = await supabase.auth.getSession();
@@ -426,6 +436,9 @@ function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Ma3lum Library */}
+      <Ma3lumLibrarySection books={books} />
 
       {/* Latest Posts */}
       {posts.length > 0 && (

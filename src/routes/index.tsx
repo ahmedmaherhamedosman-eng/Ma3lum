@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { CourseCard } from "@/components/CourseCard";
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
+import { HomeSideDecorations } from "@/components/HomeSideDecorations";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
 import { type TeacherProfileRow } from "@/lib/teachers";
@@ -229,7 +230,8 @@ function HomePage() {
   }, []);
 
   return (
-    <div className="overflow-hidden">
+    <div className="relative overflow-hidden">
+      <HomeSideDecorations />
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
         <div className="hero-reference relative min-h-[500px] sm:min-h-[620px] lg:min-h-[720px] flex items-center">

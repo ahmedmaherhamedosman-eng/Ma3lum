@@ -238,7 +238,7 @@ function HomePage() {
           <div className="absolute bottom-0 -end-20 w-[34rem] h-[34rem] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute inset-0 opacity-40 bg-dots brand-flight-lines pointer-events-none" />
 
-          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24 lg:py-32 w-full">
+          <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 py-14 sm:py-24 lg:py-32 w-full">
             <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 xl:gap-20 items-center">
               <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
                 <div className="inline-flex items-center gap-2 bg-primary/5 backdrop-blur-md border border-primary/15 rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 mb-5 sm:mb-6 shadow-sm">
@@ -287,7 +287,7 @@ function HomePage() {
       {/* Upcoming Live Sessions */}
       {liveSessions.length > 0 && (
         <section className="py-16 bg-gradient-to-b from-warm/5 to-transparent">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between mb-8 flex-wrap gap-3">
               <div>
                 <div className="inline-flex items-center gap-2 bg-warm/10 text-warm rounded-full px-3 py-1 mb-3">
@@ -347,7 +347,7 @@ function HomePage() {
 
       {/* Featured Courses */}
       <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-50/70 via-white to-background dark:from-slate-900/50 dark:via-background dark:to-background">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
             <div className="border-s-4 border-[#0B3B91] ps-4">
               <div className="inline-flex items-center gap-2 bg-blue-50 text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300 rounded-full px-3.5 py-1 mb-2">
@@ -392,7 +392,7 @@ function HomePage() {
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-7">
                   {filteredCourses.map((course) => (
                     <CourseCard
                       key={course.id}
@@ -428,7 +428,7 @@ function HomePage() {
       {/* Latest Posts */}
       {posts.length > 0 && (
         <section className="py-20 lg:py-28 bg-background">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between mb-12 flex-wrap gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 bg-accent/15 text-accent-foreground rounded-full px-4 py-1.5 mb-3">
@@ -474,7 +474,7 @@ function HomePage() {
 
       {/* Features */}
       <section className="py-14 sm:py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10 sm:mb-16">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-1.5 mb-4">
               <span className="text-sm font-bold">{t("home.featuresBadge")}</span>
@@ -523,7 +523,7 @@ function HomePage() {
 
       {/* CTA */}
       <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="relative gradient-hero rounded-3xl p-12 md:p-16 text-center overflow-hidden">
             {/* Decorative elements */}
             <div className="absolute top-0 -end-20 w-64 h-64 bg-warm/20 rounded-full blur-3xl pointer-events-none" />

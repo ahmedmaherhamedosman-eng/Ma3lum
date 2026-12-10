@@ -135,7 +135,7 @@ function CoursesIndexPage() {
 
   return (
     <div className="min-h-[80vh] bg-background">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+      <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-10 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-md">
             <BookOpen className="h-6 w-6" />
@@ -182,7 +182,7 @@ function CoursesIndexPage() {
                 </Button>
               </div>
             ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-7">
                 {filteredCourses.map((course) => (
                   <CourseCard
                     key={course.id}

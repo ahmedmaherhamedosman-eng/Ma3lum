@@ -36,7 +36,7 @@ export function Footer() {
       <div className="absolute -top-32 -end-24 h-80 w-80 rounded-full bg-white/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -start-24 h-72 w-72 rounded-full bg-sky-300/10 blur-3xl pointer-events-none" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-14 pb-12">
+      <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 pt-14 pb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Column 1: Brand & Social */}
           <div className="lg:col-span-4 space-y-5">
@@ -156,7 +156,7 @@ export function Footer() {
 
       {/* Bottom Legal & Copyright Strip */}
       <div className="relative border-t border-white/10 bg-black/15">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-white/75">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-white/75">
           <p>© {new Date().getFullYear()} منصة معلوم التعليمية — جميع الحقوق محفوظة</p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             {legalLinks.map((item) => (

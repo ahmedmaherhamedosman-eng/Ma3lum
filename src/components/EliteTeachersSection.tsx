@@ -23,7 +23,7 @@ export function EliteTeachersSection({ teachers }: EliteTeachersSectionProps) {
       <div className="absolute -top-24 -start-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -end-24 w-80 h-80 rounded-full bg-warm/10 blur-3xl pointer-events-none" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
         <motion.div
           initial="hidden"
           whileInView="visible"

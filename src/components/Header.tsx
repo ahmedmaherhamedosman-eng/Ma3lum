@@ -103,7 +103,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-slate-900 shadow-[0_4px_24px_rgb(15_23_42_/_0.05)]">
-      <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr]">
           {/* Brand */}
           <Link

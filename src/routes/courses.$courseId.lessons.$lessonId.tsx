@@ -27,6 +27,8 @@ import {
   Maximize2,
   Minimize2,
   Award,
+  PanelLeftOpen,
+  Lightbulb,
 } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { QuizAttemptsSummary } from "@/components/quizzes/QuizAttemptsSummary";
@@ -97,9 +99,12 @@ function LessonViewerPage() {
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [progressPct, setProgressPct] = useState(0);
   const [courseTitle, setCourseTitle] = useState("");
+  const [courseImageUrl, setCourseImageUrl] = useState<string | null>(null);
+  const [courseIsFree, setCourseIsFree] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [studentLabel, setStudentLabel] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
@@ -107,7 +112,7 @@ function LessonViewerPage() {
   const [autoCompleted, setAutoCompleted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("content");
   const [commentsCount, setCommentsCount] = useState(0);
   const [courseQuizzes, setCourseQuizzes] = useState<Tables<"html_quizzes">[]>([]);
   const [quizAttempts, setQuizAttempts] = useState<HtmlQuizAttemptRow[]>([]);
@@ -122,7 +127,7 @@ function LessonViewerPage() {
     const load = async () => {
       setLoading(true);
       const [courseRes, lessonRes, lessonsRes, chaptersRes, resourcesRes, commentsRes, lessonQuizzesRes] = await Promise.all([
-        supabase.from("courses").select("title, price, is_free").eq("id", courseId).single(),
+        supabase.from("courses").select("title, price, is_free, image_url").eq("id", courseId).single(),
         supabase
           .from("lessons")
           .select("id, title, description, content, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
@@ -147,7 +152,11 @@ function LessonViewerPage() {
           .order("sort_order"),
       ]);
 
-      if (courseRes.data) setCourseTitle(courseRes.data.title);
+      if (courseRes.data) {
+        setCourseTitle(courseRes.data.title);
+        setCourseImageUrl(courseRes.data.image_url || null);
+        setCourseIsFree(!!(courseRes.data.is_free || courseRes.data.price === 0));
+      }
       if (lessonRes.data) setLesson(lessonRes.data as Lesson);
       if (lessonsRes.data) setAllLessons(lessonsRes.data as Lesson[]);
       if (chaptersRes.data) setChapters(chaptersRes.data);
@@ -212,7 +221,7 @@ function LessonViewerPage() {
 
       setResumeSeconds(0);
       setAutoCompleted(false);
-      setActiveTab("overview");
+      setActiveTab(loadedLesson?.content ? "content" : "overview");
       if (uid) {
         const [progRes, enrollProgRes, currentLessonProgRes, certRes] = await Promise.all([
           supabase.from("lesson_progress").select("lesson_id, completed").eq("user_id", uid).eq("course_id", courseId),
@@ -572,58 +581,80 @@ function LessonViewerPage() {
   const currentChapter = lesson.chapter_id ? chapters.find((c) => c.id === lesson.chapter_id) : null;
 
   return (
-    <div className="min-h-[80vh] flex relative overflow-x-clip bg-gradient-to-b from-secondary/20 via-background to-background">
+    <div className="min-h-[80vh] flex relative overflow-x-clip bg-[#F5F7FB] dark:bg-slate-950">
       {/* Main Column */}
       <div className="flex-1 min-w-0">
-        {/* Sticky Header: Breadcrumb + Progress */}
-        <div className="sticky top-16 sm:top-[4.5rem] z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-border px-3 sm:px-6 py-2.5 sm:py-3 shadow-sm">
+        {/* Sticky Header: Breadcrumbs + Sidebar Toggle + Progress */}
+        <div className="sticky top-16 sm:top-[4.5rem] z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 py-2.5 sm:py-3 shadow-sm">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border bg-muted/50 hover:bg-muted text-xs font-bold text-foreground shrink-0 transition-colors"
+              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FB] dark:bg-slate-800 hover:bg-slate-200/70 text-xs font-bold text-[#17275B] dark:text-slate-100 shrink-0 transition-colors"
               aria-label="محتوى الكورس"
             >
               <Menu size={16} />
-              <span>الدروس</span>
+              <span>محتوى الكورس</span>
             </button>
+            {sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(false)}
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#2455B8]/25 bg-[#2455B8]/10 hover:bg-[#2455B8]/15 text-xs font-bold text-[#17275B] dark:text-blue-300 shrink-0 transition-colors"
+                aria-label="إظهار محتوى الكورس"
+              >
+                <PanelLeftOpen size={15} />
+                <span>محتوى الكورس</span>
+              </button>
+            )}
             <div className="flex-1 min-w-0">
-              <nav className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5 truncate">
-                <Link to="/courses" className="hover:text-primary transition-colors">الكورسات</Link>
+              <nav className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
+                <Link to="/my-courses" className="hover:text-[#2455B8] font-medium transition-colors shrink-0">
+                  كورساتي
+                </Link>
                 <span>›</span>
-                <Link to="/courses/$courseId" params={{ courseId }} className="hover:text-primary transition-colors truncate max-w-[150px]">
+                <Link
+                  to="/courses/$courseId"
+                  params={{ courseId }}
+                  className="hover:text-[#2455B8] font-medium transition-colors truncate max-w-[160px]"
+                >
                   {courseTitle}
                 </Link>
                 {currentChapter && (
                   <>
                     <span>›</span>
-                    <span className="truncate max-w-[100px]">{currentChapter.title}</span>
+                    <span className="truncate max-w-[120px] hidden sm:inline">{currentChapter.title}</span>
                   </>
                 )}
+                <span className="hidden md:inline">›</span>
+                <span className="hidden md:inline font-bold text-[#17275B] dark:text-slate-100 truncate max-w-[200px]">
+                  {lesson.title}
+                </span>
               </nav>
-              <h2 className="text-sm font-bold text-foreground truncate flex items-center gap-2">
-                {completed && <CheckCircle2 size={14} className="text-success shrink-0" />}
-                {lesson.title}
-              </h2>
             </div>
             <div className="flex sm:hidden items-center shrink-0">
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary tabular-nums">
+              <span className="rounded-full bg-[#2455B8]/10 px-2.5 py-1 text-[11px] font-bold text-[#2455B8] tabular-nums">
                 {progressPct}%
               </span>
             </div>
-            <div className="hidden sm:flex flex-col items-end gap-1 min-w-[140px]">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-muted-foreground">{completedProgressSteps}/{totalProgressSteps}</span>
-                <span className="font-bold text-primary tabular-nums">{progressPct}%</span>
+            <div className="hidden sm:flex items-center gap-3 shrink-0">
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {completedProgressSteps}/{totalProgressSteps}
+              </span>
+              <div className="w-28 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#2455B8] to-[#F28B19] transition-all duration-500 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
-              <div className="w-32 h-1.5 bg-muted rounded-full overflow-hidden">
-                <div className="h-full gradient-hero transition-all duration-500" style={{ width: `${progressPct}%` }} />
-              </div>
+              <span className="text-xs font-extrabold text-[#17275B] dark:text-blue-400 tabular-nums">
+                {progressPct}%
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="p-3 sm:p-6 pb-24 lg:pb-8 max-w-5xl mx-auto">
+        <div className="p-3 sm:p-6 pb-24 lg:pb-10 max-w-5xl mx-auto space-y-5">
           {isAdmin && !(lesson as Lesson & { is_published?: boolean }).is_published && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300">
               <span>👁️ وضع معاينة الأدمن — هذا الدرس مسودة ومخفي حالياً عن الطلاب</span>
@@ -746,28 +777,78 @@ function LessonViewerPage() {
                   }, 1500);
                 }
               }}
-              className="mb-4"
+              className="rounded-2xl overflow-hidden shadow-lg shadow-[#17275B]/10 border border-slate-200/80 dark:border-slate-800"
             />
           )}
 
-          {/* Title + Mark Complete (directly under video) */}
-          <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl md:text-3xl font-extrabold text-foreground leading-tight">
+          {/* Lesson Header Card (Title, Meta, Mark Complete, Description) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F28B19]/15 text-[#F28B19] px-3 py-1 text-xs font-extrabold">
+                  <PlayCircle size={13} />
+                  الدرس الحالي
+                </span>
+                {lesson.duration_minutes && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#2455B8]/10 text-[#2455B8] dark:text-blue-300 px-3 py-1 rounded-full">
+                    <Clock size={13} />
+                    {lesson.duration_minutes} دقيقة
+                  </span>
+                )}
+                {lesson.is_preview && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full">
+                    <Eye size={13} /> معاينة مجانية
+                  </span>
+                )}
+              </div>
+
+              {userId && lessonQuizzes.length === 0 && (
+                <Button
+                  variant={completed ? "outline" : "hero"}
+                  size="sm"
+                  onClick={handleMarkComplete}
+                  disabled={marking}
+                  className={
+                    completed
+                      ? "border-emerald-500/50 text-emerald-600 hover:bg-emerald-500/10 rounded-xl"
+                      : "bg-[#2455B8] hover:bg-[#17275B] text-white rounded-xl"
+                  }
+                >
+                  <CheckCircle2 size={16} className={completed ? "text-emerald-600" : ""} />
+                  {completed ? "تم الإكمال ✓" : "تعليم كمكتمل"}
+                </Button>
+              )}
+            </div>
+
+            <div>
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#17275B] dark:text-white leading-tight">
                 {lesson.title}
               </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex flex-wrap items-center gap-2">
+                {currentChapter && (
+                  <>
+                    <span className="font-semibold text-[#2455B8] dark:text-blue-400 flex items-center gap-1">
+                      <Folder size={13} />
+                      {currentChapter.title}
+                    </span>
+                    <span>•</span>
+                  </>
+                )}
+                <span>
+                  الدرس {currentIndex + 1} من {totalLessons}
+                </span>
+              </p>
             </div>
-            {userId && lessonQuizzes.length === 0 && (
-              <Button
-                variant={completed ? "outline" : "hero"}
-                size="lg"
-                onClick={handleMarkComplete}
-                disabled={marking}
-                className={completed ? "border-success/50 text-success hover:bg-success/10" : ""}
-              >
-                <CheckCircle2 size={18} className={completed ? "text-success" : ""} />
-                {completed ? "تم الإكمال ✓" : "تعليم كمكتمل"}
-              </Button>
+
+            {lesson.description && (
+              <div className="flex items-start gap-3 rounded-xl bg-[#F5F7FB] dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 p-3.5 sm:p-4">
+                <span className="w-8 h-8 rounded-lg bg-[#F28B19]/15 text-[#F28B19] flex items-center justify-center shrink-0 mt-0.5">
+                  <Lightbulb size={17} />
+                </span>
+                <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-line">
+                  {lesson.description}
+                </p>
+              </div>
             )}
           </div>
 
@@ -915,31 +996,6 @@ function LessonViewerPage() {
             </section>
           )}
 
-          {/* Quick Info Chips */}
-          <div className="flex flex-wrap items-center gap-2 mb-5 pb-4 border-b border-border/60">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-full">
-              <BookOpen size={13} className="text-blue-600 dark:text-blue-400" />
-              الدرس {currentIndex + 1} من {totalLessons}
-            </span>
-            {lesson.duration_minutes && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-1.5 rounded-full">
-                <Clock size={13} className="text-amber-600 dark:text-amber-400" />
-                {lesson.duration_minutes} دقيقة
-              </span>
-            )}
-            {currentChapter && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-300 px-3 py-1.5 rounded-full">
-                <Folder size={13} className="text-violet-600 dark:text-violet-400" />
-                {currentChapter.title}
-              </span>
-            )}
-            {lesson.is_preview && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-full">
-                <Eye size={13} className="text-emerald-600 dark:text-emerald-400" /> معاينة مجانية
-              </span>
-            )}
-          </div>
-
           {/* Course Completed / Certificate Banner */}
           {userId && (courseCertificate || progressPct >= 100) && (
             <div className="mb-5 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/70 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -981,46 +1037,74 @@ function LessonViewerPage() {
           )}
 
           {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
-            <TabsList className="w-full justify-start bg-white dark:bg-slate-900 border border-border p-1.5 h-auto flex-wrap gap-1.5 rounded-2xl">
-              <TabsTrigger value="overview" className="data-[state=active]:bg-blue-500/10 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-300 rounded-xl gap-1.5">
-                <BookOpen size={14} className="text-blue-600" />
-                نظرة عامة
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+            <TabsList className="w-full justify-start bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 h-auto flex-wrap gap-1.5 rounded-2xl shadow-sm">
+              <TabsTrigger
+                value="content"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+              >
+                <PlayCircle size={14} />
+                محتوى الدرس
               </TabsTrigger>
-              {lesson.content && (
-                <TabsTrigger value="content" className="data-[state=active]:bg-indigo-500/10 data-[state=active]:text-indigo-700 dark:data-[state=active]:text-indigo-300 rounded-xl gap-1.5">
-                  <FileText size={14} className="text-indigo-600" />
-                  المحتوى التفصيلي
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="resources" className="data-[state=active]:bg-emerald-500/10 data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-300 rounded-xl gap-1.5">
-                <Download size={14} className="text-emerald-600" />
-                الملفات
+              <TabsTrigger
+                value="overview"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+              >
+                <FileText size={14} />
+                الملخص
+              </TabsTrigger>
+              <TabsTrigger
+                value="resources"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+              >
+                <Download size={14} />
+                الملفات والمرفقات
                 {resources.length > 0 && (
-                  <span className="bg-emerald-500/15 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  <span className="bg-[#F28B19]/20 text-[#F28B19] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                     {resources.length}
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="discussion" className="data-[state=active]:bg-violet-500/10 data-[state=active]:text-violet-700 dark:data-[state=active]:text-violet-300 rounded-xl gap-1.5">
-                <MessageCircle size={14} className="text-violet-600" />
-                النقاش
+              <TabsTrigger
+                value="discussion"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+              >
+                <MessageCircle size={14} />
+                الأسئلة والمناقشات
                 {commentsCount > 0 && (
-                  <span className="bg-violet-500/15 text-violet-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  <span className="bg-[#F28B19]/20 text-[#F28B19] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                     {commentsCount}
                   </span>
                 )}
               </TabsTrigger>
             </TabsList>
 
-            {/* Overview Tab */}
-            <TabsContent value="overview" className="mt-5">
-              <div className="bg-card rounded-xl border border-border/60 p-6 space-y-5">
+            {/* Lesson Content Tab */}
+            <TabsContent value="content" className="mt-4">
+              <article className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 md:p-8 shadow-sm">
+                {lesson.content ? (
+                  <div className="prose prose-sm md:prose-base max-w-none">
+                    <p className="whitespace-pre-line text-foreground/90 leading-loose">
+                      {lesson.content}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground text-sm">
+                    <BookOpen size={36} className="mx-auto text-slate-300 dark:text-slate-600 mb-2.5" />
+                    <p>لا يوجد محتوى نصي إضافي مسجل لهذا الدرس.</p>
+                  </div>
+                )}
+              </article>
+            </TabsContent>
+
+            {/* Summary Tab */}
+            <TabsContent value="overview" className="mt-4">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 space-y-5 shadow-sm">
                 {lesson.description ? (
                   <div>
-                    <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
-                      <BookOpen size={16} className="text-primary" />
-                      وصف الدرس
+                    <h3 className="text-sm font-extrabold text-[#17275B] dark:text-white mb-2 flex items-center gap-2">
+                      <BookOpen size={16} className="text-[#2455B8]" />
+                      ملخص الدرس
                     </h3>
                     <p className="text-foreground/80 leading-relaxed whitespace-pre-line">
                       {lesson.description}
@@ -1028,46 +1112,33 @@ function LessonViewerPage() {
                   </div>
                 ) : (
                   <p className="text-muted-foreground text-sm text-center py-4">
-                    لا يوجد وصف لهذا الدرس — انتقل لتبويب "المحتوى التفصيلي" أو ابدأ المشاهدة.
+                    لا يوجد ملخص مسجل لهذا الدرس.
                   </p>
                 )}
 
                 {/* Quick Stats Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-border/60">
-                  <div className="text-center p-3 rounded-lg bg-muted/40">
-                    <div className="text-2xl font-bold text-primary tabular-nums">{currentIndex + 1}</div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <div className="text-center p-3 rounded-xl bg-[#F5F7FB] dark:bg-slate-800/60">
+                    <div className="text-2xl font-extrabold text-[#2455B8] tabular-nums">{currentIndex + 1}</div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">رقم الدرس</div>
                   </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/40">
-                    <div className="text-2xl font-bold text-foreground tabular-nums">
+                  <div className="text-center p-3 rounded-xl bg-[#F5F7FB] dark:bg-slate-800/60">
+                    <div className="text-2xl font-extrabold text-[#17275B] dark:text-white tabular-nums">
                       {lesson.duration_minutes || "—"}
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">دقيقة</div>
                   </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/40">
-                    <div className="text-2xl font-bold text-success tabular-nums">{completedCount}</div>
+                  <div className="text-center p-3 rounded-xl bg-[#F5F7FB] dark:bg-slate-800/60">
+                    <div className="text-2xl font-extrabold text-emerald-600 tabular-nums">{completedCount}</div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">مكتمل</div>
                   </div>
-                  <div className="text-center p-3 rounded-lg bg-muted/40">
-                    <div className="text-2xl font-bold text-warm-foreground tabular-nums">{progressPct}%</div>
+                  <div className="text-center p-3 rounded-xl bg-[#F5F7FB] dark:bg-slate-800/60">
+                    <div className="text-2xl font-extrabold text-[#F28B19] tabular-nums">{progressPct}%</div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">تقدمك</div>
                   </div>
                 </div>
               </div>
             </TabsContent>
-
-            {/* Content Tab */}
-            {lesson.content && (
-              <TabsContent value="content" className="mt-5">
-                <article className="bg-card rounded-xl border border-border/60 p-6 md:p-8">
-                  <div className="prose prose-sm md:prose-base max-w-none">
-                    <p className="whitespace-pre-line text-foreground/90 leading-loose">
-                      {lesson.content}
-                    </p>
-                  </div>
-                </article>
-              </TabsContent>
-            )}
 
             {/* Resources Tab */}
             <TabsContent value="resources" className="mt-5">
@@ -1134,59 +1205,51 @@ function LessonViewerPage() {
             </TabsContent>
           </Tabs>
 
-          {/* Prev/Next Navigation Cards */}
-          <div className="grid sm:grid-cols-2 gap-3 pt-6 mt-2 border-t border-border/60">
+          {/* Bottom Navigation & Course Progress Bar */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             {prev ? (
               <Link
                 to="/courses/$courseId/lessons/$lessonId"
                 params={{ courseId, lessonId: prev.id }}
-                className="group flex items-center gap-3 p-4 rounded-xl border border-border/60 bg-card hover:border-primary/40 hover:bg-primary/5 transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#2455B8]/40 hover:bg-[#F5F7FB] text-sm font-bold text-[#17275B] dark:text-slate-100 transition-all shrink-0"
               >
-                <ChevronRight size={20} className="text-muted-foreground group-hover:text-primary shrink-0 transition-colors" />
-                <div className="min-w-0 flex-1 text-start">
-                  <p className="text-[11px] text-muted-foreground font-semibold mb-0.5">الدرس السابق</p>
-                  <p className="font-semibold text-sm text-foreground truncate group-hover:text-primary transition-colors">
-                    {prev.title}
-                  </p>
-                  {prev.duration_minutes && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5">⏱ {prev.duration_minutes} دقيقة</p>
-                  )}
-                </div>
+                <ChevronRight size={18} />
+                <span>الدرس السابق</span>
               </Link>
             ) : (
-              <div />
+              <div className="hidden sm:block sm:w-32" />
             )}
+
+            <div className="w-full sm:max-w-xs flex-1 text-center space-y-1.5">
+              <div className="flex items-center justify-center gap-2 text-xs">
+                <span className="font-extrabold text-[#17275B] dark:text-white tabular-nums">{progressPct}%</span>
+                <span className="text-muted-foreground font-medium">تقدمك في الكورس</span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#F28B19] to-amber-400 transition-all duration-500 rounded-full"
+                  style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
+                />
+              </div>
+            </div>
 
             {next ? (
               <Link
                 to="/courses/$courseId/lessons/$lessonId"
                 params={{ courseId, lessonId: next.id }}
-                className="group flex items-center gap-3 p-4 rounded-xl border border-primary/30 bg-gradient-to-l from-primary/10 to-primary/5 hover:from-primary/15 hover:to-primary/10 transition-all sm:col-start-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#17275B] hover:bg-[#2455B8] text-white text-sm font-bold shadow-sm transition-all shrink-0"
               >
-                <div className="min-w-0 flex-1 text-end">
-                  <p className="text-[11px] text-primary font-semibold mb-0.5">الدرس التالي</p>
-                  <p className="font-semibold text-sm text-foreground truncate group-hover:text-primary transition-colors">
-                    {next.title}
-                  </p>
-                  {next.duration_minutes && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5">⏱ {next.duration_minutes} دقيقة</p>
-                  )}
-                </div>
-                <ChevronLeft size={20} className="text-primary shrink-0" />
+                <span>الدرس التالي</span>
+                <ChevronLeft size={18} />
               </Link>
             ) : (
               <Link
                 to="/courses/$courseId"
                 params={{ courseId }}
-                className="group flex items-center gap-3 p-4 rounded-xl border border-success/30 bg-gradient-to-l from-success/10 to-success/5 hover:from-success/15 hover:to-success/10 transition-all sm:col-start-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all shrink-0"
               >
-                <div className="min-w-0 flex-1 text-end">
-                  <p className="text-[11px] text-success font-semibold mb-0.5">🎉 أنهيت الكورس</p>
-                  <p className="font-semibold text-sm text-foreground group-hover:text-success transition-colors">
-                    العودة لصفحة الكورس
-                  </p>
-                </div>
-                <Trophy size={20} className="text-success shrink-0" />
+                <span>إنهاء الكورس</span>
+                <Trophy size={17} />
               </Link>
             )}
           </div>
@@ -1274,14 +1337,14 @@ function LessonViewerPage() {
       )}
 
       <aside
-        className={`fixed top-16 sm:top-[4.5rem] bottom-0 end-0 w-[85vw] max-w-80 lg:w-80 bg-white dark:bg-slate-900 border-s border-border z-40 transition-transform duration-300 lg:sticky lg:top-[4.5rem] lg:bottom-auto lg:h-[calc(100vh-4.5rem)] lg:shrink-0 lg:self-start lg:z-10 ${
+        className={`fixed top-16 sm:top-[4.5rem] bottom-0 end-0 w-[85vw] max-w-80 lg:w-80 xl:w-[340px] bg-[#F5F7FB] dark:bg-slate-900 border-s border-slate-200/80 dark:border-slate-800 z-40 transition-transform duration-300 lg:sticky lg:top-[4.5rem] lg:bottom-auto lg:h-[calc(100vh-4.5rem)] lg:shrink-0 lg:self-start lg:z-10 ${
           sidebarOpen
             ? "translate-x-0 visible pointer-events-auto"
             : "max-lg:rtl:-translate-x-full max-lg:ltr:translate-x-full max-lg:invisible max-lg:pointer-events-none lg:translate-x-0 lg:visible lg:pointer-events-auto"
-        }`}
+        } ${sidebarCollapsed ? "lg:hidden" : ""}`}
       >
         <button
-          className="lg:hidden absolute top-2 start-2 p-2 rounded-lg hover:bg-muted z-10"
+          className="lg:hidden absolute top-2 start-2 p-2 rounded-lg hover:bg-muted z-20"
           onClick={() => setSidebarOpen(false)}
           aria-label="إغلاق"
         >
@@ -1289,16 +1352,20 @@ function LessonViewerPage() {
         </button>
         <LessonSidebar
           courseId={courseId}
+          courseTitle={courseTitle}
+          courseImageUrl={courseImageUrl}
           currentLessonId={lessonId}
           chapters={sidebarStructure.built}
           uncategorized={sidebarStructure.uncat}
           progressPct={progressPct}
           completedCount={completedCount}
           totalCount={totalLessons}
+          canAccess={isEnrolled || isAdmin || courseIsFree}
           quizzes={sidebarQuizzes as SidebarQuizItem[]}
           completedQuizIds={completedQuizIds}
           quizStatusMap={quizStatusMap}
           activeQuizId={activeSidebarQuizId}
+          onCollapseDesktop={() => setSidebarCollapsed(true)}
           onSelectQuiz={(q) => {
             setActiveSidebarQuizId(q.id);
             setSidebarOpen(false);

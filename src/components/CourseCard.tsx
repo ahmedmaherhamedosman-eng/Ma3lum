@@ -3,9 +3,34 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { StarRating } from "@/components/StarRating";
+import { getCourseSubjectTheme, resolveCourseCoverUrl, type CourseSubjectKey } from "@/lib/courseSubject";
 import { formatPrice } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
-import { Users, PlayCircle, Clock, BookOpen, ArrowLeft, BadgeCheck, Sparkles } from "lucide-react";
+import {
+  Atom,
+  ArrowLeft,
+  BadgeCheck,
+  BookOpen,
+  Calculator,
+  Clock,
+  FlaskConical,
+  Languages,
+  Microscope,
+  PlayCircle,
+  Sparkles,
+  Star,
+  Users,
+} from "lucide-react";
+
+const SUBJECT_ICONS: Record<CourseSubjectKey, typeof Atom> = {
+  physics: Atom,
+  chemistry: FlaskConical,
+  biology: Microscope,
+  math: Calculator,
+  english: BookOpen,
+  chinese: Languages,
+  general: Sparkles,
+};
 
 export interface CourseCardProps {
   courseId?: string;
@@ -46,6 +71,9 @@ export function CourseCard({
   const priceLabel = typeof price === "number" ? formatPrice(price, currency) : String(price);
 
   const isFree = price === "مجاني" || price === 0;
+  const subjectTheme = getCourseSubjectTheme(title, category);
+  const coverSrc = resolveCourseCoverUrl(title, category, image);
+  const SubjectIcon = SUBJECT_ICONS[subjectTheme.key];
 
   const goToCourse = () => {
     if (!courseId) return;
@@ -160,141 +188,153 @@ export function CourseCard({
 
   return (
     <article
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-card-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/35 hover:shadow-[0_20px_45px_-18px_rgba(37,99,235,0.22)] dark:hover:shadow-[0_20px_45px_-18px_rgba(59,130,246,0.28)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border-2 border-[#1649A8]/75 bg-gradient-to-b from-white via-white to-sky-50/40 text-slate-900 shadow-[0_14px_34px_-14px_rgba(11,59,145,0.25)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0B3B91] hover:shadow-[0_24px_50px_-16px_rgba(11,59,145,0.36)] dark:border-blue-500/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100"
     >
-      {/* Cover Image */}
+      {/* Top 3D Subject Cover */}
       <button
         type="button"
         onClick={handleStart}
         disabled={loading}
-        className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden bg-muted text-start disabled:opacity-70"
+        className="relative h-48 w-full cursor-pointer overflow-hidden bg-[#072462] text-start disabled:opacity-70 sm:h-52"
         aria-label={`فتح كورس ${title}`}
       >
-        {image ? (
-          <img
-            src={image}
-            alt={title}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          />
-        ) : (
-          <div className="gradient-hero flex h-full w-full items-center justify-center">
-            <BookOpen className="h-12 w-12 text-sky-200/80" />
-          </div>
-        )}
+        <img
+          src={coverSrc}
+          alt={title}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        />
 
-        {/* Subtle gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent transition-opacity duration-300 group-hover:from-slate-950/85" />
+        {/* Subtle depth gradient */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#072462]/55 via-transparent to-[#072462]/25" />
 
         {/* Play button on hover */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 group-hover:opacity-100">
-          <div className="scale-90 rounded-full bg-white/95 p-3 shadow-xl ring-4 ring-white/25 backdrop-blur-md transition-transform duration-300 group-hover:scale-100">
-            <PlayCircle className="h-7 w-7 text-blue-600" fill="currentColor" />
+          <div className="scale-90 rounded-full bg-white/95 p-2.5 shadow-xl ring-4 ring-white/30 backdrop-blur-md transition-transform duration-300 group-hover:scale-100">
+            <PlayCircle className="h-7 w-7 text-[#0B3B91]" fill="currentColor" />
           </div>
         </div>
 
         {/* Top badges */}
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-          <span className="inline-flex max-w-[60%] items-center gap-1.5 truncate rounded-full border border-white/25 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-900 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/80 dark:text-slate-100">
-            <Sparkles className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="truncate">{category}</span>
-          </span>
-
-          <span
-            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold shadow-sm backdrop-blur-md ${
-              isFree
-                ? "bg-blue-600/95 text-white"
-                : "bg-gradient-to-r from-warm to-amber-500 text-white"
-            }`}
-          >
-            {isFree ? t("courses.free") : priceLabel}
-          </span>
-        </div>
-
-        {/* Bottom image badges */}
-        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
           {isEnrolled ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-600/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
               <BadgeCheck className="h-3 w-3" />
               {t("card.enrolled")}
             </span>
           ) : (
-            <span />
-          )}
-
-          {level && (
-            <span className="rounded-full border border-white/15 bg-slate-950/70 px-2.5 py-1 text-[10px] font-medium text-white/95 shadow-sm backdrop-blur-md">
-              {level}
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#0B3B91]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              {isFree ? "محتوى متميز" : priceLabel}
             </span>
           )}
+
+          <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm backdrop-blur-md dark:bg-slate-950/90 dark:text-slate-100">
+            <SubjectIcon className="h-3.5 w-3.5 shrink-0 text-[#0B3B91] dark:text-sky-400" />
+            <span className="truncate">{category || subjectTheme.badgeText}</span>
+          </span>
+        </div>
+
+        {/* Signature Blue/Orange Wave + White Arch Transition */}
+        <svg
+          viewBox="0 0 400 54"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -bottom-px h-11 w-full"
+        >
+          <path
+            d="M0,18 Q200,52 400,14 L400,54 L0,54 Z"
+            fill="#F59E0B"
+            fillOpacity="0.92"
+          />
+          <path
+            d="M0,28 Q200,4 400,28 L400,54 L0,54 Z"
+            className="fill-white dark:fill-slate-900"
+          />
+        </svg>
+
+        {/* Centered Orange Course Pill */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center">
+          <span className="rounded-full bg-gradient-to-l from-amber-500 to-orange-500 px-4 py-0.5 text-[11px] font-extrabold text-white shadow-md ring-2 ring-white dark:ring-slate-900">
+            {isFree ? "دورة" : priceLabel}
+          </span>
         </div>
       </button>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-5">
-        {/* Title */}
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-1.5 sm:px-5 sm:pb-5">
+        {/* Course Title */}
         <button
           type="button"
           onClick={handleStart}
           disabled={loading}
-          className="cursor-pointer text-start disabled:opacity-70"
+          className="cursor-pointer text-center disabled:opacity-70"
         >
-          <h3 className="line-clamp-2 min-h-[2.75rem] text-base font-bold leading-snug tracking-tight text-card-foreground transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+          <h3 className="line-clamp-2 min-h-[3.1rem] text-[1.08rem] font-extrabold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-[#0B3B91] dark:text-white dark:group-hover:text-sky-400 sm:text-lg">
             {title}
           </h3>
         </button>
 
-        {/* Description */}
-        <p className="mt-1.5 line-clamp-2 min-h-[2.35rem] text-[13px] leading-relaxed text-muted-foreground">
+        {/* Subtle Subject Divider */}
+        <div className="my-2 flex items-center justify-center gap-2">
+          <span className="h-px w-8 bg-blue-200 dark:bg-blue-800" />
+          <SubjectIcon className="h-4 w-4 text-[#0B3B91]/80 dark:text-sky-400/80" />
+          <span className="h-px w-8 bg-blue-200 dark:bg-blue-800" />
+        </div>
+
+        {/* Description (max 2 lines) */}
+        <p className="line-clamp-2 min-h-[2.35rem] text-center text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           {description}
         </p>
 
-        {/* Rating & Stats */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-border/50 py-2.5 text-xs">
-          <div className="flex items-center gap-1.5">
-            <StarRating value={rating} size="sm" readOnly />
-            <span className="font-bold text-foreground">
-              {rating > 0 ? rating.toFixed(1) : "—"}
-            </span>
-            {ratingCount > 0 && (
-              <span className="text-[11px] text-muted-foreground">
-                ({ratingCount})
-              </span>
-            )}
-          </div>
+        {/* Lessons & Real Rating Row */}
+        <div className="mt-3.5 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-orange-50 px-3 py-1 text-[11px] font-bold text-orange-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
+            <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            {lessons} {lessons === 1 ? t("courses.lesson") : t("courses.lessons")}
+          </span>
 
-          <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
-            <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 font-semibold text-blue-700 dark:text-blue-300">
-              <Users className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+          {rating > 0 ? (
+            <div className="flex items-center gap-1" title={`${rating.toFixed(1)} (${ratingCount})`}>
+              <StarRating value={rating} size="sm" readOnly />
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300">
+              <Users className="h-3.5 w-3.5" />
               {students.toLocaleString(lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US")}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
-              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              {lessons} {lessons === 1 ? t("courses.lesson") : t("courses.lessons")}
-            </span>
-          </div>
+          )}
         </div>
 
-        {/* Instructor & CTA Footer */}
-        <div className="mt-auto flex flex-col gap-3 pt-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-border shadow-xs">
-              <img src="/logo.png" alt="شعار معلوم" className="h-full w-full object-contain" />
-            </div>
-            <span className="truncate text-xs font-medium text-muted-foreground">
-              {instructor || "معلوم"}
+        {/* Footer: Ma3lum Branding + Royal Blue CTA */}
+        <div className="mt-auto space-y-2.5 pt-3.5">
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+            <span className="truncate text-[11px] font-bold text-slate-700 dark:text-slate-300">
+              {instructor || "معلوم التعليمية"}
             </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[10px] font-semibold text-[#0B3B91] dark:text-sky-400">
+                معلوم التعليمية
+              </span>
+              <img
+                src="/logo.png"
+                alt="شعار معلوم"
+                loading="lazy"
+                decoding="async"
+                className="h-6 w-auto object-contain"
+              />
+            </div>
           </div>
 
           <button
             type="button"
             onClick={handleStart}
             disabled={loading}
-            className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 ${
+            className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3B91] focus-visible:ring-offset-2 disabled:opacity-50 ${
               isEnrolled || isFree
-                ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md hover:shadow-blue-600/30 dark:bg-blue-500 dark:hover:bg-blue-600"
-                : "bg-gradient-to-r from-warm to-amber-500 text-white shadow-sm shadow-warm/25 hover:-translate-y-0.5 hover:from-amber-500 hover:to-orange-500 hover:shadow-md"
+                ? "bg-gradient-to-l from-[#072462] via-[#0B3B91] to-[#1D4ED8] text-white shadow-md shadow-blue-900/25 hover:from-[#061D4F] hover:to-[#1E40AF] hover:shadow-lg"
+                : "bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 hover:from-amber-600 hover:to-orange-600 hover:shadow-lg"
             }`}
           >
             <span>{ctaLabel}</span>

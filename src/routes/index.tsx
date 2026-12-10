@@ -10,7 +10,7 @@ import {
   RealisticVideoIcon,
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
-import { FeaturedCoursesCarousel } from "@/components/FeaturedCoursesCarousel";
+import { CourseCard } from "@/components/CourseCard";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,6 +60,8 @@ interface CourseRow {
   price: number;
   currency: string | null;
   image_url: string | null;
+  rating_avg?: number | null;
+  rating_count?: number | null;
 }
 
 interface SpecialtyRow {
@@ -159,8 +161,8 @@ function HomePage() {
   useEffect(() => {
     (async () => {
       const [coursesRes, postsRes, liveRes, specRes, teachersRes] = await Promise.all([
-        supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url")
-          .eq("is_published", true).order("created_at", { ascending: false }).limit(12),
+        supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
+          .eq("is_published", true).order("created_at", { ascending: false }).limit(8),
         supabase.from("posts").select("id,title,excerpt,image_url,published_at")
           .eq("status", "published").order("published_at", { ascending: false }).limit(3),
         supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
@@ -311,18 +313,20 @@ function HomePage() {
       <PrivateLessonsSection />
 
       {/* Featured Courses */}
-      <section className="py-20 lg:py-28 bg-gradient-to-b from-muted/40 via-muted/30 to-background">
+      <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-50/70 via-white to-background dark:from-slate-900/50 dark:via-background dark:to-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-12 flex-wrap gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-1.5 mb-3">
-                <span className="text-sm font-bold">{t("home.coursesBadge")}</span>
+          <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
+            <div className="border-s-4 border-[#0B3B91] ps-4">
+              <div className="inline-flex items-center gap-2 bg-blue-50 text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300 rounded-full px-3.5 py-1 mb-2">
+                <span className="text-xs font-bold">{t("home.coursesBadge")}</span>
               </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-3">{t("home.featuredCourses")}</h2>
-              <p className="text-muted-foreground text-lg">{t("home.featuredSubtitle")}</p>
+              <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-2">{t("home.featuredCourses")}</h2>
+              <p className="text-muted-foreground text-base sm:text-lg">{t("home.featuredSubtitle")}</p>
             </div>
             <Link to="/courses" className="hidden sm:block">
-              <Button variant="outline" size="lg">{t("home.viewAll")}</Button>
+              <Button variant="outline" size="lg" className="rounded-xl border-[#0B3B91]/25 text-[#0B3B91] hover:bg-blue-50 dark:text-sky-300 dark:border-sky-400/30">
+                {t("home.viewAll")}
+              </Button>
             </Link>
           </div>
 
@@ -331,7 +335,27 @@ function HomePage() {
               {t("home.noCourses")}
             </div>
           ) : (
-            <FeaturedCoursesCarousel courses={courses} enrolledIds={enrolledIds} />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {courses.map((course) => (
+                <CourseCard
+                  key={course.id}
+                  courseId={course.id}
+                  title={course.title}
+                  description={course.description || ""}
+                  instructor={course.instructor}
+                  category={course.category}
+                  level={course.level}
+                  students={course.students_count}
+                  lessons={course.lessons_count}
+                  price={course.price === 0 ? "مجاني" : course.price}
+                  currency={course.currency ?? undefined}
+                  image={course.image_url || "/placeholder.svg"}
+                  rating={course.rating_avg ?? 0}
+                  ratingCount={course.rating_count ?? 0}
+                  isEnrolled={enrolledIds.has(course.id)}
+                />
+              ))}
+            </div>
           )}
 
           <div className="sm:hidden mt-8 text-center">

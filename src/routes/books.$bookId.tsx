@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useBookCheckout } from "@/hooks/useBookCheckout";
 import { formatPrice } from "@/lib/currency";
+import { getGoogleDriveEmbedUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
+import { BookOpen, Download, ExternalLink, Eye, Maximize2, Minimize2, X } from "lucide-react";
 
 export const Route = createFileRoute("/books/$bookId")({
   component: BookDetailsPage,
@@ -21,6 +23,10 @@ function BookDetailsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | undefined>();
   const [purchased, setPurchased] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const { openCheckout, loading: checkoutLoading } = useBookCheckout();
 
   // Detect ?purchase=success returning from Stripe
@@ -69,28 +75,59 @@ function BookDetailsPage() {
     })();
   }, [bookId]);
 
-  const handleDownload = async () => {
-    if (!book) return;
-    if (!book.is_free && !purchased) {
-      toast.error("يجب شراء الكتاب أولاً");
-      return;
-    }
-    // Prefer a fresh signed URL from the stored path (bucket is private).
-    // Fallback to legacy pdf_url if pdf_path is missing.
-    let openUrl: string | null = null;
+  const resolveBookPdfUrl = async (): Promise<string | null> => {
+    if (!book) return null;
     if (book.pdf_path) {
       const { data, error } = await supabase.storage
         .from("books")
         .createSignedUrl(book.pdf_path, 60 * 60);
       if (error || !data?.signedUrl) {
         console.error("Signed URL error:", error);
-        toast.error("تعذر إنشاء رابط التحميل");
+        toast.error("تعذر إنشاء رابط الملف");
+        return null;
+      }
+      return data.signedUrl;
+    }
+    return book.pdf_url || null;
+  };
+
+  const handlePreview = async () => {
+    if (!book) return;
+    if (!book.is_free && !purchased) {
+      toast.error("يجب شراء الكتاب أولاً لمعاينته");
+      return;
+    }
+    if (previewOpen && previewUrl) {
+      setPreviewOpen(false);
+      setPreviewFullscreen(false);
+      return;
+    }
+    if (previewUrl) {
+      setPreviewOpen(true);
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const url = await resolveBookPdfUrl();
+      if (!url) {
+        toast.error("ملف الكتاب غير متاح حالياً");
         return;
       }
-      openUrl = data.signedUrl;
-    } else if (book.pdf_url) {
-      openUrl = book.pdf_url;
+      const embedUrl = isGoogleDriveUrl(url) ? getGoogleDriveEmbedUrl(url) || url : url;
+      setPreviewUrl(embedUrl);
+      setPreviewOpen(true);
+    } finally {
+      setPreviewLoading(false);
     }
+  };
+
+  const handleDownload = async () => {
+    if (!book) return;
+    if (!book.is_free && !purchased) {
+      toast.error("يجب شراء الكتاب أولاً");
+      return;
+    }
+    const openUrl = await resolveBookPdfUrl();
     if (!openUrl) {
       toast.error("ملف الكتاب غير متاح حالياً");
       return;
@@ -174,9 +211,24 @@ function BookDetailsPage() {
             </div>
 
             {canDownload ? (
-              <Button variant="hero" size="lg" onClick={handleDownload} className="w-full sm:w-auto">
-                ⬇️ تحميل الكتاب PDF
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                {(book.pdf_path || book.pdf_url) && (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={handlePreview}
+                    disabled={previewLoading}
+                    className="w-full sm:w-auto gap-2 border-[#2455B8]/40 text-[#17275B] hover:bg-[#2455B8]/10 dark:text-slate-100"
+                  >
+                    <Eye size={18} className="text-[#2455B8]" />
+                    {previewLoading ? "جاري فتح المعاينة..." : previewOpen ? "إخفاء المعاينة" : "معاينة الكتاب"}
+                  </Button>
+                )}
+                <Button variant="hero" size="lg" onClick={handleDownload} className="w-full sm:w-auto gap-2">
+                  <Download size={18} />
+                  تحميل الكتاب PDF
+                </Button>
+              </div>
             ) : (
               <Button variant="hero" size="lg" onClick={handlePurchase} disabled={checkoutLoading} className="w-full sm:w-auto">
                 {checkoutLoading ? "جاري التحويل للدفع..." : `💳 شراء بـ ${formatPrice(book.price, book.currency)}`}
@@ -184,6 +236,61 @@ function BookDetailsPage() {
             )}
           </div>
         </div>
+
+        {/* Inline Book PDF Preview */}
+        {previewOpen && previewUrl && (
+          <div
+            className={
+              previewFullscreen
+                ? "fixed inset-0 z-50 bg-background p-3 sm:p-5 flex flex-col gap-3"
+                : "mt-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-card shadow-lg overflow-hidden"
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#17275B] text-white px-4 py-3 rounded-t-xl">
+              <div className="flex items-center gap-2 min-w-0">
+                <BookOpen size={18} className="text-[#F28B19] shrink-0" />
+                <span className="font-bold text-sm truncate">معاينة: {book.title}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  <ExternalLink size={14} />
+                  <span className="hidden sm:inline">نافذة جديدة</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFullscreen(!previewFullscreen)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  {previewFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  <span className="hidden sm:inline">{previewFullscreen ? "تصغير" : "ملء الشاشة"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewOpen(false);
+                    setPreviewFullscreen(false);
+                  }}
+                  aria-label="إغلاق المعاينة"
+                  className="inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-rose-500/80 p-1.5 transition-colors"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+            <div className={previewFullscreen ? "flex-1 w-full bg-white rounded-b-xl overflow-hidden" : "h-[75vh] min-h-[500px] w-full bg-white"}>
+              <iframe
+                src={previewUrl}
+                title={`معاينة ${book.title}`}
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import {
   LayoutDashboard,
   Menu,
   Presentation,
+  Search,
   ShieldCheck,
   ShoppingCart,
   User as UserIcon,
@@ -55,8 +56,11 @@ const moreLinks = [
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAdmin } = useAdmin();
   const { isInstructor } = useInstructor();
   const { count: cartCount } = useCart();
@@ -197,6 +201,44 @@ export function Header() {
             <InstallAppButton variant="compact" />
             <LanguageSwitcher />
 
+            <DropdownMenu open={searchOpen} onOpenChange={setSearchOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#0B3B91] dark:text-sky-400 hover:bg-blue-500/20 active:scale-95 transition-all"
+                  title="بحث عن الكورسات"
+                  aria-label="بحث عن الكورسات"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-80 p-3 rounded-2xl bg-white dark:bg-slate-900 border-border shadow-elevated z-50"
+              >
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setSearchOpen(false);
+                    void navigate({ to: "/courses", search: headerQuery.trim() ? { q: headerQuery.trim() } : {} });
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="search"
+                    value={headerQuery}
+                    onChange={(e) => setHeaderQuery(e.target.value)}
+                    placeholder="ابحث عن كورس أو مادة..."
+                    autoFocus
+                    className="h-9 flex-1 rounded-xl border border-input bg-background px-3 text-xs focus:border-[#0B3B91] focus:outline-none"
+                  />
+                  <Button type="submit" size="sm" variant="hero" className="h-9 rounded-xl px-3 text-xs">
+                    بحث
+                  </Button>
+                </form>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
             {user && <UserNotificationsBell userId={user.id} />}
 
@@ -329,6 +371,14 @@ export function Header() {
             <span className="hidden sm:inline-flex">
               <LanguageSwitcher />
             </span>
+            <Link
+              to="/courses"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#0B3B91] dark:text-sky-400 hover:bg-blue-500/20 active:scale-95 transition-all"
+              title="بحث عن الكورسات"
+              aria-label="بحث عن الكورسات"
+            >
+              <Search className="h-4 w-4" />
+            </Link>
             <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
             {user && <UserNotificationsBell userId={user.id} />}
             {user && (

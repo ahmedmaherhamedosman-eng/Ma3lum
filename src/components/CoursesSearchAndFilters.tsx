@@ -1,0 +1,145 @@
+import { Search, SlidersHorizontal, X } from "lucide-react";
+
+export type PriceFilter = "all" | "free" | "paid";
+
+interface CoursesSearchAndFiltersProps {
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  priceFilter: PriceFilter;
+  onPriceFilterChange: (value: PriceFilter) => void;
+  selectedCategory: string;
+  onCategoryChange: (value: string) => void;
+  categories: string[];
+  totalCount: number;
+  filteredCount: number;
+  onReset: () => void;
+}
+
+export function CoursesSearchAndFilters({
+  searchQuery,
+  onSearchChange,
+  priceFilter,
+  onPriceFilterChange,
+  selectedCategory,
+  onCategoryChange,
+  categories,
+  totalCount,
+  filteredCount,
+  onReset,
+}: CoursesSearchAndFiltersProps) {
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || priceFilter !== "all" || selectedCategory !== "all";
+
+  return (
+    <div className="mb-8 space-y-4 rounded-2xl border border-blue-200/70 bg-white/90 p-4 shadow-xs backdrop-blur-sm dark:border-blue-500/20 dark:bg-slate-900/80 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Search Bar */}
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B3B91] dark:text-sky-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="ابحث عن كورس، مادة، أو مدرس..."
+            aria-label="ابحث عن كورس"
+            className="h-11 w-full rounded-xl border border-blue-200/80 bg-slate-50/70 pe-10 ps-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[#0B3B91] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3B91]/15 dark:border-slate-700 dark:bg-slate-950/70 dark:focus:border-sky-400"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="مسح البحث"
+              className="absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Price Type Filter Pills */}
+        <div className="flex items-center gap-1.5 rounded-xl border border-blue-100 bg-slate-50/80 p-1 dark:border-slate-800 dark:bg-slate-950/60">
+          {(
+            [
+              { value: "all", label: "الكل" },
+              { value: "free", label: "مجاني" },
+              { value: "paid", label: "مدفوع" },
+            ] as const
+          ).map((item) => {
+            const active = priceFilter === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => onPriceFilterChange(item.value)}
+                className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
+                  active
+                    ? "bg-[#0B3B91] text-white shadow-xs"
+                    : "text-slate-600 hover:bg-white hover:text-[#0B3B91] dark:text-slate-300 dark:hover:bg-slate-800"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Category Filter Tags + Status */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-500" />
+            التصنيفات:
+          </span>
+
+          <button
+            type="button"
+            onClick={() => onCategoryChange("all")}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all ${
+              selectedCategory === "all"
+                ? "bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-xs"
+                : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            جميع المواد
+          </button>
+
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => onCategoryChange(active ? "all" : cat)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all ${
+                  active
+                    ? "bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-xs"
+                    : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            عرض <strong className="text-foreground">{filteredCount}</strong> من{" "}
+            <strong className="text-foreground">{totalCount}</strong>
+          </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
+            >
+              <X className="h-3 w-3" />
+              مسح الفلاتر
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

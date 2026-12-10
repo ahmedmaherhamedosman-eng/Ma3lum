@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   RealisticCertificateIcon,
@@ -11,6 +11,7 @@ import {
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
 import { CourseCard } from "@/components/CourseCard";
+import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
@@ -157,6 +158,38 @@ function HomePage() {
   const [specialties, setSpecialties] = useState<SpecialtyRow[]>([]);
   const [teachers, setTeachers] = useState<TeacherProfileRow[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+
+  const courseCategories = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
+    [courses]
+  );
+
+  const filteredCourses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return courses.filter((c) => {
+      const matchQuery =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        (c.description || "").toLowerCase().includes(q) ||
+        c.instructor.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q);
+      const matchPrice =
+        priceFilter === "all" ||
+        (priceFilter === "free" && c.price === 0) ||
+        (priceFilter === "paid" && c.price > 0);
+      const matchCat = selectedCategory === "all" || c.category === selectedCategory;
+      return matchQuery && matchPrice && matchCat;
+    });
+  }, [courses, searchQuery, priceFilter, selectedCategory]);
+
+  const resetCourseFilters = () => {
+    setSearchQuery("");
+    setPriceFilter("all");
+    setSelectedCategory("all");
+  };
 
   useEffect(() => {
     (async () => {
@@ -335,27 +368,53 @@ function HomePage() {
               {t("home.noCourses")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  courseId={course.id}
-                  title={course.title}
-                  description={course.description || ""}
-                  instructor={course.instructor}
-                  category={course.category}
-                  level={course.level}
-                  students={course.students_count}
-                  lessons={course.lessons_count}
-                  price={course.price === 0 ? "مجاني" : course.price}
-                  currency={course.currency ?? undefined}
-                  image={course.image_url || "/placeholder.svg"}
-                  rating={course.rating_avg ?? 0}
-                  ratingCount={course.rating_count ?? 0}
-                  isEnrolled={enrolledIds.has(course.id)}
-                />
-              ))}
-            </div>
+            <>
+              <CoursesSearchAndFilters
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                priceFilter={priceFilter}
+                onPriceFilterChange={setPriceFilter}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                categories={courseCategories}
+                totalCount={courses.length}
+                filteredCount={filteredCourses.length}
+                onReset={resetCourseFilters}
+              />
+
+              {filteredCourses.length === 0 ? (
+                <div className="bg-card rounded-2xl border border-dashed border-border p-12 text-center space-y-3">
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    لا توجد كورسات مطابقة لبحثك أو الفلاتر المحددة.
+                  </p>
+                  <Button type="button" variant="outline" size="sm" onClick={resetCourseFilters}>
+                    مسح الفلاتر
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredCourses.map((course) => (
+                    <CourseCard
+                      key={course.id}
+                      courseId={course.id}
+                      title={course.title}
+                      description={course.description || ""}
+                      instructor={course.instructor}
+                      category={course.category}
+                      level={course.level}
+                      students={course.students_count}
+                      lessons={course.lessons_count}
+                      price={course.price === 0 ? "مجاني" : course.price}
+                      currency={course.currency ?? undefined}
+                      image={course.image_url || "/placeholder.svg"}
+                      rating={course.rating_avg ?? 0}
+                      ratingCount={course.rating_count ?? 0}
+                      isEnrolled={enrolledIds.has(course.id)}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           <div className="sm:hidden mt-8 text-center">

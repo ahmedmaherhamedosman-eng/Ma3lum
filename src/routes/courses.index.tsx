@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BookOpen } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
+import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
@@ -25,6 +26,9 @@ interface CourseCardRow {
 }
 
 export const Route = createFileRoute("/courses/")({
+  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "كل الكورسات — معلوم" },
@@ -36,9 +40,49 @@ export const Route = createFileRoute("/courses/")({
 
 function CoursesIndexPage() {
   const { t } = useTranslation();
+  const { q: initialQuery } = Route.useSearch();
   const [courses, setCourses] = useState<CourseCardRow[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState(initialQuery || "");
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+
+  useEffect(() => {
+    if (initialQuery !== undefined) {
+      setSearchQuery(initialQuery);
+    }
+  }, [initialQuery]);
+
+  const categories = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
+    [courses]
+  );
+
+  const filteredCourses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return courses.filter((c) => {
+      const matchQuery =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        (c.description || "").toLowerCase().includes(q) ||
+        c.instructor.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q);
+      const isFreeCourse = c.is_free || c.price === 0;
+      const matchPrice =
+        priceFilter === "all" ||
+        (priceFilter === "free" && isFreeCourse) ||
+        (priceFilter === "paid" && !isFreeCourse);
+      const matchCat = selectedCategory === "all" || c.category === selectedCategory;
+      return matchQuery && matchPrice && matchCat;
+    });
+  }, [courses, searchQuery, priceFilter, selectedCategory]);
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setPriceFilter("all");
+    setSelectedCategory("all");
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -101,8 +145,8 @@ function CoursesIndexPage() {
         </div>
 
         {loading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
               <Skeleton key={item} className="h-80 rounded-2xl" />
             ))}
           </div>
@@ -114,27 +158,53 @@ function CoursesIndexPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <CourseCard
-                key={course.id}
-                courseId={course.id}
-                title={course.title}
-                description={course.description || ""}
-                instructor={course.instructor}
-                category={course.category}
-                level={course.level}
-                students={course.students_count}
-                lessons={course.lessons_count}
-                price={course.is_free || course.price === 0 ? "مجاني" : course.price}
-                currency={course.currency ?? undefined}
-                image={course.image_url || ""}
-                rating={Number(course.rating_avg) || 0}
-                ratingCount={course.rating_count || 0}
-                isEnrolled={enrolledIds.has(course.id)}
-              />
-            ))}
-          </div>
+          <>
+            <CoursesSearchAndFilters
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              priceFilter={priceFilter}
+              onPriceFilterChange={setPriceFilter}
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
+              categories={categories}
+              totalCount={courses.length}
+              filteredCount={filteredCourses.length}
+              onReset={resetFilters}
+            />
+
+            {filteredCourses.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-white dark:bg-slate-900 p-12 text-center space-y-3">
+                <p className="text-base font-semibold text-muted-foreground">
+                  لا توجد كورسات مطابقة لبحثك أو الفلاتر المحددة.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
+                  مسح الفلاتر
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredCourses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    courseId={course.id}
+                    title={course.title}
+                    description={course.description || ""}
+                    instructor={course.instructor}
+                    category={course.category}
+                    level={course.level}
+                    students={course.students_count}
+                    lessons={course.lessons_count}
+                    price={course.is_free || course.price === 0 ? "مجاني" : course.price}
+                    currency={course.currency ?? undefined}
+                    image={course.image_url || ""}
+                    rating={Number(course.rating_avg) || 0}
+                    ratingCount={course.rating_count || 0}
+                    isEnrolled={enrolledIds.has(course.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -9,6 +9,8 @@ import {
   Play,
   PlayCircle,
   RefreshCw,
+  RotateCcw,
+  RotateCw,
   ShieldCheck,
   Volume2,
   VolumeX,
@@ -69,6 +71,7 @@ export function Ma3lumVideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastReportedRef = useRef<number>(0);
+  const hideControlsTimerRef = useRef<number | null>(null);
 
   const [payload, setPayload] = useState<PlaybackPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,6 +86,7 @@ export function Ma3lumVideoPlayer({
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [buffering, setBuffering] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
 
   const resolvePlayback = useCallback(async () => {
     setLoading(true);
@@ -143,13 +147,52 @@ export function Ma3lumVideoPlayer({
     void resolvePlayback();
   }, [resolvePlayback]);
 
+  const scheduleHideControls = useCallback(() => {
+    if (hideControlsTimerRef.current) {
+      window.clearTimeout(hideControlsTimerRef.current);
+    }
+    setControlsVisible(true);
+    hideControlsTimerRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying) {
+      if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
+      setControlsVisible(true);
+    } else {
+      scheduleHideControls();
+    }
+    return () => {
+      if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
+    };
+  }, [isPlaying, scheduleHideControls]);
+
   useEffect(() => {
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (!active) {
+        try {
+          (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+        } catch {
+          /* ignore */
+        }
+      }
     };
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
+
+  const skipBy = (delta: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    const next = Math.max(0, Math.min(v.duration || duration || 0, v.currentTime + delta));
+    v.currentTime = next;
+    setCurrentTime(next);
+    scheduleHideControls();
+  };
 
   const togglePlay = () => {
     const v = videoRef.current;
@@ -159,6 +202,7 @@ export function Ma3lumVideoPlayer({
     } else {
       v.pause();
     }
+    scheduleHideControls();
   };
 
   const toggleMute = () => {
@@ -201,12 +245,18 @@ export function Ma3lumVideoPlayer({
         await document.exitFullscreen();
       } else if (el.requestFullscreen) {
         await el.requestFullscreen();
+        try {
+          await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.("landscape");
+        } catch {
+          /* orientation lock optional */
+        }
       } else if (v?.webkitEnterFullscreen) {
         v.webkitEnterFullscreen();
       }
     } catch {
       // Ignore fullscreen rejection on restricted browsers
     }
+    scheduleHideControls();
   };
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -215,7 +265,13 @@ export function Ma3lumVideoPlayer({
     <div
       ref={containerRef}
       onContextMenu={(e) => e.preventDefault()}
-      className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 shadow-2xl shadow-primary/10 ring-1 ring-border/50 select-none group ${className}`}
+      onMouseMove={() => {
+        if (isPlaying) scheduleHideControls();
+      }}
+      onTouchStart={() => {
+        if (isPlaying) scheduleHideControls();
+      }}
+      className={`relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-2xl shadow-primary/10 ring-1 ring-border/50 select-none group ${className}`}
     >
       {/* Loading State */}
       {loading && (
@@ -346,40 +402,67 @@ export function Ma3lumVideoPlayer({
           {/* Custom Bottom Control Bar */}
           <div
             dir="ltr"
-            className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pt-8 pb-2.5 text-white transition-opacity"
+            onClick={(e) => e.stopPropagation()}
+            className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-2.5 sm:px-3 pt-6 sm:pt-8 pb-2 sm:pb-2.5 text-white transition-opacity duration-300 ${
+              controlsVisible || !isPlaying || buffering ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
           >
-            {/* Seek Bar */}
-            <input
-              type="range"
-              min={0}
-              max={duration || 100}
-              step={0.5}
-              value={currentTime}
-              onChange={(e) => handleSeek(Number(e.target.value))}
-              aria-label="شريط تقدم الفيديو"
-              className="w-full h-1.5 mb-2 cursor-pointer accent-amber-400 rounded-lg"
-              style={{
-                background: `linear-gradient(to right, #f59e0b ${progressPct}%, rgba(255,255,255,0.25) ${progressPct}%)`,
-              }}
-            />
+            {/* Seek Bar with generous mobile touch area */}
+            <div className="py-1.5 mb-1">
+              <input
+                type="range"
+                min={0}
+                max={duration || 100}
+                step={0.5}
+                value={currentTime}
+                onChange={(e) => {
+                  handleSeek(Number(e.target.value));
+                  scheduleHideControls();
+                }}
+                aria-label="شريط تقدم الفيديو"
+                className="block w-full h-2 sm:h-1.5 cursor-pointer accent-amber-400 rounded-lg touch-none"
+                style={{
+                  background: `linear-gradient(to right, #f59e0b ${progressPct}%, rgba(255,255,255,0.25) ${progressPct}%)`,
+                }}
+              />
+            </div>
 
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center justify-between gap-1 sm:gap-2 text-xs">
+              <div className="flex items-center gap-1 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? "إيقاف" : "تشغيل"}
-                  className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                 </button>
 
-                <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => skipBy(-10)}
+                  aria-label="ترجيع 10 ثواني"
+                  title="ترجيع 10 ثواني"
+                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => skipBy(10)}
+                  aria-label="تقديم 10 ثواني"
+                  title="تقديم 10 ثواني"
+                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                </button>
+
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={toggleMute}
                     aria-label={isMuted ? "إلغاء الكتم" : "كتم الصوت"}
-                    className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                    className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                   >
                     {isMuted || volume === 0 ? (
                       <VolumeX className="h-4 w-4 text-white/75" />
@@ -399,16 +482,19 @@ export function Ma3lumVideoPlayer({
                   />
                 </div>
 
-                <span className="tabular-nums text-[11px] text-white/85">
+                <span className="tabular-nums text-[10.5px] sm:text-[11px] text-white/90 whitespace-nowrap">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={cycleSpeed}
-                  className="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-[11px] font-bold tabular-nums transition"
+                  onClick={() => {
+                    cycleSpeed();
+                    scheduleHideControls();
+                  }}
+                  className="h-8 px-2 rounded-md bg-white/15 hover:bg-white/25 text-[11px] font-bold tabular-nums transition"
                   title="سرعة التشغيل"
                 >
                   {playbackRate}x
@@ -417,7 +503,7 @@ export function Ma3lumVideoPlayer({
                   type="button"
                   onClick={() => void toggleFullscreen()}
                   aria-label={isFullscreen ? "إنهاء ملء الشاشة" : "ملء الشاشة"}
-                  className="p-1.5 rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>

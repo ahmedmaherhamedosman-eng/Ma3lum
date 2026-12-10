@@ -1277,8 +1277,8 @@ function LessonViewerPage() {
         className={`fixed top-16 sm:top-[4.5rem] bottom-0 end-0 w-[85vw] max-w-80 lg:w-80 bg-white dark:bg-slate-900 border-s border-border z-40 transition-transform duration-300 lg:sticky lg:top-[4.5rem] lg:bottom-auto lg:h-[calc(100vh-4.5rem)] lg:shrink-0 lg:self-start lg:z-10 ${
           sidebarOpen
             ? "translate-x-0 visible pointer-events-auto"
-            : "rtl:-translate-x-full ltr:translate-x-full invisible pointer-events-none"
-        } lg:translate-x-0 lg:visible lg:pointer-events-auto`}
+            : "max-lg:rtl:-translate-x-full max-lg:ltr:translate-x-full max-lg:invisible max-lg:pointer-events-none lg:translate-x-0 lg:visible lg:pointer-events-auto"
+        }`}
       >
         <button
           className="lg:hidden absolute top-2 start-2 p-2 rounded-lg hover:bg-muted z-10"

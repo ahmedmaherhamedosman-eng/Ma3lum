@@ -455,7 +455,7 @@ function CourseDetailPage() {
           <div className="absolute top-20 -start-32 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
         </div>
 
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
           <nav className="text-xs text-muted-foreground mb-5 flex items-center gap-2">
             <Link to="/" className="hover:text-primary transition-colors">
               الرئيسية
@@ -468,8 +468,8 @@ function CourseDetailPage() {
             <span className="text-foreground/70 truncate max-w-[200px]">{course.title}</span>
           </nav>
 
-          <div className="grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-8 mb-10">
-            <div>
+          <div className="grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-8 items-start">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               <Ma3lumVideoPlayer
                 mode="course_preview"
                 courseId={courseId}
@@ -531,7 +531,8 @@ function CourseDetailPage() {
               </div>
             </div>
 
-            <aside className="bg-card rounded-2xl border border-border/60 p-6 h-fit lg:sticky lg:top-24 shadow-xl shadow-primary/5">
+            <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 space-y-6 lg:sticky lg:top-24">
+              <div className="bg-card rounded-2xl border border-border/60 p-6 shadow-xl shadow-primary/5">
               <div className="flex items-baseline gap-2 mb-5">
                 <span className={`text-4xl font-extrabold ${isFree ? "text-success" : "text-foreground"}`}>
                   {isFree ? "مجاني" : formatPrice(course.price, course.currency)}
@@ -649,11 +650,88 @@ function CourseDetailPage() {
                   <span>متاح على جميع الأجهزة</span>
                 </div>
               </div>
-            </aside>
-          </div>
+              </div>
 
-          <div className="grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-8 items-start">
-            <div className="min-w-0">
+              {/* Sticky Lessons Sidebar */}
+              <div className="bg-card rounded-2xl border border-border/60 p-4 sm:p-5 shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
+                  <h2 className="text-base font-extrabold text-foreground">📚 قائمة الدروس</h2>
+                  <span className="text-xs font-bold bg-primary/10 text-primary px-2.5 py-0.5 rounded-full">
+                    {totalLessons} درس
+                  </span>
+                </div>
+
+                <div className="lg:max-h-[440px] lg:overflow-y-auto lg:pe-1">
+                  <CourseContent
+                    courseId={courseId}
+                    chapters={[
+                      ...(uncategorized.length > 0
+                        ? [
+                            {
+                              id: "_uncat",
+                              title: "دروس عامة",
+                              lessons: uncategorized.map((l) => ({
+                                ...l,
+                                completed: completedLessonIds.has(l.id),
+                              })),
+                            },
+                          ]
+                        : []),
+                      ...chapters.map((ch) => ({
+                        ...ch,
+                        lessons: ch.lessons.map((l) => ({
+                          ...l,
+                          completed: completedLessonIds.has(l.id),
+                        })),
+                      })),
+                    ]}
+                    canAccess={canAccessLessons}
+                    quizzes={htmlQuizzes}
+                  />
+                </div>
+
+                {finalExam && (
+                  <section className="rounded-xl border border-primary/25 bg-muted/20 p-4 space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className={`rounded-lg p-2 shrink-0 ${finalExamPassed ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}>
+                        {finalExamPassed ? <CheckCircle2 className="h-5 w-5" /> : <Trophy className="h-5 w-5" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold text-primary">الخطوة الأخيرة · الاختبار الشامل</p>
+                        <h3 className="font-bold text-sm text-foreground">{finalExam.title}</h3>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {finalExamPassed
+                            ? "اجتزت الاختبار الشامل بنجاح."
+                            : allLessonsCompleted
+                              ? `النجاح من ${finalExam.completion_passing_percentage}%.`
+                              : `أكمل الدروس المنشورة (${completedLessonIds.size}/${allLessonIds.length}) لفتح الاختبار.`}
+                        </p>
+                      </div>
+                    </div>
+                    {finalExamPassed ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> مكتمل
+                      </span>
+                    ) : allLessonsCompleted && (isEnrolled || isAdmin) ? (
+                      <Button asChild variant="hero" size="sm" className="w-full">
+                        <Link to="/quizzes/$quizId" params={{ quizId: finalExam.id }}>ابدأ الاختبار الشامل</Link>
+                      </Button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <LockKeyhole className="h-3.5 w-3.5" />
+                        {isEnrolled || isAdmin ? "مغلق حتى إكمال الدروس" : "سجّل في الكورس أولاً"}
+                      </span>
+                    )}
+                  </section>
+                )}
+
+                {!canAccessLessons && totalLessons > 0 && (
+                  <p className="text-center text-xs text-muted-foreground">🔒 سجّل في الكورس لمشاهدة كل الدروس</p>
+                )}
+              </div>
+            </aside>
+
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2">
               <Tabs
                 value={tab === "content" ? "description" : tab}
                 onValueChange={setTab}
@@ -737,65 +815,6 @@ function CourseDetailPage() {
                 </TabsContent>
               </Tabs>
             </div>
-
-            {/* Sticky Lessons Sidebar */}
-            <aside className="bg-card rounded-2xl border border-border/60 p-4 sm:p-5 shadow-sm lg:sticky lg:top-24 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
-                <h2 className="text-base font-extrabold text-foreground">📚 قائمة الدروس</h2>
-                <span className="text-xs font-bold bg-primary/10 text-primary px-2.5 py-0.5 rounded-full">
-                  {totalLessons} درس
-                </span>
-              </div>
-
-              <CourseContent
-                courseId={courseId}
-                chapters={[
-                  ...(uncategorized.length > 0 ? [{ id: "_uncat", title: "دروس عامة", lessons: uncategorized }] : []),
-                  ...chapters,
-                ]}
-                canAccess={canAccessLessons}
-                quizzes={htmlQuizzes}
-              />
-
-              {finalExam && (
-                <section className="rounded-xl border border-primary/25 bg-muted/20 p-4 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <div className={`rounded-lg p-2 shrink-0 ${finalExamPassed ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}>
-                      {finalExamPassed ? <CheckCircle2 className="h-5 w-5" /> : <Trophy className="h-5 w-5" />}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-primary">الخطوة الأخيرة · الاختبار الشامل</p>
-                      <h3 className="font-bold text-sm text-foreground">{finalExam.title}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {finalExamPassed
-                          ? "اجتزت الاختبار الشامل بنجاح."
-                          : allLessonsCompleted
-                            ? `النجاح من ${finalExam.completion_passing_percentage}%.`
-                            : `أكمل الدروس المنشورة (${completedLessonIds.size}/${allLessonIds.length}) لفتح الاختبار.`}
-                      </p>
-                    </div>
-                  </div>
-                  {finalExamPassed ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> مكتمل
-                    </span>
-                  ) : allLessonsCompleted && (isEnrolled || isAdmin) ? (
-                    <Button asChild variant="hero" size="sm" className="w-full">
-                      <Link to="/quizzes/$quizId" params={{ quizId: finalExam.id }}>ابدأ الاختبار الشامل</Link>
-                    </Button>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <LockKeyhole className="h-3.5 w-3.5" />
-                      {isEnrolled || isAdmin ? "مغلق حتى إكمال الدروس" : "سجّل في الكورس أولاً"}
-                    </span>
-                  )}
-                </section>
-              )}
-
-              {!canAccessLessons && totalLessons > 0 && (
-                <p className="text-center text-xs text-muted-foreground">🔒 سجّل في الكورس لمشاهدة كل الدروس</p>
-              )}
-            </aside>
           </div>
 
           <SimilarCourses courseId={courseId} categoryIds={categoryIds} />

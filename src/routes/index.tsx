@@ -10,7 +10,7 @@ import {
   RealisticVideoIcon,
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
-import { CourseCard } from "@/components/CourseCard";
+import { FeaturedCoursesCarousel } from "@/components/FeaturedCoursesCarousel";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
@@ -160,7 +160,7 @@ function HomePage() {
     (async () => {
       const [coursesRes, postsRes, liveRes, specRes, teachersRes] = await Promise.all([
         supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url")
-          .eq("is_published", true).order("created_at", { ascending: false }).limit(4),
+          .eq("is_published", true).order("created_at", { ascending: false }).limit(12),
         supabase.from("posts").select("id,title,excerpt,image_url,published_at")
           .eq("status", "published").order("published_at", { ascending: false }).limit(3),
         supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
@@ -331,25 +331,7 @@ function HomePage() {
               {t("home.noCourses")}
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  courseId={course.id}
-                  title={course.title}
-                  description={course.description || ""}
-                  instructor={course.instructor}
-                  category={course.category}
-                  level={course.level}
-                  students={course.students_count}
-                  lessons={course.lessons_count}
-                  price={course.price === 0 ? "مجاني" : course.price}
-                  currency={course.currency ?? undefined}
-                  image={course.image_url || "/placeholder.svg"}
-                  isEnrolled={enrolledIds.has(course.id)}
-                />
-              ))}
-            </div>
+            <FeaturedCoursesCarousel courses={courses} enrolledIds={enrolledIds} />
           )}
 
           <div className="sm:hidden mt-8 text-center">

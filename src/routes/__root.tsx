@@ -6,6 +6,7 @@ import { CartProvider } from "@/hooks/useCart";
 import { SelectedPackageProvider } from '@/context/SelectedPackageContext'
 import { I18nProvider } from "@/lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_URL } from "@/lib/site-url";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SessionRemindersWatcher } from "@/components/SessionRemindersWatcher";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
@@ -105,7 +106,8 @@ export const Route = createRootRoute({
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "معلوم" },
       { property: "og:locale", content: "ar_AR" },
-      { property: "og:image", content: "https://ma3lum.vercel.app/logo.png" },
+      { property: "og:url", content: SITE_URL },
+      { property: "og:image", content: `${SITE_URL}/logo.png` },
       { name: "twitter:title", content: "معلوم — منصة تعليمية عربية متكاملة" },
       { name: "twitter:description", content: "منصة معلوم التعليمية للطلاب العرب. كورسات في العلوم والرياضيات واللغات والبرمجة." },
       { name: "twitter:card", content: "summary" },
@@ -129,10 +131,39 @@ export const Route = createRootRoute({
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        name: "معلوم",
+        alternateName: "Ma3lum",
+        url: SITE_URL,
+        logo: `${SITE_URL}/logo.png`,
+        description: "منصة معلوم التعليمية للطلاب العرب. كورسات في العلوم والرياضيات واللغات والبرمجة.",
+      },
+      {
+        "@type": "WebSite",
+        name: "معلوم",
+        url: SITE_URL,
+        inLanguage: "ar",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${SITE_URL}/courses?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
   return (
     <html lang="ar" dir="rtl">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
       </head>
       <body>
         {children}

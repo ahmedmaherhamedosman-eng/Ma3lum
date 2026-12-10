@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /instructor
 Disallow: /dashboard
 Disallow: /login
 Disallow: /signup
@@ -13,6 +14,8 @@ Disallow: /private-lessons/checkout
 Disallow: /private-lessons/confirm
 Disallow: /private-lessons/success
 Disallow: /my-courses
+Disallow: /my-results
 Disallow: /profile
+Disallow: /api/
 
 Sitemap: https://ma3lum.vercel.app/sitemap.xml

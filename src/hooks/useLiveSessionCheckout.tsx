@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
 import { toast } from "sonner";
 
 interface OpenOptions {
@@ -26,7 +27,8 @@ export function useLiveSessionCheckout() {
       });
 
       if (error || !data?.url) {
-        throw new Error(error?.message || data?.error || "تعذّر إنشاء جلسة الدفع");
+        const errMsg = await extractFunctionErrorMessage(error, data);
+        throw new Error(errMsg);
       }
       window.location.href = data.url;
     } catch (error: unknown) {

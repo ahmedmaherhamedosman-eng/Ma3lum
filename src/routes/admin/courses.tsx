@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImageUpload } from "@/components/ImageUpload";
 import { CourseMaterialsDialog } from "@/components/admin/CourseMaterialsDialog";
+import { CourseStudentsDialog } from "@/components/admin/CourseStudentsDialog";
+import { formatPrice } from "@/lib/currency";
 import { getVideoEmbedInfo, isGoogleDriveUrl } from "@/lib/mediaLinks";
 import { toast } from "sonner";
 import type { Json, Tables } from "@/integrations/supabase/types";
@@ -68,6 +71,7 @@ function AdminCourses() {
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [bulkSelected, setBulkSelected] = useState<Set<string>>(new Set());
   const [materialsCourse, setMaterialsCourse] = useState<{ id: string; title: string } | null>(null);
+  const [studentsCourse, setStudentsCourse] = useState<{ id: string; title: string } | null>(null);
 
   const todayDateInput = () => new Date().toISOString().slice(0, 10);
 
@@ -839,6 +843,14 @@ function AdminCourses() {
                             <div className="text-xs text-muted-foreground truncate">
                               {course.instructor || "بدون مدرس"} • {course.category}
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => setStudentsCourse({ id: course.id, title: course.title })}
+                              className="sm:hidden mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary"
+                            >
+                              <Users className="h-3 w-3" />
+                              <span>{stats.enrollments} مشترك</span>
+                            </button>
                           </div>
                         </div>
                       </td>
@@ -846,16 +858,24 @@ function AdminCourses() {
                         {course.is_free || course.price === 0 ? (
                           <span className="text-emerald-600 font-semibold">مجاني</span>
                         ) : (
-                          <span className="font-semibold" dir="ltr">
-                            ${course.price}
+                          <span className="font-semibold">
+                            {formatPrice(course.price, course.currency)}
                           </span>
                         )}
                       </td>
-                      <td className="p-3.5 hidden sm:table-cell min-w-[140px]">
+                      <td className="p-3.5 hidden sm:table-cell min-w-[170px]">
                         <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold">{stats.enrollments}</span>
+                          <button
+                            type="button"
+                            onClick={() => setStudentsCourse({ id: course.id, title: course.title })}
+                            title="عرض وإدارة الطلاب المشتركين"
+                            className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+                          >
+                            <Users className="h-3.5 w-3.5" />
+                            <span>{stats.enrollments}</span>
+                          </button>
                           <Progress value={stats.avgProgress} className="h-1.5 flex-1" />
-                          <span className="text-xs font-semibold text-muted-foreground">{stats.avgProgress}%</span>
+                          <span className="text-xs font-semibold text-muted-foreground tabular-nums">{stats.avgProgress}%</span>
                         </div>
                       </td>
                       <td className="p-3.5 hidden md:table-cell">
@@ -881,6 +901,16 @@ function AdminCourses() {
                       </td>
                       <td className="p-3.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setStudentsCourse({ id: course.id, title: course.title })}
+                            className="h-8 text-xs gap-1 border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20"
+                          >
+                            <Users className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                            <span>المشتركون ({stats.enrollments})</span>
+                          </Button>
                           <Button
                             type="button"
                             variant="outline"
@@ -955,6 +985,15 @@ function AdminCourses() {
         courseTitle={materialsCourse?.title || ""}
         open={Boolean(materialsCourse)}
         onClose={() => setMaterialsCourse(null)}
+      />
+
+      {/* Course Enrolled Students Dialog */}
+      <CourseStudentsDialog
+        courseId={studentsCourse?.id || null}
+        courseTitle={studentsCourse?.title || ""}
+        open={Boolean(studentsCourse)}
+        onClose={() => setStudentsCourse(null)}
+        onChanged={() => void loadCourses()}
       />
     </div>
   );

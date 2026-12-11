@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
-  Building2,
   CheckCircle2,
   CreditCard,
   Loader2,
@@ -15,7 +14,6 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { ManualPaymentDialog } from "@/components/ManualPaymentDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/hooks/useCart";
 import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
@@ -51,7 +49,6 @@ function CartPage() {
   const [userEmail, setUserEmail] = useState<string | undefined>();
   const [extras, setExtras] = useState<Record<string, CartCourseExt>>({});
   const [processing, setProcessing] = useState(false);
-  const [bankTransferOpen, setBankTransferOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -366,19 +363,6 @@ function CartPage() {
                   )}
                 </Button>
 
-                {paidItemsReady.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className="w-full rounded-xl h-11 font-bold gap-2 border-[#2455B8]/30 text-[#17275B] hover:bg-[#2455B8]/5 dark:text-slate-100"
-                    onClick={() => setBankTransferOpen(true)}
-                  >
-                    <Building2 size={17} className="text-[#2455B8]" />
-                    <span>التحويل البنكي / STC Pay / InstaPay</span>
-                  </Button>
-                )}
-
                 {/* Trust & Security Highlights */}
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs text-muted-foreground">
                   <div className="flex items-center gap-2">
@@ -403,21 +387,6 @@ function CartPage() {
           </div>
         )}
       </div>
-
-      <ManualPaymentDialog
-        open={bankTransferOpen}
-        onClose={() => setBankTransferOpen(false)}
-        userId={userId}
-        kind="course"
-        courseIds={paidItemsReady.map((i) => i.course_id)}
-        itemTitle={
-          paidItemsReady.length === 1
-            ? paidItemsReady[0].course.title
-            : `${paidItemsReady.length} كورسات في السلة`
-        }
-        amount={paidTotal}
-        currency={paidCurrency}
-      />
     </div>
   );
 }

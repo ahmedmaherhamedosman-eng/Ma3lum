@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { LiveSessionCard, type LiveSessionCardData } from "@/components/LiveSessionCard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useLiveSessionCheckout } from "@/hooks/useLiveSessionCheckout";
+import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
 
 export const Route = createFileRoute("/live-classes")({
   head: () => ({
@@ -32,7 +32,7 @@ function LiveClassesPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [bookingLoadingId, setBookingLoadingId] = useState<string | null>(null);
-  const { openCheckout } = useLiveSessionCheckout();
+  const { openCheckout } = useFawaterkCheckout();
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -75,9 +75,15 @@ function LiveClassesPage() {
       toast.error("سجّل الدخول أولاً للحجز");
       return;
     }
-    // Paid session → Stripe checkout
+    // Paid session → Fawaterk checkout
     if (!s.is_free && s.price > 0) {
-      await openCheckout({ sessionId: s.id, customerEmail: userEmail });
+      await openCheckout({
+        kind: "live_session",
+        sessionId: s.id,
+        customerEmail: userEmail,
+        successUrl: `${window.location.origin}/live-classes?checkout=success`,
+        cancelUrl: `${window.location.origin}/live-classes`,
+      });
       return;
     }
     // Free session → direct booking

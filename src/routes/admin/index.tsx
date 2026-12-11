@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdmin } from "@/hooks/useAdmin";
+import { formatPrice } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -407,8 +408,8 @@ function AdminDashboard() {
           {loading ? (
             <Skeleton className="h-9 w-36 mt-1" />
           ) : (
-            <div className="text-3xl font-extrabold text-emerald-600" dir="ltr">
-              ${stats.revenue.toFixed(2)}
+            <div className="text-3xl font-extrabold text-emerald-600">
+              {formatPrice(stats.revenue)}
             </div>
           )}
         </div>
@@ -417,8 +418,8 @@ function AdminDashboard() {
           {loading ? (
             <Skeleton className="h-9 w-36 mt-1" />
           ) : (
-            <div className="text-3xl font-extrabold text-primary" dir="ltr">
-              ${stats.revenueThisMonth.toFixed(2)}
+            <div className="text-3xl font-extrabold text-primary">
+              {formatPrice(stats.revenueThisMonth)}
             </div>
           )}
         </div>
@@ -562,8 +563,8 @@ function AdminDashboard() {
               {recentPayments.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/30">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground" dir="ltr">
-                      {Number(p.amount).toFixed(2)} {p.currency?.toUpperCase() || "SAR"}
+                    <p className="text-sm font-bold text-foreground">
+                      {formatPrice(p.amount)}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString("ar-EG")}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Eye, Link2, Pencil, RefreshCw, Search, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatPrice } from "@/lib/currency";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -680,8 +681,8 @@ function AdminStudents() {
                         {s.lastActivity ? new Date(s.lastActivity).toLocaleDateString("ar-EG") : "—"}
                       </td>
 
-                      <td className="p-3.5 hidden sm:table-cell font-semibold text-emerald-600" dir="ltr">
-                        {s.totalPaid > 0 ? `$${s.totalPaid.toFixed(2)}` : "—"}
+                      <td className="p-3.5 hidden sm:table-cell font-semibold text-emerald-600">
+                        {s.totalPaid > 0 ? formatPrice(s.totalPaid) : "—"}
                       </td>
 
                       <td className="p-3.5">
@@ -792,7 +793,7 @@ function AdminStudents() {
               <div className="bg-emerald-500/10 rounded-xl p-3 text-center border border-emerald-500/20">
                 <div className="text-[11px] text-emerald-700 mb-0.5">المدفوع</div>
                 <div className="font-bold text-emerald-700 text-sm" dir="ltr">
-                  ${selected.totalPaid.toFixed(2)}
+                  {formatPrice(selected.totalPaid)}
                 </div>
               </div>
               <div className="bg-primary/10 rounded-xl p-3 text-center border border-primary/20">

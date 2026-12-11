@@ -497,7 +497,7 @@ function AdminCourses() {
             </div>
             {!form.is_free && (
               <div className="space-y-2">
-                <Label>السعر بالدولار ($)</Label>
+                <Label>السعر (ر.س)</Label>
                 <Input
                   type="number"
                   step="0.01"

@@ -27,7 +27,7 @@ const CATEGORIES = [
 ];
 
 const LEVELS = ["عام", "ابتدائي", "متوسط", "ثانوي", "جامعي"];
-const CURRENCIES: Currency[] = ["SAR", "USD", "EUR", "AED", "EGP"];
+const CURRENCIES: Currency[] = ["SAR"];
 
 type Form = {
   title: string;
@@ -113,7 +113,7 @@ function AdminBooks() {
       pages_count: b.pages_count,
       file_size_mb: Number(b.file_size_mb) || 0,
       price: Number(b.price) || 0,
-      currency: (b.currency as Currency) || "SAR",
+      currency: "SAR" as Currency,
       is_free: b.is_free,
       is_published: b.is_published,
       sort_order: b.sort_order,
@@ -193,7 +193,7 @@ function AdminBooks() {
       pages_count: Math.max(0, Math.floor(form.pages_count)),
       file_size_mb: Math.max(0, form.file_size_mb),
       price: form.is_free ? 0 : form.price,
-      currency: form.currency,
+      currency: "SAR",
       is_free: form.is_free,
       is_published: form.is_published,
       sort_order: Math.floor(form.sort_order),
@@ -480,13 +480,12 @@ function AdminBooks() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">العملة</label>
-                  <select
-                    value={form.currency}
-                    onChange={(e) => setForm({ ...form, currency: e.target.value as Currency })}
-                    className="w-full px-3 py-2 rounded-lg border border-input bg-background"
-                  >
-                    {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  <input
+                    type="text"
+                    value="ريال سعودي (ر.س)"
+                    disabled
+                    className="w-full px-3 py-2 rounded-lg border border-input bg-muted text-muted-foreground"
+                  />
                 </div>
               </div>
             )}

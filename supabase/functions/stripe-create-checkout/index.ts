@@ -1,6 +1,5 @@
 // Creates a Stripe Checkout Session for one or more courses
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 
@@ -14,7 +13,7 @@ const supabaseAdmin = createClient(
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

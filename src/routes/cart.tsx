@@ -92,43 +92,42 @@ function CartPage() {
     }
     if (!userId || items.length === 0) return;
     setProcessing(true);
-
-    // 1. Enroll free items immediately
-    if (freeItems.length > 0) {
-      const enrollments = freeItems.map((i) => ({ user_id: userId, course_id: i.course_id }));
-      const { error } = await supabase.from("enrollments").insert(enrollments);
-      if (error && !error.message.includes("duplicate")) {
-        toast.error("تعذر تسجيل الكورسات المجانية", { description: error.message });
-        setProcessing(false);
-        return;
+    try {
+      // 1. Enroll free items immediately
+      if (freeItems.length > 0) {
+        const enrollments = freeItems.map((i) => ({ user_id: userId, course_id: i.course_id }));
+        const { error } = await supabase.from("enrollments").insert(enrollments);
+        if (error && !error.message.includes("duplicate")) {
+          toast.error("تعذر تسجيل الكورسات المجانية", { description: error.message });
+          return;
+        }
+        // Remove free items from cart
+        await supabase
+          .from("cart_items")
+          .delete()
+          .eq("user_id", userId)
+          .in("course_id", freeItems.map((i) => i.course_id));
+        if (freeItems.length > 0 && paidItemsReady.length === 0) {
+          toast.success(`✅ تم تسجيلك في ${freeItems.length} كورس مجاني`);
+        }
+        await refresh();
       }
-      // Remove free items from cart
-      await supabase
-        .from("cart_items")
-        .delete()
-        .eq("user_id", userId)
-        .in("course_id", freeItems.map((i) => i.course_id));
-      if (freeItems.length > 0 && paidItemsReady.length === 0) {
-        toast.success(`✅ تم تسجيلك في ${freeItems.length} كورس مجاني`);
+
+      // 2. Open Stripe checkout for paid items
+      if (paidItemsReady.length > 0) {
+        await openCheckout({
+          items: paidItemsReady.map((i) => ({ courseId: i.course_id })),
+          userId,
+          customerEmail: userEmail,
+          successUrl: `${window.location.origin}/payments/success`,
+          cancelUrl: `${window.location.origin}/payments/cancel`,
+        });
+      } else if (freeItems.length > 0) {
+        navigate({ to: "/my-courses" });
       }
-      await refresh();
+    } finally {
+      setProcessing(false);
     }
-
-    // 2. Open Stripe checkout for paid items
-    if (paidItemsReady.length > 0) {
-      await openCheckout({
-        items: paidItemsReady.map((i) => ({ courseId: i.course_id })),
-        userId,
-        customerEmail: userEmail,
-        successUrl: `${window.location.origin}/payments/success`,
-        cancelUrl: `${window.location.origin}/payments/cancel`,
-      });
-      return;
-    } else if (freeItems.length > 0) {
-      navigate({ to: "/my-courses" });
-    }
-
-    setProcessing(false);
   };
 
   if (!authChecked || loading) {

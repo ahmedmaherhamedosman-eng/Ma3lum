@@ -1,5 +1,5 @@
 // Stripe webhook handler — verifies signature and provisions enrollments
-import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");

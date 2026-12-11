@@ -17,7 +17,8 @@ import { SimilarCourses } from "@/components/SimilarCourses";
 import { formatPrice } from "@/lib/currency";
 import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
-import { Award, CheckCircle2, LockKeyhole, Trophy } from "lucide-react";
+import { ManualPaymentDialog } from "@/components/ManualPaymentDialog";
+import { Award, Building2, CheckCircle2, LockKeyhole, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/courses/$courseId/")({
   head: () => ({
@@ -118,6 +119,7 @@ function CourseDetailPage() {
   const [finalExamPassed, setFinalExamPassed] = useState(false);
   const [certificate, setCertificate] = useState<{ id: string; verification_code: string } | null>(null);
   const [issuingCert, setIssuingCert] = useState(false);
+  const [bankTransferOpen, setBankTransferOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -608,6 +610,22 @@ function CourseDetailPage() {
                     {checkoutLoading ? "..." : `اشترِ الآن — ${formatPrice(course.price, course.currency)}`}
                   </Button>
                   <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="w-full gap-2 border-[#2455B8]/30 text-[#17275B] hover:bg-[#2455B8]/5 dark:text-slate-100"
+                    onClick={() => {
+                      if (!userId) {
+                        navigate({ to: "/login" });
+                        return;
+                      }
+                      setBankTransferOpen(true);
+                    }}
+                  >
+                    <Building2 className="h-4 w-4 text-[#2455B8]" />
+                    <span>تحويل بنكي / STC Pay / InstaPay</span>
+                  </Button>
+                  <Button
                     variant="outline"
                     size="lg"
                     className="w-full"
@@ -887,6 +905,17 @@ function CourseDetailPage() {
           </div>
         </div>
       </div>
+
+      <ManualPaymentDialog
+        open={bankTransferOpen}
+        onClose={() => setBankTransferOpen(false)}
+        userId={userId}
+        kind="course"
+        courseIds={[course.id]}
+        itemTitle={course.title}
+        amount={Number(course.price)}
+        currency={course.currency}
+      />
     </div>
   );
 }

@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { useBookCheckout } from "@/hooks/useBookCheckout";
 import { formatPrice } from "@/lib/currency";
 import { getGoogleDriveEmbedUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
-import { BookOpen, Download, ExternalLink, Eye, Maximize2, Minimize2, X } from "lucide-react";
+import { BookOpen, Building2, Download, ExternalLink, Eye, Maximize2, Minimize2, X } from "lucide-react";
+import { ManualPaymentDialog } from "@/components/ManualPaymentDialog";
 
 export const Route = createFileRoute("/books/$bookId")({
   component: BookDetailsPage,
@@ -27,6 +28,7 @@ function BookDetailsPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  const [bankTransferOpen, setBankTransferOpen] = useState(false);
   const { openCheckout, loading: checkoutLoading } = useBookCheckout();
 
   // Detect ?purchase=success returning from Stripe
@@ -230,12 +232,31 @@ function BookDetailsPage() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-2.5">
-                <Button variant="hero" size="lg" onClick={handlePurchase} disabled={checkoutLoading} className="w-full sm:w-auto">
-                  {checkoutLoading ? "جاري التحويل للدفع..." : `💳 شراء بـ ${formatPrice(book.price, book.currency)}`}
-                </Button>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="hero" size="lg" onClick={handlePurchase} disabled={checkoutLoading} className="w-full sm:w-auto">
+                    {checkoutLoading ? "جاري التحويل للدفع..." : `💳 شراء بـ ${formatPrice(book.price, book.currency)}`}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      if (!userId) {
+                        toast.error("سجّل دخولك أولاً للشراء");
+                        navigate({ to: "/login" });
+                        return;
+                      }
+                      setBankTransferOpen(true);
+                    }}
+                    className="w-full sm:w-auto gap-2 border-[#2455B8]/30 text-[#17275B] hover:bg-[#2455B8]/5 dark:text-slate-100"
+                  >
+                    <Building2 size={17} className="text-[#2455B8]" />
+                    <span>تحويل بنكي / STC Pay / InstaPay</span>
+                  </Button>
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  🔒 دفع آمن ومُشفّر عبر Stripe • متاح للمعاينة والتحميل فور الشراء
+                  🔒 ادفع عبر البطاقة (Stripe) أو التحويل البنكي وSTC Pay وInstaPay
                 </p>
               </div>
             )}
@@ -297,6 +318,17 @@ function BookDetailsPage() {
           </div>
         )}
       </div>
+
+      <ManualPaymentDialog
+        open={bankTransferOpen}
+        onClose={() => setBankTransferOpen(false)}
+        userId={userId}
+        kind="book"
+        bookId={book.id}
+        itemTitle={book.title}
+        amount={Number(book.price)}
+        currency={book.currency}
+      />
     </div>
   );
 }

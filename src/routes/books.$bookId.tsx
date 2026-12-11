@@ -230,9 +230,14 @@ function BookDetailsPage() {
                 </Button>
               </div>
             ) : (
-              <Button variant="hero" size="lg" onClick={handlePurchase} disabled={checkoutLoading} className="w-full sm:w-auto">
-                {checkoutLoading ? "جاري التحويل للدفع..." : `💳 شراء بـ ${formatPrice(book.price, book.currency)}`}
-              </Button>
+              <div className="space-y-2.5">
+                <Button variant="hero" size="lg" onClick={handlePurchase} disabled={checkoutLoading} className="w-full sm:w-auto">
+                  {checkoutLoading ? "جاري التحويل للدفع..." : `💳 شراء بـ ${formatPrice(book.price, book.currency)}`}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  🔒 دفع آمن ومُشفّر عبر Stripe • متاح للمعاينة والتحميل فور الشراء
+                </p>
+              </div>
             )}
           </div>
         </div>

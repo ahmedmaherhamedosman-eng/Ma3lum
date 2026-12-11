@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { UserNotificationsBell } from "@/components/UserNotificationsBell";
@@ -21,6 +22,7 @@ import {
   Gamepad2,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   Presentation,
   Search,
@@ -100,6 +102,13 @@ export function Header() {
   }, [mobileOpen]);
 
   const isMoreActive = moreLinks.some((l) => l.to === location.pathname);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setMobileOpen(false);
+    toast.success("تم تسجيل الخروج بنجاح");
+    navigate({ to: "/" });
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-slate-900 shadow-[0_4px_24px_rgb(15_23_42_/_0.05)]">
@@ -346,6 +355,14 @@ export function Header() {
                         </Link>
                       </DropdownMenuItem>
                     )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => void handleLogout()}
+                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 font-semibold"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>تسجيل الخروج</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -534,6 +551,14 @@ export function Header() {
                         <span>{t("nav.admin")}</span>
                       </Link>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="col-span-2 min-h-[44px] flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-destructive/10 text-destructive hover:bg-destructive/15 active:scale-[0.99]"
+                    >
+                      <LogOut className="h-4 w-4 shrink-0" />
+                      <span>تسجيل الخروج</span>
+                    </button>
                   </div>
                 </div>
               )}

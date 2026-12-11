@@ -18,7 +18,7 @@ import {
 import { ManualPaymentDialog } from "@/components/ManualPaymentDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/hooks/useCart";
-import { useStripeCheckout } from "@/hooks/useStripeCheckout";
+import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
@@ -45,7 +45,7 @@ interface CartCourseExtRow extends CartCourseExt {
 function CartPage() {
   const { items, count, loading, removeFromCart, clearCart, refresh } = useCart();
   const navigate = useNavigate();
-  const { openCheckout, loading: checkoutLoading } = useStripeCheckout();
+  const { openCheckout, loading: checkoutLoading } = useFawaterkCheckout();
   const [authChecked, setAuthChecked] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | undefined>();
@@ -116,11 +116,11 @@ function CartPage() {
         await refresh();
       }
 
-      // 2. Open Stripe checkout for paid items
+      // 2. Open Fawaterk checkout for paid items (Visa / Mastercard)
       if (paidItemsReady.length > 0) {
         await openCheckout({
-          items: paidItemsReady.map((i) => ({ courseId: i.course_id })),
-          userId,
+          kind: "course",
+          courseIds: paidItemsReady.map((i) => i.course_id),
           customerEmail: userEmail,
           successUrl: `${window.location.origin}/payments/success`,
           cancelUrl: `${window.location.origin}/payments/cancel`,
@@ -354,7 +354,7 @@ function CartPage() {
                   ) : paidItemsReady.length > 0 ? (
                     <>
                       <CreditCard size={18} />
-                      <span>إتمام الدفع بالبطاقة — {formatPrice(paidTotal, paidCurrency)}</span>
+                      <span>الدفع بـ Visa / Mastercard — {formatPrice(paidTotal, paidCurrency)}</span>
                     </>
                   ) : freeItems.length > 0 ? (
                     <>
@@ -383,7 +383,7 @@ function CartPage() {
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
-                    <span>دفع آمن ومُشفّر عبر بوابة Stripe العالمية</span>
+                    <span>دفع آمن ومُشفّر عبر بوابة فواتيرك (Visa / Mastercard)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Zap size={15} className="text-[#F28B19] shrink-0" />

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/hooks/useCart";
-import { useStripeCheckout } from "@/hooks/useStripeCheckout";
+import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
@@ -84,7 +84,7 @@ function CourseDetailPage() {
   const { courseId } = Route.useParams();
   const navigate = useNavigate();
   const { addToCart, isInCart } = useCart();
-  const { openCheckout, loading: checkoutLoading } = useStripeCheckout();
+  const { openCheckout, loading: checkoutLoading } = useFawaterkCheckout();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [chapters, setChapters] = useState<ChapterWithLessons[]>([]);
@@ -377,9 +377,11 @@ function CourseDetailPage() {
       return;
     }
     await openCheckout({
-      items: [{ courseId }],
-      userId,
+      kind: "course",
+      courseIds: [courseId],
       customerEmail: userEmail,
+      successUrl: `${window.location.origin}/courses/${courseId}?checkout=success`,
+      cancelUrl: `${window.location.origin}/courses/${courseId}`,
     });
   };
 

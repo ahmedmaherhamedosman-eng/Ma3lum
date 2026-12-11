@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useBookCheckout } from "@/hooks/useBookCheckout";
+import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
 import { formatPrice } from "@/lib/currency";
 import { getGoogleDriveEmbedUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
 import { BookOpen, Building2, Download, ExternalLink, Eye, Maximize2, Minimize2, X } from "lucide-react";
@@ -29,7 +29,7 @@ function BookDetailsPage() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [bankTransferOpen, setBankTransferOpen] = useState(false);
-  const { openCheckout, loading: checkoutLoading } = useBookCheckout();
+  const { openCheckout, loading: checkoutLoading } = useFawaterkCheckout();
 
   // Detect ?purchase=success returning from Stripe
   useEffect(() => {
@@ -145,7 +145,13 @@ function BookDetailsPage() {
       return;
     }
     if (!book) return;
-    await openCheckout({ bookId: book.id, customerEmail: userEmail });
+    await openCheckout({
+      kind: "book",
+      bookId: book.id,
+      customerEmail: userEmail,
+      successUrl: `${window.location.origin}/books/${book.id}?purchase=success`,
+      cancelUrl: `${window.location.origin}/books/${book.id}`,
+    });
   };
 
   if (loading) {

@@ -563,7 +563,7 @@ function AdminDashboard() {
                 <li key={p.id} className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/30">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-foreground" dir="ltr">
-                      {Number(p.amount).toFixed(2)} {p.currency?.toUpperCase() || "USD"}
+                      {Number(p.amount).toFixed(2)} {p.currency?.toUpperCase() || "SAR"}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString("ar-EG")}

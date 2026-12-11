@@ -81,7 +81,7 @@ function AdminCoupons() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="percentage">نسبة مئوية (%)</SelectItem>
-                  <SelectItem value="fixed">مبلغ ثابت (ج.م)</SelectItem>
+                  <SelectItem value="fixed">مبلغ ثابت (ر.س)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -126,7 +126,7 @@ function AdminCoupons() {
                 <tr key={c.id} className="border-b border-border hover:bg-muted/30">
                   <td className="p-3 font-mono font-bold text-foreground">{c.code}</td>
                   <td className="p-3">
-                    {c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} ج.م`}
+                    {c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} ر.س`}
                   </td>
                   <td className="p-3 hidden sm:table-cell text-muted-foreground">
                     {c.current_uses}/{c.max_uses || "∞"}

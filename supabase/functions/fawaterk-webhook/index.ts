@@ -99,9 +99,10 @@ Deno.serve(async (req) => {
     }
 
     const valid = await verifyFawaterkHash(
-      invoiceId, invoiceKey, paymentMethod, receivedHash, vendorKey,
+      invoiceId, invoiceKey, paymentMethod,
       isV3 ? "TransactionId" : "InvoiceId",
       isV3 ? "TransactionKey" : "InvoiceKey",
+      receivedHash, vendorKey,
     );
     if (!valid) {
       console.error("Invalid Fawaterk webhook hashKey for invoice:", invoiceId);

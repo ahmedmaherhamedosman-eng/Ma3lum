@@ -15,9 +15,12 @@ Deno.serve(async (req) => {
 
   try {
     const fawaterkKey = Deno.env.get("FAWATERK_API_KEY");
-    if (!fawaterkKey) {
+    const fawaterkClientId = Deno.env.get("FAWATERK_CLIENT_ID");
+    const fawaterkClientSecret = Deno.env.get("FAWATERK_CLIENT_SECRET");
+    const useV3 = Boolean(fawaterkClientId && fawaterkClientSecret);
+    if (!useV3 && !fawaterkKey) {
       return jsonResponse(
-        { error: "FAWATERK_API_KEY غير معرّف. أضفه من إعدادات Supabase Edge Function Secrets." },
+        { error: "FAWATERK_CLIENT_ID/FAWATERK_CLIENT_SECRET (API v3) غير معرّفة. أضفها من إعدادات Supabase Edge Function Secrets." },
         500,
       );
     }
@@ -152,53 +155,110 @@ Deno.serve(async (req) => {
     const resolvedSuccessUrl = successUrl || `${origin}/payments/success`;
     const resolvedFailUrl = cancelUrl || `${origin}/payments/cancel`;
 
-    const fawaterkPayload = {
-      cartTotal: String(totalAmount),
-      currency: itemCurrency || "SAR",
-      customer: {
-        first_name: firstName,
-        last_name: lastName,
-        email,
-        phone,
-        address: "Ma3lum Platform",
-      },
-      redirectionUrls: {
-        successUrl: resolvedSuccessUrl,
-        failUrl: resolvedFailUrl,
-        pendingUrl: resolvedSuccessUrl,
-      },
-      cartItems,
-      payLoad: {
-        user_id: user.id,
-        kind,
-        course_ids: kind === "course" ? paymentRowsToInsert.map((r) => r.course_id) : [],
-        book_id: kind === "book" ? bookId : null,
-        session_id: kind === "live_session" ? sessionId : null,
-      },
+    const payLoad = {
+      user_id: user.id,
+      kind,
+      course_ids: kind === "course" ? paymentRowsToInsert.map((r) => r.course_id) : [],
+      book_id: kind === "book" ? bookId : null,
+      session_id: kind === "live_session" ? sessionId : null,
     };
 
-    const fwRes = await fetch(`${baseUrl}/api/v2/createInvoiceLink`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${fawaterkKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(fawaterkPayload),
-    });
+    let invoiceData: { url?: string; invoiceId?: number | string; invoiceKey?: string; intent_key?: string } | undefined;
+    let fwStatus = 200;
+    let fwMessage = "";
 
-    const fwJson = (await fwRes.json()) as {
-      status?: string;
-      message?: string;
-      data?: { url?: string; invoiceId?: number | string; invoiceKey?: string };
-      result?: { url?: string; invoiceId?: number | string; invoiceKey?: string };
-    };
+    if (useV3) {
+      // Fawaterk API v3: OAuth2 client_credentials, then POST /api/v3/createTransaction
+      // (hosted checkout when payment_method_id is omitted).
+      const tokenRes = await fetch(`${baseUrl}/oauth/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          grant_type: "client_credentials",
+          client_id: fawaterkClientId,
+          client_secret: fawaterkClientSecret,
+        }),
+      });
+      const tokenJson = (await tokenRes.json().catch(() => ({}))) as { access_token?: string; message?: string };
+      if (!tokenRes.ok || !tokenJson.access_token) {
+        console.error("Fawaterk v3 OAuth failed:", tokenRes.status, tokenJson?.message);
+        return jsonResponse({ error: "تعذّر الاتصال بفواتيرك (v3 OAuth)" }, 502);
+      }
 
-    const invoiceData = fwJson.data || fwJson.result;
-    if (!fwRes.ok || fwJson.status !== "success" || !invoiceData?.url) {
-      console.error("Fawaterk createInvoiceLink failed:", fwRes.status, fwJson);
+      const fwRes = await fetch(`${baseUrl}/api/v3/createTransaction`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenJson.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currency: itemCurrency || "SAR",
+          cartTotal: totalAmount,
+          customer: {
+            first_name: firstName,
+            last_name: lastName,
+            email,
+            phone,
+            address: "Ma3lum Platform",
+            customer_unique_id: user.id,
+          },
+          cartItems: cartItems.map((i) => ({
+            name: i.name,
+            price: Number(i.price),
+            quantity: Number(i.quantity),
+          })),
+          redirectionUrls: {
+            success_url: resolvedSuccessUrl,
+            fail_url: resolvedFailUrl,
+            pending_url: resolvedSuccessUrl,
+          },
+          pay_load: payLoad,
+          lang: "ar",
+        }),
+      });
+      const fwJson = (await fwRes.json().catch(() => ({}))) as {
+        status?: string; message?: string;
+        data?: { url?: string; intent_key?: string };
+      };
+      fwStatus = fwRes.status;
+      fwMessage = fwJson.message || "";
+      if (fwRes.ok && fwJson.data?.url) {
+        invoiceData = { url: fwJson.data.url, invoiceId: fwJson.data.intent_key, invoiceKey: fwJson.data.intent_key, intent_key: fwJson.data.intent_key };
+      }
+    } else {
+      // Transitional fallback: API v2 ends 31 Dec 2026. Used only until
+      // FAWATERK_CLIENT_ID/FAWATERK_CLIENT_SECRET secrets are added.
+      console.warn("Fawaterk v2 fallback in use — add FAWATERK_CLIENT_ID/SECRET to migrate to v3");
+      const fwRes = await fetch(`${baseUrl}/api/v2/createInvoiceLink`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fawaterkKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          cartTotal: String(totalAmount),
+          currency: itemCurrency || "SAR",
+          customer: { first_name: firstName, last_name: lastName, email, phone, address: "Ma3lum Platform" },
+          redirectionUrls: { successUrl: resolvedSuccessUrl, failUrl: resolvedFailUrl, pendingUrl: resolvedSuccessUrl },
+          cartItems,
+          payLoad,
+        }),
+      });
+      const fwJson = (await fwRes.json().catch(() => ({}))) as {
+        status?: string; message?: string;
+        data?: { url?: string; invoiceId?: number | string; invoiceKey?: string };
+        result?: { url?: string; invoiceId?: number | string; invoiceKey?: string };
+      };
+      fwStatus = fwRes.status;
+      fwMessage = fwJson.message || "";
+      if (fwRes.ok && fwJson.status === "success") invoiceData = fwJson.data || fwJson.result;
+    }
+
+    if (!invoiceData?.url) {
+      console.error("Fawaterk checkout failed:", fwStatus, fwMessage);
       return jsonResponse(
-        { error: fwJson.message || "تعذّر إنشاء فاتورة فواتيرك" },
-        fwRes.ok ? 400 : fwRes.status,
+        { error: fwMessage || "تعذّر إنشاء فاتورة فواتيرك" },
+        fwStatus >= 400 ? fwStatus : 400,
       );
     }
 

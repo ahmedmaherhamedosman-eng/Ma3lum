@@ -32,10 +32,12 @@ async function verifyFawaterkHash(
   invoiceId: string,
   invoiceKey: string,
   paymentMethod: string,
+  idLabel = "InvoiceId",
+  keyLabel = "InvoiceKey",
   receivedHash: string,
   vendorKey: string,
 ): Promise<boolean> {
-  const queryString = `InvoiceId=${invoiceId}&InvoiceKey=${invoiceKey}&PaymentMethod=${paymentMethod}`;
+  const queryString = `${idLabel}=${invoiceId}&${keyLabel}=${invoiceKey}&PaymentMethod=${paymentMethod}`;
   const enc = new TextEncoder();
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
@@ -84,17 +86,23 @@ Deno.serve(async (req) => {
       }
     }
 
-    const invoiceId = String(payload.invoice_id ?? "");
-    const invoiceKey = String(payload.invoice_key ?? "");
+    // API v3 sends transaction_id/transaction_key/status; v2 sent invoice_*.
+    const isV3 = payload.transaction_id != null || payload.transaction_key != null;
+    const invoiceId = String(payload.transaction_id ?? payload.invoice_id ?? "");
+    const invoiceKey = String(payload.transaction_key ?? payload.invoice_key ?? "");
     const paymentMethod = String(payload.payment_method ?? "");
-    const invoiceStatus = String(payload.invoice_status ?? "").toLowerCase();
-    const receivedHash = String(payload.hashKey ?? "");
+    const invoiceStatus = String(payload.status ?? payload.invoice_status ?? "").toLowerCase();
+    const receivedHash = String(payload.transactionHashKey ?? payload.hashKey ?? "");
 
     if (!invoiceId || !invoiceKey || !receivedHash) {
       return new Response("Missing required Fawaterk fields", { status: 400 });
     }
 
-    const valid = await verifyFawaterkHash(invoiceId, invoiceKey, paymentMethod, receivedHash, vendorKey);
+    const valid = await verifyFawaterkHash(
+      invoiceId, invoiceKey, paymentMethod, receivedHash, vendorKey,
+      isV3 ? "TransactionId" : "InvoiceId",
+      isV3 ? "TransactionKey" : "InvoiceKey",
+    );
     if (!valid) {
       console.error("Invalid Fawaterk webhook hashKey for invoice:", invoiceId);
       return new Response("Invalid signature", { status: 401 });
@@ -113,7 +121,7 @@ Deno.serve(async (req) => {
       .from("payments")
       .select("id, user_id, course_id, book_id, live_session_id, amount, status")
       .eq("payment_provider", "fawaterk")
-      .eq("provider_payment_id", invoiceId);
+      .in("provider_payment_id", [invoiceKey, invoiceId].filter(Boolean));
 
     if (fetchErr) {
       console.error("Failed to fetch pending Fawaterk payments:", fetchErr);

@@ -14,7 +14,6 @@ const quickLinks = [
 
 const exploreLinks = [
   { to: "/categories", labelKey: "footer.categories" },
-  { to: "/play", labelKey: "nav.play" },
   { to: "/books", labelKey: "footer.ebooks" },
   { to: "/quizzes", labelKey: "footer.interactiveQuizzes" },
   { to: "/about", labelKey: "footer.about" },

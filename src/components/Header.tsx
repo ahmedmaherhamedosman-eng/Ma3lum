@@ -19,7 +19,6 @@ import {
   BookOpenCheck,
   ChevronDown,
   FileCheck2,
-  Gamepad2,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -51,7 +50,6 @@ const primaryLinks = [
 
 // Secondary nav (inside "المزيد" dropdown)
 const moreLinks = [
-  { to: "/play", labelKey: "nav.play", icon: Gamepad2, iconClass: "text-violet-600 dark:text-violet-400", badgeClass: "bg-violet-500/10" },
   { to: "/books", labelKey: "nav.books", icon: BookOpen, iconClass: "text-sky-600 dark:text-sky-400", badgeClass: "bg-sky-500/10" },
   { to: "/teach-with-us", labelKey: "nav.teachWithUs", icon: GraduationCap, iconClass: "text-emerald-600 dark:text-emerald-400", badgeClass: "bg-emerald-500/10" },
 ] as const;

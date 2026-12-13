@@ -36,7 +36,6 @@ import { Route as AdminBooksRouteImport } from './routes/admin/books'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminCouponsRouteImport } from './routes/admin/coupons'
 import { Route as AdminCoursesRouteImport } from './routes/admin/courses'
-import { Route as AdminGamesRouteImport } from './routes/admin/games'
 import { Route as AdminHtmlQuizzesRouteImport } from './routes/admin/html-quizzes'
 import { Route as AdminLessonRequestsRouteImport } from './routes/admin/lesson-requests'
 import { Route as AdminLiveRouteImport } from './routes/admin/live'
@@ -61,16 +60,11 @@ import { Route as CertificatesIndexRouteImport } from './routes/certificates.ind
 import { Route as CertificatesCodeRouteImport } from './routes/certificates.$code'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as CoursesCourseIdRouteImport } from './routes/courses.$courseId'
-import { Route as GamesIndexRouteImport } from './routes/games.index'
-import { Route as GamesGameIdRouteImport } from './routes/games.$gameId'
 import { Route as InstructorLiveRouteImport } from './routes/instructor.live'
 import { Route as InstructorPrivateLessonsRouteImport } from './routes/instructor/private-lessons'
 import { Route as InstructorStudentsRouteImport } from './routes/instructor.students'
 import { Route as PaymentsCancelRouteImport } from './routes/payments.cancel'
 import { Route as PaymentsSuccessRouteImport } from './routes/payments.success'
-import { Route as PlayIndexRouteImport } from './routes/play.index'
-import { Route as PlayGameIdRouteImport } from './routes/play.$gameId'
-import { Route as PlayLeaderboardRouteImport } from './routes/play.leaderboard'
 import { Route as PrivateLessonsSlugRouteImport } from './routes/private-lessons.$slug'
 import { Route as PrivateLessonsCheckoutRouteImport } from './routes/private-lessons.checkout'
 import { Route as PrivateLessonsConfirmRouteImport } from './routes/private-lessons.confirm'
@@ -81,7 +75,6 @@ import { Route as TeachersTeacherIdRouteImport } from './routes/teachers.$teache
 import { Route as AdminLessonsCourseIdRouteImport } from './routes/admin/lessons.$courseId'
 import { Route as CoursesCourseIdIndexRouteImport } from './routes/courses.$courseId.index'
 import { Route as CoursesCourseIdQuizRouteImport } from './routes/courses.$courseId.quiz'
-import { Route as PlayCategorySlugRouteImport } from './routes/play.category.$slug'
 import { Route as CoursesCourseIdLessonsLessonIdRouteImport } from './routes/courses.$courseId.lessons.$lessonId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -219,11 +212,6 @@ const AdminCoursesRoute = AdminCoursesRouteImport.update({
   path: '/courses',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminGamesRoute = AdminGamesRouteImport.update({
-  id: '/games',
-  path: '/games',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminHtmlQuizzesRoute = AdminHtmlQuizzesRouteImport.update({
   id: '/html-quizzes',
   path: '/html-quizzes',
@@ -344,16 +332,6 @@ const CoursesCourseIdRoute = CoursesCourseIdRouteImport.update({
   path: '/courses/$courseId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GamesIndexRoute = GamesIndexRouteImport.update({
-  id: '/games/',
-  path: '/games/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GamesGameIdRoute = GamesGameIdRouteImport.update({
-  id: '/games/$gameId',
-  path: '/games/$gameId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InstructorLiveRoute = InstructorLiveRouteImport.update({
   id: '/live',
   path: '/live',
@@ -378,21 +356,6 @@ const PaymentsCancelRoute = PaymentsCancelRouteImport.update({
 const PaymentsSuccessRoute = PaymentsSuccessRouteImport.update({
   id: '/payments/success',
   path: '/payments/success',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlayIndexRoute = PlayIndexRouteImport.update({
-  id: '/play/',
-  path: '/play/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlayGameIdRoute = PlayGameIdRouteImport.update({
-  id: '/play/$gameId',
-  path: '/play/$gameId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlayLeaderboardRoute = PlayLeaderboardRouteImport.update({
-  id: '/play/leaderboard',
-  path: '/play/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivateLessonsSlugRoute = PrivateLessonsSlugRouteImport.update({
@@ -445,11 +408,6 @@ const CoursesCourseIdQuizRoute = CoursesCourseIdQuizRouteImport.update({
   path: '/quiz',
   getParentRoute: () => CoursesCourseIdRoute,
 } as any)
-const PlayCategorySlugRoute = PlayCategorySlugRouteImport.update({
-  id: '/play/category/$slug',
-  path: '/play/category/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CoursesCourseIdLessonsLessonIdRoute =
   CoursesCourseIdLessonsLessonIdRouteImport.update({
     id: '/lessons/$lessonId',
@@ -484,7 +442,6 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/courses': typeof AdminCoursesRoute
-  '/admin/games': typeof AdminGamesRoute
   '/admin/html-quizzes': typeof AdminHtmlQuizzesRoute
   '/admin/lesson-requests': typeof AdminLessonRequestsRoute
   '/admin/live': typeof AdminLiveRoute
@@ -504,14 +461,11 @@ export interface FileRoutesByFullPath {
   '/categories/$slug': typeof CategoriesSlugRoute
   '/certificates/$code': typeof CertificatesCodeRoute
   '/courses/$courseId': typeof CoursesCourseIdRouteWithChildren
-  '/games/$gameId': typeof GamesGameIdRoute
   '/instructor/live': typeof InstructorLiveRoute
   '/instructor/private-lessons': typeof InstructorPrivateLessonsRoute
   '/instructor/students': typeof InstructorStudentsRoute
   '/payments/cancel': typeof PaymentsCancelRoute
   '/payments/success': typeof PaymentsSuccessRoute
-  '/play/$gameId': typeof PlayGameIdRoute
-  '/play/leaderboard': typeof PlayLeaderboardRoute
   '/private-lessons/$slug': typeof PrivateLessonsSlugRoute
   '/private-lessons/checkout': typeof PrivateLessonsCheckoutRoute
   '/private-lessons/confirm': typeof PrivateLessonsConfirmRoute
@@ -524,12 +478,9 @@ export interface FileRoutesByFullPath {
   '/categories/': typeof CategoriesIndexRoute
   '/certificates/': typeof CertificatesIndexRoute
   '/courses/': typeof CoursesIndexRoute
-  '/games/': typeof GamesIndexRoute
-  '/play/': typeof PlayIndexRoute
   '/quizzes/': typeof QuizzesIndexRoute
   '/admin/lessons/$courseId': typeof AdminLessonsCourseIdRoute
   '/courses/$courseId/quiz': typeof CoursesCourseIdQuizRoute
-  '/play/category/$slug': typeof PlayCategorySlugRoute
   '/courses/$courseId/': typeof CoursesCourseIdIndexRoute
   '/courses/$courseId/lessons/$lessonId': typeof CoursesCourseIdLessonsLessonIdRoute
 }
@@ -559,7 +510,6 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/courses': typeof AdminCoursesRoute
-  '/admin/games': typeof AdminGamesRoute
   '/admin/html-quizzes': typeof AdminHtmlQuizzesRoute
   '/admin/lesson-requests': typeof AdminLessonRequestsRoute
   '/admin/live': typeof AdminLiveRoute
@@ -578,14 +528,11 @@ export interface FileRoutesByTo {
   '/books/$bookId': typeof BooksBookIdRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/certificates/$code': typeof CertificatesCodeRoute
-  '/games/$gameId': typeof GamesGameIdRoute
   '/instructor/live': typeof InstructorLiveRoute
   '/instructor/private-lessons': typeof InstructorPrivateLessonsRoute
   '/instructor/students': typeof InstructorStudentsRoute
   '/payments/cancel': typeof PaymentsCancelRoute
   '/payments/success': typeof PaymentsSuccessRoute
-  '/play/$gameId': typeof PlayGameIdRoute
-  '/play/leaderboard': typeof PlayLeaderboardRoute
   '/private-lessons/$slug': typeof PrivateLessonsSlugRoute
   '/private-lessons/checkout': typeof PrivateLessonsCheckoutRoute
   '/private-lessons/confirm': typeof PrivateLessonsConfirmRoute
@@ -598,12 +545,9 @@ export interface FileRoutesByTo {
   '/categories': typeof CategoriesIndexRoute
   '/certificates': typeof CertificatesIndexRoute
   '/courses': typeof CoursesIndexRoute
-  '/games': typeof GamesIndexRoute
-  '/play': typeof PlayIndexRoute
   '/quizzes': typeof QuizzesIndexRoute
   '/admin/lessons/$courseId': typeof AdminLessonsCourseIdRoute
   '/courses/$courseId/quiz': typeof CoursesCourseIdQuizRoute
-  '/play/category/$slug': typeof PlayCategorySlugRoute
   '/courses/$courseId': typeof CoursesCourseIdIndexRoute
   '/courses/$courseId/lessons/$lessonId': typeof CoursesCourseIdLessonsLessonIdRoute
 }
@@ -635,7 +579,6 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/courses': typeof AdminCoursesRoute
-  '/admin/games': typeof AdminGamesRoute
   '/admin/html-quizzes': typeof AdminHtmlQuizzesRoute
   '/admin/lesson-requests': typeof AdminLessonRequestsRoute
   '/admin/live': typeof AdminLiveRoute
@@ -655,14 +598,11 @@ export interface FileRoutesById {
   '/categories/$slug': typeof CategoriesSlugRoute
   '/certificates/$code': typeof CertificatesCodeRoute
   '/courses/$courseId': typeof CoursesCourseIdRouteWithChildren
-  '/games/$gameId': typeof GamesGameIdRoute
   '/instructor/live': typeof InstructorLiveRoute
   '/instructor/private-lessons': typeof InstructorPrivateLessonsRoute
   '/instructor/students': typeof InstructorStudentsRoute
   '/payments/cancel': typeof PaymentsCancelRoute
   '/payments/success': typeof PaymentsSuccessRoute
-  '/play/$gameId': typeof PlayGameIdRoute
-  '/play/leaderboard': typeof PlayLeaderboardRoute
   '/private-lessons/$slug': typeof PrivateLessonsSlugRoute
   '/private-lessons/checkout': typeof PrivateLessonsCheckoutRoute
   '/private-lessons/confirm': typeof PrivateLessonsConfirmRoute
@@ -675,12 +615,9 @@ export interface FileRoutesById {
   '/categories/': typeof CategoriesIndexRoute
   '/certificates/': typeof CertificatesIndexRoute
   '/courses/': typeof CoursesIndexRoute
-  '/games/': typeof GamesIndexRoute
-  '/play/': typeof PlayIndexRoute
   '/quizzes/': typeof QuizzesIndexRoute
   '/admin/lessons/$courseId': typeof AdminLessonsCourseIdRoute
   '/courses/$courseId/quiz': typeof CoursesCourseIdQuizRoute
-  '/play/category/$slug': typeof PlayCategorySlugRoute
   '/courses/$courseId/': typeof CoursesCourseIdIndexRoute
   '/courses/$courseId/lessons/$lessonId': typeof CoursesCourseIdLessonsLessonIdRoute
 }
@@ -713,7 +650,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/courses'
-    | '/admin/games'
     | '/admin/html-quizzes'
     | '/admin/lesson-requests'
     | '/admin/live'
@@ -733,14 +669,11 @@ export interface FileRouteTypes {
     | '/categories/$slug'
     | '/certificates/$code'
     | '/courses/$courseId'
-    | '/games/$gameId'
     | '/instructor/live'
     | '/instructor/private-lessons'
     | '/instructor/students'
     | '/payments/cancel'
     | '/payments/success'
-    | '/play/$gameId'
-    | '/play/leaderboard'
     | '/private-lessons/$slug'
     | '/private-lessons/checkout'
     | '/private-lessons/confirm'
@@ -753,12 +686,9 @@ export interface FileRouteTypes {
     | '/categories/'
     | '/certificates/'
     | '/courses/'
-    | '/games/'
-    | '/play/'
     | '/quizzes/'
     | '/admin/lessons/$courseId'
     | '/courses/$courseId/quiz'
-    | '/play/category/$slug'
     | '/courses/$courseId/'
     | '/courses/$courseId/lessons/$lessonId'
   fileRoutesByTo: FileRoutesByTo
@@ -788,7 +718,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/courses'
-    | '/admin/games'
     | '/admin/html-quizzes'
     | '/admin/lesson-requests'
     | '/admin/live'
@@ -807,14 +736,11 @@ export interface FileRouteTypes {
     | '/books/$bookId'
     | '/categories/$slug'
     | '/certificates/$code'
-    | '/games/$gameId'
     | '/instructor/live'
     | '/instructor/private-lessons'
     | '/instructor/students'
     | '/payments/cancel'
     | '/payments/success'
-    | '/play/$gameId'
-    | '/play/leaderboard'
     | '/private-lessons/$slug'
     | '/private-lessons/checkout'
     | '/private-lessons/confirm'
@@ -827,12 +753,9 @@ export interface FileRouteTypes {
     | '/categories'
     | '/certificates'
     | '/courses'
-    | '/games'
-    | '/play'
     | '/quizzes'
     | '/admin/lessons/$courseId'
     | '/courses/$courseId/quiz'
-    | '/play/category/$slug'
     | '/courses/$courseId'
     | '/courses/$courseId/lessons/$lessonId'
   id:
@@ -863,7 +786,6 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/coupons'
     | '/admin/courses'
-    | '/admin/games'
     | '/admin/html-quizzes'
     | '/admin/lesson-requests'
     | '/admin/live'
@@ -883,14 +805,11 @@ export interface FileRouteTypes {
     | '/categories/$slug'
     | '/certificates/$code'
     | '/courses/$courseId'
-    | '/games/$gameId'
     | '/instructor/live'
     | '/instructor/private-lessons'
     | '/instructor/students'
     | '/payments/cancel'
     | '/payments/success'
-    | '/play/$gameId'
-    | '/play/leaderboard'
     | '/private-lessons/$slug'
     | '/private-lessons/checkout'
     | '/private-lessons/confirm'
@@ -903,12 +822,9 @@ export interface FileRouteTypes {
     | '/categories/'
     | '/certificates/'
     | '/courses/'
-    | '/games/'
-    | '/play/'
     | '/quizzes/'
     | '/admin/lessons/$courseId'
     | '/courses/$courseId/quiz'
-    | '/play/category/$slug'
     | '/courses/$courseId/'
     | '/courses/$courseId/lessons/$lessonId'
   fileRoutesById: FileRoutesById
@@ -941,11 +857,8 @@ export interface RootRouteChildren {
   CategoriesSlugRoute: typeof CategoriesSlugRoute
   CertificatesCodeRoute: typeof CertificatesCodeRoute
   CoursesCourseIdRoute: typeof CoursesCourseIdRouteWithChildren
-  GamesGameIdRoute: typeof GamesGameIdRoute
   PaymentsCancelRoute: typeof PaymentsCancelRoute
   PaymentsSuccessRoute: typeof PaymentsSuccessRoute
-  PlayGameIdRoute: typeof PlayGameIdRoute
-  PlayLeaderboardRoute: typeof PlayLeaderboardRoute
   QuizzesQuizIdRoute: typeof QuizzesQuizIdRoute
   TeachersTeacherIdRoute: typeof TeachersTeacherIdRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -953,10 +866,7 @@ export interface RootRouteChildren {
   CategoriesIndexRoute: typeof CategoriesIndexRoute
   CertificatesIndexRoute: typeof CertificatesIndexRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
-  GamesIndexRoute: typeof GamesIndexRoute
-  PlayIndexRoute: typeof PlayIndexRoute
   QuizzesIndexRoute: typeof QuizzesIndexRoute
-  PlayCategorySlugRoute: typeof PlayCategorySlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1150,13 +1060,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCoursesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/games': {
-      id: '/admin/games'
-      path: '/games'
-      fullPath: '/admin/games'
-      preLoaderRoute: typeof AdminGamesRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/html-quizzes': {
       id: '/admin/html-quizzes'
       path: '/html-quizzes'
@@ -1325,20 +1228,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesCourseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/games/': {
-      id: '/games/'
-      path: '/games'
-      fullPath: '/games/'
-      preLoaderRoute: typeof GamesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/games/$gameId': {
-      id: '/games/$gameId'
-      path: '/games/$gameId'
-      fullPath: '/games/$gameId'
-      preLoaderRoute: typeof GamesGameIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/instructor/live': {
       id: '/instructor/live'
       path: '/live'
@@ -1372,27 +1261,6 @@ declare module '@tanstack/react-router' {
       path: '/payments/success'
       fullPath: '/payments/success'
       preLoaderRoute: typeof PaymentsSuccessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/play/': {
-      id: '/play/'
-      path: '/play'
-      fullPath: '/play/'
-      preLoaderRoute: typeof PlayIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/play/$gameId': {
-      id: '/play/$gameId'
-      path: '/play/$gameId'
-      fullPath: '/play/$gameId'
-      preLoaderRoute: typeof PlayGameIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/play/leaderboard': {
-      id: '/play/leaderboard'
-      path: '/play/leaderboard'
-      fullPath: '/play/leaderboard'
-      preLoaderRoute: typeof PlayLeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/private-lessons/$slug': {
@@ -1465,13 +1333,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesCourseIdQuizRouteImport
       parentRoute: typeof CoursesCourseIdRoute
     }
-    '/play/category/$slug': {
-      id: '/play/category/$slug'
-      path: '/play/category/$slug'
-      fullPath: '/play/category/$slug'
-      preLoaderRoute: typeof PlayCategorySlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/courses/$courseId/lessons/$lessonId': {
       id: '/courses/$courseId/lessons/$lessonId'
       path: '/lessons/$lessonId'
@@ -1487,7 +1348,6 @@ interface AdminRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminCoursesRoute: typeof AdminCoursesRoute
-  AdminGamesRoute: typeof AdminGamesRoute
   AdminHtmlQuizzesRoute: typeof AdminHtmlQuizzesRoute
   AdminLessonRequestsRoute: typeof AdminLessonRequestsRoute
   AdminLiveRoute: typeof AdminLiveRoute
@@ -1511,7 +1371,6 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminCoursesRoute: AdminCoursesRoute,
-  AdminGamesRoute: AdminGamesRoute,
   AdminHtmlQuizzesRoute: AdminHtmlQuizzesRoute,
   AdminLessonRequestsRoute: AdminLessonRequestsRoute,
   AdminLiveRoute: AdminLiveRoute,
@@ -1610,11 +1469,8 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriesSlugRoute: CategoriesSlugRoute,
   CertificatesCodeRoute: CertificatesCodeRoute,
   CoursesCourseIdRoute: CoursesCourseIdRouteWithChildren,
-  GamesGameIdRoute: GamesGameIdRoute,
   PaymentsCancelRoute: PaymentsCancelRoute,
   PaymentsSuccessRoute: PaymentsSuccessRoute,
-  PlayGameIdRoute: PlayGameIdRoute,
-  PlayLeaderboardRoute: PlayLeaderboardRoute,
   QuizzesQuizIdRoute: QuizzesQuizIdRoute,
   TeachersTeacherIdRoute: TeachersTeacherIdRoute,
   BlogIndexRoute: BlogIndexRoute,
@@ -1622,10 +1478,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriesIndexRoute: CategoriesIndexRoute,
   CertificatesIndexRoute: CertificatesIndexRoute,
   CoursesIndexRoute: CoursesIndexRoute,
-  GamesIndexRoute: GamesIndexRoute,
-  PlayIndexRoute: PlayIndexRoute,
   QuizzesIndexRoute: QuizzesIndexRoute,
-  PlayCategorySlugRoute: PlayCategorySlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -44,7 +44,6 @@ const sidebarGroups: SidebarGroup[] = [
       { to: "/admin/courses", label: "الكورسات", icon: "📚" },
       { to: "/admin/quizzes", label: "اختبارات MCQ", icon: "📝" },
       { to: "/admin/html-quizzes", label: "اختبارات HTML", icon: "🧩" },
-      { to: "/admin/games", label: "الألعاب التعليمية", icon: "🎮" },
       { to: "/admin/books", label: "الكتب", icon: "📖" },
       { to: "/admin/categories", label: "التصنيفات", icon: "🏷️" },
       { to: "/admin/posts", label: "المدونة", icon: "📰" },

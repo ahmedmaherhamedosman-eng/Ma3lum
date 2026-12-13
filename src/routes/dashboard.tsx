@@ -20,8 +20,6 @@ import {
   CheckCircle2,
   Star,
   Trophy,
-  Coins,
-  Gamepad2,
   FileCheck2,
   User as UserIcon,
   XCircle,
@@ -144,14 +142,6 @@ interface BookingRow {
   live_sessions: LiveSessionRow | null;
 }
 
-interface GameProgress {
-  xp: number;
-  current_level: number;
-  coins: number;
-  stars: number;
-  trophies: number;
-}
-
 interface RecentQuizAttempt {
   id: string;
   score: number;
@@ -184,7 +174,6 @@ function DashboardPage() {
   const [certificatesCount, setCertificatesCount] = useState(0);
   const [totalWatchedSeconds, setTotalWatchedSeconds] = useState(0);
   const [streakDays, setStreakDays] = useState(0);
-  const [gameProgress, setGameProgress] = useState<GameProgress | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [upcoming, setUpcoming] = useState<UpcomingSession[]>([]);
   const [privateBookings, setPrivateBookings] = useState<PrivateBooking[]>([]);
@@ -211,7 +200,6 @@ function DashboardPage() {
         { data: progress },
         { data: bookings },
         { data: privateBookingsRes },
-        { data: gameStats },
         { data: linkedTeachersRes },
         { data: scheduledSessionsRes },
         { data: recentQuizRes },
@@ -235,11 +223,6 @@ function DashboardPage() {
           .eq("user_id", uid)
           .order("created_at", { ascending: false })
           .limit(6),
-        supabase
-          .from("user_game_progress")
-          .select("xp, current_level, coins, stars, trophies")
-          .eq("user_id", uid)
-          .maybeSingle(),
         supabase
           .from("teacher_students")
           .select("id, subject, status, teacher:teacher_applications(id, full_name, specialization, teaching_subject, profile_image_url)")
@@ -265,7 +248,6 @@ function DashboardPage() {
       setAvatarUrl(profile?.avatar_url || null);
       setEducationLevel(profile?.education_level || null);
       setCertificatesCount(certCount || 0);
-      if (gameStats) setGameProgress(gameStats as GameProgress);
       if (linkedTeachersRes) setLinkedTeachers(linkedTeachersRes as unknown as LinkedTeacher[]);
       if (scheduledSessionsRes) setScheduledSessions(scheduledSessionsRes as unknown as ScheduledTeacherSession[]);
       if (recentQuizRes) setRecentQuizzes(recentQuizRes as unknown as RecentQuizAttempt[]);
@@ -444,9 +426,9 @@ function DashboardPage() {
                       )}
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-bold text-white border border-white/20">
                         <Trophy className="h-3 w-3 text-amber-300" />
-                        {completed.length >= 3 || (gameProgress?.xp ?? 0) >= 300
+                        {completed.length >= 3
                           ? "طالب متميز"
-                          : enrollments.length > 0 || (gameProgress?.xp ?? 0) > 0
+                          : enrollments.length > 0
                           ? "طالب نشط"
                           : "متعلم طموح"}
                       </span>
@@ -866,50 +848,6 @@ function DashboardPage() {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            {/* Game & XP Progress */}
-            <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                    <Trophy className="h-4 w-4" />
-                  </span>
-                  {t("dashboard.challengeLevel")}
-                </h3>
-                <span className="rounded-full bg-indigo-100 dark:bg-indigo-950 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
-                  المستوى {gameProgress?.current_level ?? 1}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center my-3">
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5">
-                  <Sparkles className="h-4 w-4 text-indigo-500 mx-auto mb-1" />
-                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-                    {gameProgress?.xp ?? 0}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">نقطة XP</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5">
-                  <Star className="h-4 w-4 text-amber-500 mx-auto mb-1" />
-                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-                    {gameProgress?.stars ?? 0}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">نجوم</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5">
-                  <Coins className="h-4 w-4 text-emerald-500 mx-auto mb-1" />
-                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-                    {gameProgress?.coins ?? 0}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">عملات</p>
-                </div>
-              </div>
-              <Link to="/play">
-                <Button variant="outline" size="sm" className="w-full gap-1.5 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <Gamepad2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  {t("dashboard.playAndEarn")}
-                </Button>
-              </Link>
-            </section>
-
             {/* Upcoming live */}
             <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5 mb-4">
@@ -989,7 +927,6 @@ function DashboardPage() {
                 <QuickAction to="/certificates" icon={<Award size={18} />} iconBg="bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400" label={t("nav.certificates")} />
                 <QuickAction to="/my-results" icon={<FileCheck2 size={18} />} iconBg="bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400" label={t("nav.myResults")} />
                 <QuickAction to="/quizzes" icon={<FileCheck2 size={18} />} iconBg="bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400" label={t("nav.quizzes")} />
-                <QuickAction to="/play" icon={<Gamepad2 size={18} />} iconBg="bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400" label={t("dashboard.games")} />
                 <QuickAction to="/private-lessons" icon={<Target size={18} />} iconBg="bg-teal-100 text-teal-600 dark:bg-teal-950 dark:text-teal-400" label={t("dashboard.privateSession")} />
               </div>
             </section>

@@ -22,7 +22,6 @@ import {
   Crown,
   DollarSign,
   FileCheck2,
-  Gamepad2,
   GraduationCap,
   Home,
   KeyRound,
@@ -745,12 +744,6 @@ function ProfilePage() {
                         icon={<FileCheck2 className="h-5 w-5 text-violet-600 dark:text-violet-400" />}
                         iconBg="bg-violet-500/15"
                         label="الاختبارات"
-                      />
-                      <QuickLink
-                        to="/admin/games"
-                        icon={<Gamepad2 className="h-5 w-5 text-rose-600 dark:text-rose-400" />}
-                        iconBg="bg-rose-500/15"
-                        label="الألعاب التعليمية"
                       />
                       <QuickLink
                         to="/admin/messages"

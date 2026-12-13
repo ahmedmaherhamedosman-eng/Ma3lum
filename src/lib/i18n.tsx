@@ -22,7 +22,6 @@ const translations = {
     "nav.blog": "المدونة",
     "nav.contact": "تواصل معنا",
     "nav.more": "المزيد",
-    "nav.play": "الألعاب التعليمية",
     "nav.books": "الكتب",
     "nav.teachWithUs": "انضم كمعلم",
     "nav.quizzes": "الاختبارات",
@@ -48,7 +47,7 @@ const translations = {
     "install.success": "تم تثبيت تطبيق معلوم بنجاح!",
 
     // Footer
-    "footer.description": "نمكن الطلاب في الوطن العربي من التعلم بأسلوب حديث وتفاعلي عبر كورسات متخصصة، حصص مباشرة، وألعاب تعليمية ممتعة.",
+    "footer.description": "نمكن الطلاب في الوطن العربي من التعلم بأسلوب حديث وتفاعلي عبر كورسات متخصصة وحصص مباشرة تفاعلية.",
     "footer.followUs": "تابعنا على",
     "footer.quickLinks": "روابط سريعة",
     "footer.explore": "استكشف المنصة",
@@ -142,13 +141,10 @@ const translations = {
     "dashboard.startNewCourses": "ابدأ كورساتك الجديدة",
     "dashboard.privateBookings": "حصصي الخصوصية",
     "dashboard.recommended": "مقترحة لك",
-    "dashboard.challengeLevel": "مستوى التحدي والألعاب",
-    "dashboard.playAndEarn": "العب واكسب نقاط",
     "dashboard.upcomingLive": "حصصك المباشرة القادمة",
     "dashboard.linkedTeachers": "معلموك المرتبطون",
     "dashboard.quickActions": "روابط سريعة",
     "dashboard.achievements": "إنجازاتك",
-    "dashboard.games": "الألعاب",
     "dashboard.privateSession": "حصة خاصة",
 
     // Auth
@@ -177,7 +173,6 @@ const translations = {
     "nav.blog": "Blog",
     "nav.contact": "Contact Us",
     "nav.more": "More",
-    "nav.play": "Educational Games",
     "nav.books": "Books",
     "nav.teachWithUs": "Teach With Us",
     "nav.quizzes": "Quizzes",
@@ -203,7 +198,7 @@ const translations = {
     "install.success": "Ma3loom app installed successfully!",
 
     // Footer
-    "footer.description": "Empowering students with modern interactive learning through specialized courses, live sessions, and fun educational games.",
+    "footer.description": "Empowering students with modern interactive learning through specialized courses and interactive live sessions.",
     "footer.followUs": "Follow us on",
     "footer.quickLinks": "Quick Links",
     "footer.explore": "Explore Platform",
@@ -297,13 +292,10 @@ const translations = {
     "dashboard.startNewCourses": "Start Your New Courses",
     "dashboard.privateBookings": "My Private Lessons",
     "dashboard.recommended": "Recommended for You",
-    "dashboard.challengeLevel": "Challenge & Games Level",
-    "dashboard.playAndEarn": "Play & Earn Points",
     "dashboard.upcomingLive": "Upcoming Live Sessions",
     "dashboard.linkedTeachers": "Your Linked Teachers",
     "dashboard.quickActions": "Quick Links",
     "dashboard.achievements": "Your Achievements",
-    "dashboard.games": "Games",
     "dashboard.privateSession": "Private Lesson",
 
     // Auth
@@ -332,7 +324,6 @@ const translations = {
     "nav.blog": "Blog",
     "nav.contact": "Contact",
     "nav.more": "Plus",
-    "nav.play": "Jeux Éducatifs",
     "nav.books": "Livres",
     "nav.teachWithUs": "Devenir Enseignant",
     "nav.quizzes": "Quiz",
@@ -358,7 +349,7 @@ const translations = {
     "install.success": "Application Ma3loom installée avec succès !",
 
     // Footer
-    "footer.description": "Nous aidons les étudiants à apprendre de manière moderne et interactive grâce à des cours spécialisés, des séances en direct et des jeux éducatifs.",
+    "footer.description": "Nous aidons les étudiants à apprendre de manière moderne et interactive grâce à des cours spécialisés et des séances en direct interactives.",
     "footer.followUs": "Suivez-nous sur",
     "footer.quickLinks": "Liens rapides",
     "footer.explore": "Explorer la plateforme",
@@ -452,13 +443,10 @@ const translations = {
     "dashboard.startNewCourses": "Commencez vos nouveaux cours",
     "dashboard.privateBookings": "Mes cours particuliers",
     "dashboard.recommended": "Recommandés pour vous",
-    "dashboard.challengeLevel": "Niveau de défi et jeux",
-    "dashboard.playAndEarn": "Jouer et gagner des points",
     "dashboard.upcomingLive": "Prochaines séances en direct",
     "dashboard.linkedTeachers": "Vos enseignants associés",
     "dashboard.quickActions": "Liens rapides",
     "dashboard.achievements": "Vos réalisations",
-    "dashboard.games": "Jeux",
     "dashboard.privateSession": "Cours particulier",
 
     // Auth

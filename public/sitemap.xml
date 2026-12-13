@@ -7,8 +7,6 @@
   <url><loc>https://ma3lum.vercel.app/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/books</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://ma3lum.vercel.app/quizzes</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://ma3lum.vercel.app/games</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://ma3lum.vercel.app/play</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://ma3lum.vercel.app/live-classes</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/private-lessons</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/tutoring</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>

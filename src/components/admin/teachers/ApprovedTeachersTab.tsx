@@ -69,104 +69,112 @@ export function ApprovedTeachersTab({
   return (
     <div className="space-y-5">
       {/* Summary Cards */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3.5 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setVisibilityFilter("all")}
-          className={`rounded-2xl border border-primary/20 bg-primary/10 px-4 py-3 text-right text-primary transition ${
-            visibilityFilter === "all" ? "ring-2 ring-primary/40 shadow-sm" : "opacity-90 hover:opacity-100"
+          className={`group rounded-2xl border bg-white px-4 py-3.5 text-right shadow-sm transition-all hover:shadow-md ${
+            visibilityFilter === "all"
+              ? "border-[#2455B8] ring-2 ring-[#2455B8]/20"
+              : "border-slate-200/80 hover:border-[#2455B8]/40"
           }`}
         >
-          <p className="text-xs font-medium opacity-80">إجمالي المعلمين المقبولين</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.total}</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">إجمالي المعلمين المقبولين</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#2455B8]" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#17275B]">{stats.total}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setVisibilityFilter("visible")}
-          className={`rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-right text-emerald-700 transition ${
-            visibilityFilter === "visible" ? "ring-2 ring-emerald-500/40 shadow-sm" : "opacity-90 hover:opacity-100"
+          className={`group rounded-2xl border bg-white px-4 py-3.5 text-right shadow-sm transition-all hover:shadow-md ${
+            visibilityFilter === "visible"
+              ? "border-emerald-500 ring-2 ring-emerald-500/20"
+              : "border-slate-200/80 hover:border-emerald-500/40"
           }`}
         >
-          <p className="text-xs font-medium opacity-80">ظاهرون في النخبة</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.visible}</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">ظاهرون في النخبة</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-emerald-700">{stats.visible}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setVisibilityFilter("hidden")}
-          className={`rounded-2xl border border-border bg-muted/60 px-4 py-3 text-right text-muted-foreground transition ${
-            visibilityFilter === "hidden" ? "ring-2 ring-primary/30 shadow-sm text-foreground" : "hover:text-foreground"
+          className={`group rounded-2xl border bg-white px-4 py-3.5 text-right shadow-sm transition-all hover:shadow-md ${
+            visibilityFilter === "hidden"
+              ? "border-slate-500 ring-2 ring-slate-400/25"
+              : "border-slate-200/80 hover:border-slate-300"
           }`}
         >
-          <p className="text-xs font-medium opacity-80">مخفيون من الرئيسية</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.hidden}</p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">مخفيون من الرئيسية</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-slate-700">{stats.hidden}</p>
         </button>
       </div>
 
-      {/* Search, Filter & Add New Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center flex-1">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="h-4 w-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث بالاسم، التخصص، المادة..."
-              className="pr-9 h-9"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: "all", label: `الكل (${stats.total})` },
-                { id: "visible", label: `ظاهر في النخبة (${stats.visible})` },
-                { id: "hidden", label: `مخفي (${stats.hidden})` },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setVisibilityFilter(item.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  visibilityFilter === item.id
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+      {/* Search & Filter Toolbar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-xs">
+          <Search className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث بالاسم، التخصص، المادة..."
+            className="pr-9 h-9 bg-slate-50/70 border-slate-200 focus:bg-white"
+          />
         </div>
 
-        <Button type="button" variant="hero" size="sm" onClick={onReset} className="shrink-0">
-          <Plus className="h-4 w-4 ms-1" />
-          إضافة معلم جديد
-        </Button>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "all", label: `الكل (${stats.total})` },
+              { id: "visible", label: `ظاهر في النخبة (${stats.visible})` },
+              { id: "hidden", label: `مخفي (${stats.hidden})` },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setVisibilityFilter(item.id)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                visibilityFilter === item.id
+                  ? "bg-[#17275B] text-white shadow-sm"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-[#17275B]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Master-Detail Layout */}
       <div className="grid gap-6 xl:grid-cols-[0.9fr_1.15fr] items-start">
         {/* Left: Teachers List */}
-        <section className="rounded-2xl border border-border bg-card p-3.5">
-          <div className="mb-3 flex items-center justify-between px-1">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3 px-1">
             <div>
-              <h2 className="font-bold text-foreground text-sm">قائمة المعلمين</h2>
-              <p className="text-xs text-muted-foreground">اختر معلماً لتعديله أو التحكم بظهوره</p>
+              <h2 className="font-bold text-[#17275B] text-sm">قائمة المعلمين</h2>
+              <p className="text-xs text-slate-500">اختر معلماً لتعديله أو التحكم بظهوره</p>
             </div>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+            <span className="rounded-full bg-[#2455B8]/10 px-3 py-1 text-xs font-bold text-[#2455B8]">
               {filteredTeachers.length} معلم
             </span>
           </div>
 
           {filteredTeachers.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500">
               لا يوجد معلمون مطابقون للبحث أو التصنيف المحدد.
             </div>
           ) : (
-            <div className="space-y-2 max-h-[72vh] overflow-y-auto pl-1">
+            <div className="space-y-2.5 max-h-[72vh] overflow-y-auto pl-1">
               {filteredTeachers.map((teacher) => {
                 const isSelected = selectedTeacherId === teacher.id;
                 return (
@@ -181,10 +189,10 @@ export function ApprovedTeachersTab({
                         onSelectTeacher(teacher.id);
                       }
                     }}
-                    className={`w-full cursor-pointer rounded-xl border p-3 text-right transition ${
+                    className={`w-full cursor-pointer rounded-xl border p-3.5 text-right transition-all ${
                       isSelected
-                        ? "border-primary/50 bg-primary/5 shadow-sm"
-                        : "border-border bg-background/60 hover:bg-muted/40"
+                        ? "border-[#2455B8]/40 border-r-4 border-r-[#F28B19] bg-[#2455B8]/[0.04] shadow-sm"
+                        : "border-slate-200/80 bg-slate-50/40 hover:border-[#2455B8]/30 hover:bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2.5">

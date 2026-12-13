@@ -465,59 +465,85 @@ function AdminTeachersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-3xl border border-border bg-gradient-to-br from-primary/10 via-background to-card p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-primary/15 p-2.5">
-              <Sparkles className="h-5 w-5 text-primary" />
+      {/* Executive Ma3lum Header */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#17275B] via-[#1E3A8A] to-[#2455B8] p-6 text-white shadow-lg">
+        <div className="pointer-events-none absolute -left-12 -top-12 h-44 w-44 rounded-full bg-[#F28B19]/20 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 right-1/3 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+              <Sparkles className="h-6 w-6 text-[#F28B19]" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">إدارة المعلمين</h1>
-              <p className="text-sm text-muted-foreground">
-                مراجعة طلبات الانضمام وتنظيم ظهور المعلمين النخبة في الصفحة الرئيسية
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight text-white">إدارة المعلمين</h1>
+                {pendingCount > 0 && (
+                  <span className="rounded-full bg-[#F28B19] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                    {pendingCount} طلب جديد
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-sm text-white/80">
+                مراجعة طلبات الانضمام، إدارة المعلمين المعتمدين، وتنظيم ربطهم بالطلاب
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 ms-1 ${loading ? "animate-spin" : ""}`} />
-              تحديث
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void load()}
+              disabled={loading}
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
+              <RefreshCw className={`h-4 w-4 ms-1.5 ${loading ? "animate-spin" : ""}`} />
+              تحديث البيانات
             </Button>
-            <Button type="button" variant="hero" size="sm" onClick={handleAddNewTeacher}>
-              <Plus className="h-4 w-4 ms-1" />
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleAddNewTeacher}
+              className="bg-[#F28B19] text-white hover:bg-[#e07b0f] shadow-md font-bold"
+            >
+              <Plus className="h-4 w-4 ms-1.5" />
               إضافة معلم جديد
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="inline-flex rounded-2xl border border-border bg-card p-1.5 gap-1.5">
+      {/* Segmented Tab Navigation */}
+      <div className="grid gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setActiveTab("requests")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
             activeTab === "requests"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              ? "bg-[#17275B] text-white shadow-sm"
+              : "text-slate-600 hover:bg-slate-50 hover:text-[#17275B]"
           }`}
         >
-          <Inbox className="h-4 w-4" />
-          طلبات الانضمام
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs ${
-              activeTab === "requests" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-foreground"
-            }`}
-          >
-            {requestRows.length}
+          <span className="inline-flex items-center gap-2">
+            <Inbox className="h-4 w-4" />
+            طلبات الانضمام
           </span>
-          {pendingCount > 0 && activeTab !== "requests" && (
-            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-700">
-              {pendingCount} جديد
+          <span className="inline-flex items-center gap-1.5">
+            {pendingCount > 0 && activeTab !== "requests" && (
+              <span className="rounded-full bg-[#F28B19]/15 px-2 py-0.5 text-[11px] font-bold text-[#F28B19]">
+                {pendingCount} جديد
+              </span>
+            )}
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                activeTab === "requests" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+              }`}
+            >
+              {requestRows.length}
             </span>
-          )}
+          </span>
         </button>
 
         <button
@@ -528,17 +554,19 @@ function AdminTeachersPage() {
               applySelection(approvedTeachers[0].id);
             }
           }}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
             activeTab === "approved"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              ? "bg-[#17275B] text-white shadow-sm"
+              : "text-slate-600 hover:bg-slate-50 hover:text-[#17275B]"
           }`}
         >
-          <UserCheck className="h-4 w-4" />
-          المعلمون المقبولون
+          <span className="inline-flex items-center gap-2">
+            <UserCheck className="h-4 w-4" />
+            المعلمون المقبولون
+          </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-xs ${
-              activeTab === "approved" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-foreground"
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+              activeTab === "approved" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
             }`}
           >
             {approvedTeachers.length}
@@ -548,17 +576,19 @@ function AdminTeachersPage() {
         <button
           type="button"
           onClick={() => setActiveTab("links")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
             activeTab === "links"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              ? "bg-[#17275B] text-white shadow-sm"
+              : "text-slate-600 hover:bg-slate-50 hover:text-[#17275B]"
           }`}
         >
-          <Link2 className="h-4 w-4" />
-          ربط المعلمين بالطلاب
+          <span className="inline-flex items-center gap-2">
+            <Link2 className="h-4 w-4" />
+            ربط المعلمين بالطلاب
+          </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-xs ${
-              activeTab === "links" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-foreground"
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+              activeTab === "links" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
             }`}
           >
             {teacherStudentLinks.length}

@@ -109,28 +109,40 @@ export function TeacherStudentLinksTab({
   return (
     <div className="space-y-5">
       {/* Stats */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-primary/20 bg-primary/10 px-4 py-3 text-primary">
-          <p className="text-xs font-medium opacity-80">إجمالي الروابط</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.total}</p>
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">إجمالي الروابط</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#2455B8]" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#17275B]">{stats.total}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-emerald-700">
-          <p className="text-xs font-medium opacity-80">روابط نشطة</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.active}</p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">روابط نشطة</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-emerald-700">{stats.active}</p>
         </div>
-        <div className="rounded-2xl border border-sky-500/20 bg-sky-500/10 px-4 py-3 text-sky-700">
-          <p className="text-xs font-medium opacity-80">معلمون مرتبطون</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.teachers}</p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">معلمون مرتبطون</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-sky-700">{stats.teachers}</p>
         </div>
-        <div className="rounded-2xl border border-violet-500/20 bg-violet-500/10 px-4 py-3 text-violet-700">
-          <p className="text-xs font-medium opacity-80">طلاب مرتبطون</p>
-          <p className="mt-1 text-2xl font-extrabold">{stats.students}</p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">طلاب مرتبطون</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#F28B19]" />
+          </div>
+          <p className="mt-1.5 text-2xl font-extrabold text-[#c96a08]">{stats.students}</p>
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr] items-start">
         {/* Left: Create Link Form */}
-        <section className="rounded-2xl border border-border bg-card p-5">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
             <SectionGroup title="إنشاء ربط جديد بين معلم وطالب" icon={<Link2 className="h-4 w-4 text-primary" />}>
               <Field label="اختر المعلم *">
@@ -198,13 +210,13 @@ export function TeacherStudentLinksTab({
         </section>
 
         {/* Right: Existing Links List */}
-        <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <h2 className="font-bold text-foreground text-sm">قائمة الروابط الحالية</h2>
-              <p className="text-xs text-muted-foreground">متابعة وإدارة ارتباطات المعلمين بالطلاب</p>
+              <h2 className="font-bold text-[#17275B] text-sm">قائمة الروابط الحالية</h2>
+              <p className="text-xs text-slate-500">متابعة وإدارة ارتباطات المعلمين بالطلاب</p>
             </div>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+            <span className="rounded-full bg-[#2455B8]/10 px-3 py-1 text-xs font-bold text-[#2455B8]">
               {filteredLinks.length} رابط
             </span>
           </div>

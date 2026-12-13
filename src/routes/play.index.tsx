@@ -94,6 +94,12 @@ function PlayHome() {
               تعلّم وأنت تلعب — اجمع النقاط، اربح الشارات، واصعد المستويات
             </p>
             <div className="flex flex-wrap gap-3">
+              <a
+                href="/games-world/index.html"
+                className="bg-white text-primary hover:bg-white/90 px-5 py-2.5 rounded-2xl font-bold text-sm"
+              >
+                🦉 عالم معلوم للأبطال — 20 لعبة
+              </a>
               <Link
                 to="/play/leaderboard"
                 className="bg-white/20 backdrop-blur hover:bg-white/30 px-5 py-2.5 rounded-2xl font-bold text-sm"

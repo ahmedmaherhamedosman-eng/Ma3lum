@@ -1,0 +1,90 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحدي الأبطال | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+.trophy{font-size:54px;transition:.3s}
+.trophy.glow{filter:drop-shadow(0 0 18px gold);transform:scale(1.15)}
+.stars-row{font-size:22px;letter-spacing:3px;min-height:30px}
+.tag{display:inline-block;background:#087BC0;color:#fff;border-radius:999px;padding:4px 16px;font-weight:900;font-size:17px}
+.seq{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.seq .slot{min-width:64px;min-height:64px;border:3px dashed #13B9CE;border-radius:16px;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;background:#f2faff}
+.seq .slot.filled{border-style:solid;background:#c9f5d2}
+.tapitem{cursor:pointer;user-select:none}
+.tapitem.counted{outline:4px solid #22b14c;background:#c9f5d2!important}
+.bigscene{font-size:44px;letter-spacing:6px;line-height:1.6}
+</style></head><body>
+<script src="../shared.js"></script><script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🏆 تحدي الأبطال')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const pick=a=>a[MG.rnd(0,a.length-1)];
+let level=1,score=0,round=0,total=12,tries=0,cur=null,orderPicked=[],counted=0;
+const TYPES=['math','letter','science','order','count','pattern','odd','compare','word','shape','sense','animal'];
+function hud(){return `<div class="hud"><span class="pill">⭐ النقاط: ${score}</span><span class="pill">🏁 الجولة ${round+1} من ${total}</span><span class="pill">🏅 المستوى ${level}</span></div>
+<div class="progress"><div style="width:${round/total*100}%"></div></div>
+<div class="trophy ${round>=total-2?'glow':''}">🏆</div><div class="stars-row">${'⭐'.repeat(round)}${'☆'.repeat(total-round)}</div>`;}
+function start(lv){level=lv;score=0;round=0;total=12;next();}
+function numOpts(a,spread){const s=new Set([a]);while(s.size<3){const d=a+pick([-3,-2,-1,1,2,3]);if(d>=0)s.add(d);}return MG.shuffle([...s]);}
+function make(type){const max=level===1?10:level===2?20:50;
+ switch(type){
+ case 'math':{const a=MG.rnd(3,max),b=MG.rnd(2,level===1?9:20),add=Math.random()<.5;
+   return{tag:'🧮 رياضيات',q:add?`كم يساوي ${a} + ${b} ؟`:`كم يساوي ${a+b} − ${b} ؟`,a:add?a+b:a,opts:numOpts(add?a+b:a),h:'عدّ على أصابعك بهدوء ✋'};}
+ case 'letter':{const w=pick([{w:'أسد 🦁',a:'أ',o:['س','د']},{w:'باب 🚪',a:'ب',o:['ا','ر']},{w:'تفاح 🍎',a:'ت',o:['ف','ح']},{w:'شمس ☀️',a:'ش',o:['م','س']},{w:'قمر 🌙',a:'ق',o:['م','ر']},{w:'سمكة 🐟',a:'س',o:['م','ك']}]);
+   return{tag:'🔤 لغة عربية',q:`ما أول حرف في كلمة «${w.w}»؟`,a:w.a,opts:MG.shuffle([w.a,...w.o]),h:'انطق الكلمة ببطء واسمع أول صوت'};}
+ case 'science':{const s=pick([{q:'🌧️ من أين ينزل المطر؟',a:'السحاب ☁️',o:['الشمس ☀️','البحر 🌊'],h:'انظر إلى السماء في يوم غائم'},
+   {q:'🐛 تتحوّل اليرقة إلى...؟',a:'فراشة 🦋',o:['نحلة 🐝','عصفور 🐦'],h:'تخرج من الشرنقة بأجنحة ملونة'},
+   {q:'🧊 عندما يذوب الثلج يصبح...؟',a:'ماء 💧',o:['رملًا 🏖️','هواء 🌬️'],h:'ضعه في الشمس ولاحظ'},
+   {q:'🌍 نعيش على كوكب...؟',a:'الأرض 🌍',o:['القمر 🌙','الشمس ☀️'],h:'كوكبنا الأزرق الجميل'}]);
+   return{tag:'🔬 علوم',q:s.q,a:s.a,opts:MG.shuffle([s.a,...s.o]),h:s.h};}
+ case 'order':{const base=MG.rnd(1,level===1?6:30),step=level===3?2:1;
+   const nums=[0,1,2,3].map(i=>base+i*step);
+   return{tag:'🔢 ترتيب',q:'اضغط على الأعداد من الأصغر إلى الأكبر 👇',type:'order',nums:MG.shuffle([...nums]),answer:nums,h:'ابدأ بأصغر عدد أولًا'};}
+ case 'count':{const e=pick(['🍓','⭐','🎈','🐥']);const n=MG.rnd(4,level===1?8:12);
+   return{tag:'👀 عدّ ولمس',q:`المس كل ${e} لتعدّها، ثم اختر العدد الصحيح`,type:'count',e,n,opts:numOpts(n),h:'المس كل واحدة مرة واحدة فقط'};}
+ case 'pattern':{const p=pick([['🔴','🔵'],['⭐','🌙'],['🍎','🍌'],['🟢','🟡']]);
+   const seq=[p[0],p[1],p[0],p[1],p[0]];
+   return{tag:'🧩 نمط',q:`ما الذي يأتي بعد؟<br><span class="bigscene">${seq.join(' ')} ❓</span>`,a:p[1],opts:MG.shuffle([p[0],p[1],'⬛']),h:'الألوان تتبادل: واحد ثم الآخر'};}
+ case 'odd':{const s=pick([{items:['🍎','🍌','🍓','🚗'],a:'🚗',h:'ثلاثة منها فواكه تؤكل'},
+   {items:['🐶','🐱','🐰','✈️'],a:'✈️',h:'ثلاثة منها حيوانات'},
+   {items:['🔴','🔵','🟢','⭐'],a:'⭐',h:'ثلاثة منها دوائر'},
+   {items:['✏️','📚','🎒','🍕'],a:'🍕',h:'ثلاثة منها أدوات مدرسية'}]);
+   return{tag:'🤔 المختلف',q:'ما الشيء المختلف عن الباقي؟',a:s.a,opts:MG.shuffle([...s.items]),h:s.h};}
+ case 'compare':{let a=MG.rnd(2,max),b=MG.rnd(2,max);if(a===b)b++;
+   return{tag:'⚖️ مقارنة',q:`أيّهما أكبر: ${a} أم ${b} ؟`,a:Math.max(a,b),opts:MG.shuffle([a,b]),h:'العدد الأكبر يأتي متأخرًا في العدّ'};}
+ case 'word':{const w=pick([{e:'🐘',a:'فيل',o:['أسد','حصان']},{e:'🍇',a:'عنب',o:['موز','تمر']},{e:'🚀',a:'صاروخ',o:['طائرة','سفينة']},{e:'🌳',a:'شجرة',o:['وردة','نجمة']}]);
+   return{tag:'📖 قراءة',q:`ما اسم هذا؟ <span class="bigscene">${w.e}</span>`,a:w.a,opts:MG.shuffle([w.a,...w.o]),h:'انظر إلى الصورة وفكّر في اسمها'};}
+ case 'shape':{const s=pick([{e:'🔺',q:'كم عدد أضلاع المثلث؟',a:3},{e:'🟥',q:'كم عدد أضلاع المربع؟',a:4},{e:'⭕',q:'كم عدد أضلاع الدائرة؟',a:0}]);
+   return{tag:'🔷 أشكال',q:`<span class="bigscene">${s.e}</span><br>${s.q}`,a:s.a,opts:numOpts(s.a),h:'عدّ الخطوط المستقيمة حول الشكل'};}
+ case 'sense':{const s=pick([{q:'👂 بماذا نسمع؟',a:'الأذن',o:['العين','الأنف']},{q:'👃 بماذا نشمّ؟',a:'الأنف',o:['الفم','الأذن']},{q:'👁️ بماذا نرى؟',a:'العين',o:['اليد','الأذن']}]);
+   return{tag:'🧍 الحواس',q:s.q,a:s.a,opts:MG.shuffle([s.a,...s.o]),h:'فكّر في وجهك الجميل'};}
+ default:{const s=pick([{q:'🦁 من ملك الغابة؟',a:'الأسد 🦁',o:['الأرنب 🐰','البطة 🦆'],h:'صوته زئير قوي'},
+   {q:'🐝 من يصنع العسل؟',a:'النحلة 🐝',o:['الفراشة 🦋','النملة 🐜'],h:'تطير من زهرة إلى زهرة'},
+   {q:'🐠 أين تعيش السمكة؟',a:'في الماء 🌊',o:['على الشجرة 🌳','في الرمل 🏖️'],h:'تسبح بزعانفها'}]);
+   return{tag:'🦁 حيوانات',q:s.q,a:s.a,opts:MG.shuffle([s.a,...s.o]),h:s.h};}}}
+function next(){if(round>=total)return MG.success('champions-challenge',score,total*10);
+ tries=0;orderPicked=[];counted=0;cur=make(TYPES[round]);render();}
+function win(){MG.sfx.good();score+=tries===0?10:6;
+ document.getElementById('fb').textContent=pick(MG.praise)+(round===total-1?' 🏆 فزت بكأس الأبطال!':'');
+ document.querySelector('.trophy').classList.add('glow');
+ setTimeout(()=>{round++;next();},1500);}
+function bad(h){MG.sfx.bad();tries++;document.getElementById('fb').textContent=pick(MG.encourage)+' 💡 '+h;}
+function render(){let body='';
+ if(cur.type==='order')body=`<div class="seq">${cur.answer.map((_,i)=>`<div class="slot" id="slot${i}">${orderPicked[i]??'؟'}</div>`).join('')}</div>
+  <div class="choices">${cur.nums.map(n=>`<button class="choice ${orderPicked.includes(n)?'right':''}" data-n="${n}" ${orderPicked.includes(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
+ else if(cur.type==='count')body=`<div class="bigscene">${Array.from({length:cur.n},()=>`<span class="tapitem">${cur.e}</span>`).join(' ')}</div>
+  <div class="pill" id="counted" style="display:inline-block;margin:8px">لمست: 0</div>
+  <div class="choices">${cur.opts.map(o=>`<button class="choice">${o}</button>`).join('')}</div>`;
+ else body=`<div class="choices">${cur.opts.map(o=>`<button class="choice">${o}</button>`).join('')}</div>`;
+ G.innerHTML=hud()+`<span class="tag">${cur.tag}</span><div class="q">${cur.q}</div>${body}<div class="feedback" id="fb"></div>`;
+ if(cur.type==='order'){document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;
+   if(n===cur.answer[orderPicked.length]){MG.sfx.pop();orderPicked.push(n);b.disabled=true;b.classList.add('right');render();
+    if(orderPicked.length===cur.answer.length)win();}
+   else{b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),450);bad(cur.h);}});return;}
+ if(cur.type==='count'){document.querySelectorAll('.tapitem').forEach(el=>el.onclick=()=>{
+   if(el.classList.contains('counted'))return;el.classList.add('counted');counted++;MG.sfx.pop();
+   document.getElementById('counted').textContent='لمست: '+counted;});}
+ document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{MG.sfx.click();
+  if(b.textContent===String(cur.a)){b.classList.add('right');document.querySelectorAll('.choice').forEach(x=>x.disabled=true);win();}
+  else{b.classList.add('wrong');b.disabled=true;bad(cur.h);}});}
+MG.startScreen('تحدي الأبطال','🏆','١٢ جولة متنوعة: رياضيات ولغة وعلوم وترتيب وعدّ وأنماط! اجمع النجوم وارفع كأس الأبطال 🏆⭐',start);
+</script></body></html>

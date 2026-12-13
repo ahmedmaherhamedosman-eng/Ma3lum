@@ -1,0 +1,84 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جسم الإنسان | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+.bodywrap{display:flex;gap:16px;justify-content:center;align-items:stretch;flex-wrap:wrap}
+.figure{font-size:110px;line-height:1.1}
+.zones{display:flex;flex-direction:column;gap:10px;flex:1;min-width:230px;max-width:420px}
+.zone{min-height:82px;border:3px dashed #13B9CE;border-radius:18px;background:#f2faff;padding:8px;font-size:21px;font-weight:900;cursor:pointer;transition:.15s}
+.zone.over{background:#ffe9cf;border-color:#F28A13;transform:scale(1.03)}
+.zone.filled{background:#c9f5d2;border-style:solid;border-color:#22b14c}
+.zone small{display:block;color:#087BC0;font-size:16px}
+.chip{display:inline-block;background:#fff3e2;border:3px solid #F28A13;border-radius:18px;padding:14px 26px;font-size:34px;font-weight:900;cursor:grab;touch-action:none;user-select:none}
+.chip.sel{outline:4px solid #13B9CE}
+.ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-50%);opacity:.92}
+</style></head><body>
+<script src="../shared.js"></script><script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🧍 جسم الإنسان')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const pick=a=>a[MG.rnd(0,a.length-1)];
+let level=1,score=0,round=0,total=10,tries=0,cur=null,selected=false;
+const ZONES={head:{t:'الرأس',e:'😀',hint:'فيه العين والأذن والأنف'},chest:{t:'الصدر',e:'🫁',hint:'داخل القفص الصدري'},belly:{t:'البطن',e:'🍽️',hint:'مكان هضم الطعام'}};
+const ORGANS=[
+ {e:'👁️',n:'العين',z:'head',h:'نرى بها الألوان والأشياء'},
+ {e:'👂',n:'الأذن',z:'head',h:'نسمع بها الأصوات'},
+ {e:'👃',n:'الأنف',z:'head',h:'نشمّ به الروائح'},
+ {e:'👄',n:'الفم',z:'head',h:'نتذوّق به الطعام'},
+ {e:'🧠',n:'الدماغ',z:'head',h:'يفكّر ويتحكّم في الجسم'},
+ {e:'🦷',n:'الأسنان',z:'head',h:'نمضغ بها الطعام'},
+ {e:'❤️',n:'القلب',z:'chest',h:'يضخّ الدم في الجسم كله'},
+ {e:'🫁',n:'الرئتان',z:'chest',h:'نتنفّس بهما الهواء'},
+ {e:'🥣',n:'المعدة',z:'belly',h:'تهضم الطعام'},
+ {e:'🌀',n:'الأمعاء',z:'belly',h:'تمتصّ الغذاء من الطعام'},
+ {e:'🟤',n:'الكبد',z:'belly',h:'ينظّف الدم ويساعد في الهضم'}];
+const SENSES=[
+ {q:'بماذا نرى الألوان والأشياء؟ 👀',a:'العين 👁️',o:['الأذن 👂','الأنف 👃'],h:'انظر حولك... ما الذي تستخدمه؟'},
+ {q:'بماذا نسمع صوت المعلّم؟ 🎵',a:'الأذن 👂',o:['العين 👁️','الفم 👄'],h:'الصوت يدخل من هنا'},
+ {q:'بماذا نشمّ رائحة الوردة؟ 🌹',a:'الأنف 👃',o:['الأذن 👂','العين 👁️'],h:'قرّب الوردة من وجهك'},
+ {q:'بماذا نتذوّق طعم العسل؟ 🍯',a:'الفم 👄',o:['الأنف 👃','الأذن 👂'],h:'اللسان يساعدك في التذوّق'},
+ {q:'بماذا نشعر بملمس القطن الناعم؟ ☁️',a:'اليد ✋',o:['العين 👁️','الأذن 👂'],h:'المس القطن بيدك'},
+ {q:'ما العضو الذي يضخّ الدم؟ ❤️',a:'القلب ❤️',o:['المعدة 🥣','الدماغ 🧠'],h:'تشعر بنبضه في صدرك'},
+ {q:'ما العضو الذي نفكّر به؟ 💡',a:'الدماغ 🧠',o:['القلب ❤️','الرئتان 🫁'],h:'موجود داخل رأسك'},
+ {q:'بماذا نتنفّس الهواء؟ 🌬️',a:'الرئتان 🫁',o:['المعدة 🥣','الأمعاء 🌀'],h:'خذ نفسًا عميقًا وشعر بصدرك'}];
+let deck=[];
+function hud(){return `<div class="hud"><span class="pill">⭐ النقاط: ${score}</span><span class="pill">🎯 الجولة ${round+1} من ${total}</span><span class="pill">🏅 المستوى ${level}</span></div><div class="progress"><div style="width:${round/total*100}%"></div></div>`;}
+function start(lv){level=lv;score=0;round=0;total=lv===1?8:lv===2?10:12;
+ const organs=MG.shuffle([...ORGANS]),senses=MG.shuffle([...SENSES]);deck=[];
+ for(let i=0;i<total;i++)deck.push(i%2===0?{type:'drag',item:organs[i/2%organs.length]}:{type:'sense',item:senses[(i-1)/2%senses.length]});
+ next();}
+function next(){if(round>=total)return MG.success('human-body',score,total*10);tries=0;selected=false;cur=deck[round];
+ cur.type==='drag'?dragRound():senseRound();}
+function good(msg){MG.sfx.good();score+=tries===0?10:6;const f=document.getElementById('fb');f.textContent=pick(MG.praise)+' '+msg;setTimeout(()=>{round++;next();},1400);}
+function bad(hint){MG.sfx.bad();tries++;document.getElementById('fb').textContent=pick(MG.encourage)+' 💡 '+hint;}
+function dragRound(){const it=cur.item;
+ G.innerHTML=hud()+`<div class="q">اسحب ${it.e} «${it.n}» إلى مكانه الصحيح في الجسم</div>
+ <p style="font-size:18px">اسحب بالإصبع أو الفأرة، أو اضغط على العضو ثم اضغط على المكان 👇</p>
+ <div style="margin:12px"><span class="chip draggable" id="chip">${it.e} ${it.n}</span></div>
+ <div class="bodywrap"><div class="figure">🧍</div><div class="zones">
+ ${Object.keys(ZONES).map(k=>`<div class="zone" data-z="${k}">${level<3?ZONES[k].e:''} ${ZONES[k].t}${level===1?`<small>${ZONES[k].hint}</small>`:''}</div>`).join('')}
+ </div></div><div class="feedback" id="fb"></div>`;
+ const chip=document.getElementById('chip');
+ document.querySelectorAll('.zone').forEach(z=>z.onclick=()=>{if(selected)check(z);});
+ chip.addEventListener('pointerdown',e=>{e.preventDefault();MG.sfx.click();
+  const ghost=chip.cloneNode(true);ghost.className='chip ghost';ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';document.body.appendChild(ghost);
+  let moved=false;
+  const mv=ev=>{moved=true;ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
+   document.querySelectorAll('.zone').forEach(z=>{const r=z.getBoundingClientRect();z.classList.toggle('over',ev.clientX>r.left&&ev.clientX<r.right&&ev.clientY>r.top&&ev.clientY<r.bottom);});};
+  const up=ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);ghost.remove();
+   document.querySelectorAll('.zone').forEach(z=>z.classList.remove('over'));
+   if(!moved){selected=!selected;chip.classList.toggle('sel',selected);return;}
+   const z=[...document.querySelectorAll('.zone')].find(z=>{const r=z.getBoundingClientRect();return ev.clientX>r.left&&ev.clientX<r.right&&ev.clientY>r.top&&ev.clientY<r.bottom;});
+   if(z)check(z);};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});
+ function check(z){if(z.dataset.z===it.z){z.classList.add('filled');z.innerHTML=it.e+' '+it.n+' ✔️';chip.style.visibility='hidden';good(it.n+': '+it.h);}
+  else{z.classList.add('pop');bad(tries>=1?('تذكّر: '+it.h+' — مكانه في '+ZONES[it.z].t):it.h);}}}
+function senseRound(){const it=cur.item;const opts=MG.shuffle([it.a,...it.o].slice(0,level===1?3:3));
+ G.innerHTML=hud()+`<div class="q">${it.q}</div><div style="font-size:64px">🧍✨</div>
+ <div class="choices">${opts.map(o=>`<button class="choice">${o}</button>`).join('')}</div>
+ <div class="feedback" id="fb"></div>`;
+ document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{MG.sfx.click();
+  if(b.textContent===it.a){b.classList.add('right');document.querySelectorAll('.choice').forEach(x=>x.disabled=true);good('إجابة صحيحة!');}
+  else{b.classList.add('wrong');b.disabled=true;bad(it.h);}});}
+MG.startScreen('جسم الإنسان','🧍','اسحب كل عضو إلى مكانه الصحيح في الجسم، وأجب عن أسئلة الحواس الخمس! 👁️👂👃',start);
+</script></body></html>

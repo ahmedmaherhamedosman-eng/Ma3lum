@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بناء الأشكال | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+#scene{position:relative;height:340px;border-radius:20px;border:3px solid #13B9CE;overflow:hidden;background:linear-gradient(#bdeaff 0 72%,#a8e063 72%);margin:10px 0}
+.decor{position:absolute;font-size:40px}
+.slot{position:absolute;display:flex;align-items:center;justify-content:center}
+.slot .sh{width:100%;height:100%;background:rgba(255,255,255,.55);border:3px dashed #087BC0}
+.slot .nm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#087BC0;pointer-events:none;text-shadow:0 1px #fff}
+.slot.filled .sh{border-style:solid;border-color:rgba(0,0,0,.15)}
+.slot.filled .nm{display:none}
+.slot.over .sh{background:#ffe9cf;border-color:#F28A13}
+.sh-circle{border-radius:50%}
+.sh-square,.sh-rectangle{border-radius:10px}
+.sh-triangle{clip-path:polygon(50% 0,100% 100%,0 100%);border:0!important}
+.sh-oval{border-radius:50%}
+.sh-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0!important}
+.sh-star{clip-path:polygon(50% 0,63% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border:0!important}
+#tray{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;background:#f2faff;border:3px dashed #13B9CE;border-radius:20px;padding:14px;min-height:118px}
+.piece{width:86px;text-align:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.piece .sh{width:70px;height:70px;margin:0 auto;box-shadow:0 4px 8px rgba(0,0,0,.2)}
+.piece .sh-rectangle{width:84px;height:52px;margin-top:9px}
+.piece .sh-oval{width:84px;height:54px;margin-top:8px}
+.piece .lbl{font-weight:900;font-size:17px;margin-top:5px}
+.piece.sel{outline:4px solid #F28A13;border-radius:16px}
+.piece.dragging{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.1)}
+@media(max-width:600px){#scene{height:300px}.piece{width:72px}.piece .sh{width:58px;height:58px}}
+</style></head><body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🔷 بناء الأشكال')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const NAMES={circle:'دائرة',square:'مربع',rectangle:'مستطيل',triangle:'مثلث',oval:'بيضاوي',diamond:'معيّن',star:'نجمة'};
+const SCENES=[
+ {name:'البيت',emoji:'🏠',decor:'<span class="decor" style="top:8px;left:5%">☀️</span><span class="decor" style="bottom:6px;right:4%">🌳</span><span class="decor" style="bottom:4px;left:6%">🌸</span>',
+  slots:[
+   {shape:'triangle',x:32,y:6,w:36,h:30,color:'#e5484d'},
+   {shape:'square',x:36,y:36,w:28,h:42,color:'#FFD23F'},
+   {shape:'rectangle',x:46,y:54,w:11,h:24,color:'#8B5E34'},
+   {shape:'circle',x:39,y:42,w:10,h:15,color:'#13B9CE'}]},
+ {name:'الصاروخ',emoji:'🚀',decor:'<span class="decor" style="top:10px;right:6%">⭐</span><span class="decor" style="top:60px;left:6%">🌙</span><span class="decor" style="bottom:8px;left:8%">🪐</span>',
+  slots:[
+   {shape:'triangle',x:42,y:4,w:16,h:22,color:'#e5484d'},
+   {shape:'rectangle',x:42,y:26,w:16,h:46,color:'#dbe7f3'},
+   {shape:'circle',x:45.5,y:36,w:9,h:14,color:'#087BC0'},
+   {shape:'diamond',x:44,y:74,w:12,h:18,color:'#F28A13'}]},
+ {name:'القطار',emoji:'🚂',decor:'<span class="decor" style="top:8px;right:8%">☁️</span><span class="decor" style="bottom:4px;right:5%">🌻</span><span class="decor" style="bottom:4px;left:4%">🌳</span>',
+  slots:[
+   {shape:'rectangle',x:22,y:42,w:44,h:28,color:'#22b14c'},
+   {shape:'square',x:62,y:26,w:18,h:30,color:'#087BC0'},
+   {shape:'circle',x:30,y:70,w:13,h:19,color:'#333'},
+   {shape:'oval',x:52,y:70,w:16,h:19,color:'#F28A13'}]}
+];
+const TOTAL=SCENES.reduce((s,x)=>s+x.slots.length,0);
+let level=1,sceneIdx=0,placed=0,score=0,selected=null;
+function start(lv){
+  level=lv;sceneIdx=0;placed=0;score=0;
+  G.innerHTML='<div class="hud"><span class="pill">⭐ النقاط: <b id="sc">0</b></span><span class="pill">🖼️ الصورة: <b id="sn">1</b>/'+SCENES.length+'</span><span class="pill">🔷 وضعت: <b id="pl">0</b>/'+TOTAL+'</span></div>'
+  +'<div class="progress"><div id="bar"></div></div>'
+  +'<div class="q" id="title" style="font-size:26px"></div>'
+  +'<div id="scene"></div><div id="tray"></div>'
+  +'<div class="feedback" id="fb">اسحب كل شكل إلى مكانه الصحيح! 👆</div>';
+  loadScene();
+}
+function loadScene(){
+  const sc=SCENES[sceneIdx];selected=null;
+  document.getElementById('sn').textContent=sceneIdx+1;
+  document.getElementById('title').textContent='ابنِ صورة: '+sc.name+' '+sc.emoji;
+  const scene=document.getElementById('scene');
+  scene.innerHTML=sc.decor;
+  sc.slots.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='slot';d.dataset.shape=s.shape;d.dataset.i=i;
+    d.style.cssText='left:'+s.x+'%;top:'+s.y+'%;width:'+s.w+'%;height:'+s.h+'%';
+    d.innerHTML='<div class="sh sh-'+s.shape+'"></div>'+(level===1?'<div class="nm">'+NAMES[s.shape]+'</div>':'');
+    d.addEventListener('pointerup',()=>{if(selected)tryPlace(selected,d);});
+    scene.appendChild(d);
+  });
+  const tray=document.getElementById('tray');tray.innerHTML='';
+  MG.shuffle(sc.slots.map((s,i)=>({shape:s.shape,color:s.color,i}))).forEach(p=>{
+    const el=document.createElement('div');
+    el.className='piece';el.dataset.shape=p.shape;
+    el.innerHTML='<div class="sh sh-'+p.shape+'" style="background:'+p.color+'"></div><div class="lbl">'+(level===3?'؟':NAMES[p.shape])+'</div>';
+    attachDrag(el);
+    tray.appendChild(el);
+  });
+}
+function attachDrag(el){
+  let sx=0,sy=0,moved=false;
+  el.addEventListener('pointerdown',e=>{
+    sx=e.clientX;sy=e.clientY;moved=false;
+    el.setPointerCapture&&el.setPointerCapture(e.pointerId);
+    const move=ev=>{
+      if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>8){
+        if(!moved){moved=true;el.classList.add('dragging');}
+        el.style.left=ev.clientX+'px';el.style.top=ev.clientY+'px';
+        highlightSlot(ev.clientX,ev.clientY);
+      }
+    };
+    const up=ev=>{
+      el.removeEventListener('pointermove',move);
+      el.removeEventListener('pointerup',up);
+      el.removeEventListener('pointercancel',up);
+      clearHighlights();
+      if(moved){
+        el.classList.remove('dragging');el.style.left='';el.style.top='';
+        const slot=slotAt(ev.clientX,ev.clientY);
+        if(slot)tryPlace(el,slot);
+        else feedback('اسحب الشكل فوق المكان المنقّط يا بطل 👆');
+      }else{
+        // tap to select, then tap a slot
+        document.querySelectorAll('.piece.sel').forEach(x=>x.classList.remove('sel'));
+        if(selected===el){selected=null;}
+        else{selected=el;el.classList.add('sel');MG.sfx.click();feedback('اخترت '+NAMES[el.dataset.shape]+' — الآن المس مكانه في الصورة! 👆');}
+      }
+    };
+    el.addEventListener('pointermove',move);
+    el.addEventListener('pointerup',up);
+    el.addEventListener('pointercancel',up);
+  });
+}
+function slotAt(x,y){
+  let found=null;
+  document.querySelectorAll('.slot:not(.filled)').forEach(s=>{
+    const r=s.getBoundingClientRect();
+    if(x>=r.left-14&&x<=r.right+14&&y>=r.top-14&&y<=r.bottom+14)found=s;
+  });
+  return found;
+}
+function highlightSlot(x,y){const s=slotAt(x,y);document.querySelectorAll('.slot').forEach(z=>z.classList.toggle('over',z===s));}
+function clearHighlights(){document.querySelectorAll('.slot.over').forEach(z=>z.classList.remove('over'));}
+function feedback(t){document.getElementById('fb').textContent=t;}
+function tryPlace(piece,slot){
+  if(slot.classList.contains('filled'))return;
+  if(piece.dataset.shape===slot.dataset.shape){
+    const color=piece.querySelector('.sh').style.background;
+    slot.classList.add('filled','pop');
+    const sh=slot.querySelector('.sh');sh.style.background=color;
+    piece.remove();selected=null;
+    placed++;score+=10;MG.sfx.good();
+    document.getElementById('sc').textContent=score;
+    document.getElementById('pl').textContent=placed;
+    document.getElementById('bar').style.width=(placed/TOTAL*100)+'%';
+    feedback(MG.praise[MG.rnd(0,MG.praise.length-1)]+' هذا شكل '+NAMES[slot.dataset.shape]+' 🔷');
+    if(!document.querySelector('#tray .piece')){
+      MG.sfx.win();
+      if(sceneIdx+1<SCENES.length){
+        feedback('🎉 أكملت صورة '+SCENES[sceneIdx].name+'! استعد للصورة التالية...');
+        sceneIdx++;setTimeout(loadScene,1600);
+      }else{
+        feedback('🎉 بنيت كل الصور يا مهندس الأشكال! 🏆');
+        setTimeout(()=>MG.success('shapes-builder',score,TOTAL*10),1200);
+      }
+    }
+  }else{
+    MG.sfx.bad();
+    piece.classList.remove('sel');selected=null;
+    feedback('ليس هنا يا بطل 🤔 هذا '+NAMES[piece.dataset.shape]+' — ابحث عن مكان بنفس الشكل'+(level===1?' واسمه مكتوب عليه':'')+'!');
+  }
+}
+MG.startScreen('بناء الأشكال','🔷','اسحب الأشكال الملوّنة 🔺🟦🟠 وضع كل شكل في مكانه المنقّط لبناء الصورة!<br>ستبني <b>٣ صور</b>: بيت 🏠 وصاروخ 🚀 وقطار 🚂، وتتعلّم أسماء الأشكال.<br>يمكنك السحب أو لمس الشكل ثم لمس مكانه.',start);
+</script></body></html>

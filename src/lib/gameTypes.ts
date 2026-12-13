@@ -13,7 +13,8 @@ export type GameType =
   | "fill_blank"
   | "match_cards"
   | "memory"
-  | "drag_drop";
+  | "drag_drop"
+  | "html5";
 
 export interface GameResult {
   score: number; // 0-100

@@ -1,0 +1,76 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مطبخ العباقرة | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+.pantry{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.ing{background:#e8f4fb;border:3px solid #13B9CE;border-radius:18px;padding:12px 16px;font-size:38px;cursor:grab;touch-action:none;user-select:none;text-align:center}
+.ing small{display:block;font-size:16px;font-weight:900}
+.ing:hover{transform:scale(1.06)}
+.bowl{border:4px dashed #F28A13;background:#fff8ee;border-radius:0 0 90px 90px;border-top-width:3px;min-height:120px;max-width:520px;margin:10px auto;padding:14px;font-size:36px;transition:.15s}
+.bowl.over{background:#ffe9cf;transform:scale(1.02)}
+.bowl .item{cursor:pointer;display:inline-block}.bowl .item:hover{transform:scale(1.2)}
+.recipe{background:#fff3e2;border:2px solid #F28A13;border-radius:16px;padding:12px;font-size:22px;font-weight:900;line-height:1.8}
+.ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-50%);font-size:44px}
+.need.done{color:#22b14c}.need.over{color:#e5484d}
+</style></head><body>
+<script src="../shared.js"></script><script>
+document.body.innerHTML='<div class="wrap">'+MG.header('👩‍🍳 مطبخ العباقرة')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const pick=a=>a[MG.rnd(0,a.length-1)];
+const FOODS=[{e:'🍎',n:'تفاحة'},{e:'🍌',n:'موزة'},{e:'🍓',n:'فراولة'},{e:'🥚',n:'بيضة'},{e:'🥛',n:'كوب حليب'},{e:'🧀',n:'قطعة جبن'},{e:'🍅',n:'طماطم'},{e:'🥕',n:'جزرة'},{e:'🍋',n:'ليمونة'},{e:'🥄',n:'ملعقة سكر'},{e:'🍫',n:'قطعة شوكولاتة'},{e:'🫐',n:'توت'}];
+const DISHES=[{e:'🥗',n:'سلطة الفواكه'},{e:'🍰',n:'كيكة لذيذة'},{e:'🥞',n:'بان كيك'},{e:'🍹',n:'عصير منعش'},{e:'🍲',n:'شوربة الخضار'},{e:'🧁',n:'كب كيك'},{e:'🍕',n:'بيتزا صغيرة'},{e:'🍦',n:'آيس كريم'}];
+let level=1,score=0,round=0,total=8,tries=0,need={},bowl=[],pantry=[],dish=null,locked=false;
+function hud(){return `<div class="hud"><span class="pill">⭐ النقاط: ${score}</span><span class="pill">🍳 الوصفة ${round+1} من ${total}</span><span class="pill">🏅 المستوى ${level}</span></div><div class="progress"><div style="width:${round/total*100}%"></div></div>`;}
+function start(lv){level=lv;score=0;round=0;total=lv===1?8:lv===2?10:10;next();}
+function next(){if(round>=total)return MG.success('genius-kitchen',score,total*10);
+ tries=0;bowl=[];locked=false;dish=pick(DISHES);
+ const kinds=level===1?2:level===2?3:4, maxN=level===1?3:level===2?5:7;
+ pantry=MG.shuffle([...FOODS]).slice(0,kinds+ (level===3?2:1)); // extra distractor(s)
+ need={};pantry.slice(0,kinds).forEach(f=>need[f.e]=MG.rnd(1,maxN));
+ pantry=MG.shuffle(pantry);render();}
+function nameOf(e){return FOODS.find(f=>f.e===e).n;}
+function countIn(e){return bowl.filter(x=>x===e).length;}
+function render(){const needHtml=Object.keys(need).map(e=>{const c=countIn(e);
+  return `<span class="need ${c===need[e]?'done':c>need[e]?'over':''}">${e} ${nameOf(e)}: ${c} من ${need[e]} ${c===need[e]?'✔️':''}</span>`;}).join(' &nbsp;•&nbsp; ');
+ G.innerHTML=hud()+`<div class="q">${dish.e} وصفة ${dish.n}</div>
+ <div class="recipe">📜 ضع في الوعاء بالضبط:<br>${needHtml}</div>
+ <p style="font-size:18px">اضغط على المكوّن أو اسحبه إلى الوعاء 🥣 — واضغط على أي مكوّن داخل الوعاء لإخراجه</p>
+ <div class="pantry">${pantry.map(f=>`<div class="ing draggable" data-e="${f.e}">${f.e}<small>${f.n}</small></div>`).join('')}</div>
+ <div class="bowl" id="bowl">${bowl.length?bowl.map((e,i)=>`<span class="item" data-i="${i}" title="إخراج">${e}</span>`).join(' '):'<span style="font-size:20px;color:#999">🥣 الوعاء فارغ... ضع المكونات هنا</span>'}</div>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+  <button class="btn" id="check">✔️ تحقّق من الوصفة</button>
+  <button class="btn ghost" id="clear">🧹 إفراغ الوعاء</button></div>
+ <div class="feedback" id="fb"></div>`;
+ document.querySelectorAll('.ing').forEach(el=>{
+  el.addEventListener('pointerdown',ev=>{if(locked)return;ev.preventDefault();
+   const ghost=document.createElement('div');ghost.className='ghost';ghost.textContent=el.dataset.e;
+   ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';document.body.appendChild(ghost);
+   let moved=false;const bowlEl=document.getElementById('bowl');
+   const mv=e2=>{moved=true;ghost.style.left=e2.clientX+'px';ghost.style.top=e2.clientY+'px';
+    const r=bowlEl.getBoundingClientRect();bowlEl.classList.toggle('over',e2.clientX>r.left&&e2.clientX<r.right&&e2.clientY>r.top&&e2.clientY<r.bottom);};
+   const up=e2=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);ghost.remove();
+    const r=bowlEl.getBoundingClientRect(),inside=e2.clientX>r.left&&e2.clientX<r.right&&e2.clientY>r.top&&e2.clientY<r.bottom;
+    if(!moved||inside)add(el.dataset.e);};
+   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});});
+ document.querySelectorAll('.bowl .item').forEach(el=>el.onclick=()=>{if(locked)return;MG.sfx.click();bowl.splice(+el.dataset.i,1);render();});
+ document.getElementById('clear').onclick=()=>{if(locked)return;MG.sfx.click();bowl=[];render();};
+ document.getElementById('check').onclick=check;}
+function add(e){MG.sfx.pop();bowl.push(e);render();
+ const f=document.getElementById('fb');if(need[e]&&countIn(e)>need[e])f.textContent='⚠️ انتبه! زدت '+nameOf(e)+' عن المطلوب، اضغط عليها في الوعاء لإخراجها';
+ else if(!need[e])f.textContent='🤔 هل تحتاج الوصفة '+nameOf(e)+'؟ راجع الوصفة 📜';}
+function check(){if(locked)return;const fb=document.getElementById('fb');
+ const extra=[...new Set(bowl.filter(e=>!need[e]))];
+ const missing=Object.keys(need).filter(e=>countIn(e)<need[e]);
+ const over=Object.keys(need).filter(e=>countIn(e)>need[e]);
+ if(!extra.length&&!missing.length&&!over.length){locked=true;MG.sfx.good();score+=tries===0?10:6;
+  fb.textContent=pick(MG.praise)+' '+dish.e+' '+dish.n+' جاهزة! عدّك دقيق يا طبّاخ 👨‍🍳';
+  document.getElementById('bowl').style.background='#c9f5d2';
+  setTimeout(()=>{round++;next();},1600);return;}
+ MG.sfx.bad();tries++;let hints=[];
+ if(missing.length)hints.push('ينقصك: '+missing.map(e=>(need[e]-countIn(e))+' '+e+' '+nameOf(e)).join('، '));
+ if(over.length)hints.push('زدت: '+over.map(e=>(countIn(e)-need[e])+' '+e).join('، ')+' — اضغط عليها لإخراجها');
+ if(extra.length)hints.push(extra.map(e=>e+' '+nameOf(e)).join('، ')+' ليست في الوصفة!');
+ fb.textContent=pick(MG.encourage)+' 💡 '+hints.join(' • ');}
+MG.startScreen('مطبخ العباقرة','👩‍🍳','اقرأ الوصفة وعدّ المكونات بدقة، وضع العدد الصحيح تمامًا في الوعاء! 🥣🍎',start);
+</script></body></html>

@@ -1,0 +1,19 @@
+// Ma3lum Games shared engine
+window.MG=(()=>{
+let ctx=null,muted=localStorage.getItem('mg_muted')==='1';
+function tone(f,d=.15,type='sine',delay=0){if(muted)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,ctx.currentTime+delay);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+delay+d);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+delay);o.stop(ctx.currentTime+delay+d);}catch(e){}}
+const sfx={good(){tone(660,.15);tone(880,.2,'sine',.12)},bad(){tone(220,.25,'triangle')},win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'sine',i*.14))},click(){tone(500,.07)},pop(){tone(900,.08,'square')}};
+function saveResult(id,score,max){const k='mg_progress';let p={};try{p=JSON.parse(localStorage.getItem(k))||{}}catch(e){}const stars=max?Math.max(1,Math.round(score/max*3)):1;const prev=p[id]||{best:0,stars:0,plays:0,xp:0};p[id]={best:Math.max(prev.best,score),stars:Math.max(prev.stars,stars),plays:prev.plays+1,xp:prev.xp+score*10};localStorage.setItem(k,JSON.stringify(p));try{parent.postMessage({type:'ma3lum-game-result',id,score,max},location.origin)}catch(e){}return stars;}
+function progress(){try{return JSON.parse(localStorage.getItem('mg_progress'))||{}}catch(e){return{}}}
+function header(title){return `<div class="top"><img src="/logo.png" alt="معلوم"><h1>${title}</h1><button class="iconbtn" id="mgMute" title="الصوت">${muted?'🔇':'🔊'}</button><button class="iconbtn" id="mgPause" title="إيقاف">⏸️</button><a href="../index.html"><button class="iconbtn" title="عالم الألعاب">🏠</button></a></div>`;}
+function bindHeader(onPause){const m=document.getElementById('mgMute');if(m)m.onclick=()=>{muted=!muted;localStorage.setItem('mg_muted',muted?'1':'0');m.textContent=muted?'🔇':'🔊';};const p=document.getElementById('mgPause');if(p)p.onclick=()=>{showOverlay('⏸️ استراحة يا بطل','خذ نفسًا عميقًا... جاهز تكمل؟',[{t:'▶️ أكمل اللعب',fn:hideOverlay}]);if(onPause)onPause();};}
+function showOverlay(title,text,buttons){hideOverlay();const d=document.createElement('div');d.className='overlay';d.id='mgOverlay';d.innerHTML=`<div class="box"><div style="font-size:56px">🦉</div><h2>${title}</h2><p>${text}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div></div>`;const row=d.querySelector('div div:last-child');(buttons||[]).forEach(b=>{const btn=document.createElement('button');btn.className='btn'+(b.cls?' '+b.cls:'');btn.textContent=b.t;btn.onclick=()=>{sfx.click();b.fn&&b.fn();};row.appendChild(btn);});document.body.appendChild(d);}
+function hideOverlay(){const d=document.getElementById('mgOverlay');if(d)d.remove();}
+function startScreen(title,emoji,instructions,onStart){showOverlay(`${emoji} ${title}`,instructions+'<br><br>اختر المستوى:',[{t:'⭐ سهل',fn:()=>{hideOverlay();onStart(1);}},{t:'⭐⭐ متوسط',cls:'blue',fn:()=>{hideOverlay();onStart(2);}},{t:'⭐⭐⭐ صعب',cls:'ghost',fn:()=>{hideOverlay();onStart(3);}}]);}
+function success(id,score,max){const stars=saveResult(id,score,max);sfx.win();showOverlay('🎉 أحسنت يا بطل!',`<div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>نقاطك: <b>${score}</b> من ${max}<br>كسبت ${score*10} نقطة خبرة XP`,[{t:'🔄 العب مرة أخرى',fn:()=>location.reload()},{t:'🏠 عالم الألعاب',cls:'blue',fn:()=>location.href='../index.html'}]);}
+const praise=['أحسنت يا بطل! 🌟','رائع! أنت ذكي جدًا 🎉','ممتاز! واصل التقدم 🚀','برافو عليك! 👏'];
+const encourage=['حاول مرة أخرى، أنت قريب! 💪','لا بأس يا بطل، فكّر بهدوء 🌈','محاولة جميلة! جرّب غيرها 🦉'];
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const shuffle=a=>a.sort(()=>Math.random()-.5);
+return{sfx,saveResult,progress,header,bindHeader,showOverlay,hideOverlay,startScreen,success,praise,encourage,rnd,shuffle};
+})();

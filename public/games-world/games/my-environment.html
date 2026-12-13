@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيئتي الجميلة | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+.animal{display:inline-block;background:#fff;border:4px solid #F28A13;border-radius:22px;padding:10px 28px;font-size:28px;font-weight:900;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.animal .big{font-size:72px;display:block;line-height:1.15}
+.animal.sel{outline:5px solid #ffd23f}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.zone{min-height:128px;border-radius:20px;border:4px dashed rgba(16,47,120,.35);font-size:24px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px;cursor:pointer;color:#102F78;transition:.15s}
+.zone .ze{font-size:46px;line-height:1.1}.zone .residents{font-size:30px;min-height:36px;letter-spacing:2px}
+.zone.sea{background:linear-gradient(180deg,#aee6ff,#4fc3e8)}
+.zone.desert{background:linear-gradient(180deg,#ffe9b8,#f7c873)}
+.zone.forest{background:linear-gradient(180deg,#d6f5d0,#8fd98a)}
+.zone.farm{background:linear-gradient(180deg,#fff3d6,#ffd9a0)}
+.zone.over{border-color:#F28A13;transform:scale(1.04);box-shadow:0 0 0 5px #ffd23f}
+.zone.right{border-color:#22b14c;border-style:solid}.zone.wrong{animation:shake .4s;border-color:#e5484d}
+.ghost{position:fixed;z-index:99;pointer-events:none;font-size:64px;transform:translate(-50%,-50%)}
+@media(max-width:600px){.zone{font-size:20px;min-height:108px}.zone .ze{font-size:36px}.animal .big{font-size:56px}}
+</style></head><body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🌍 بيئتي الجميلة')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const ZONES=[{k:'sea',e:'🌊',t:'البحر'},{k:'desert',e:'🏜️',t:'الصحراء'},{k:'forest',e:'🌲',t:'الغابة'},{k:'farm',e:'🚜',t:'المزرعة'}];
+// l: أول مستوى تظهر فيه
+const BANK=[
+{e:'🐠',n:'سمكة',z:'sea',l:1,f:'السمكة تعيش في البحر.'},
+{e:'🐙',n:'أخطبوط',z:'sea',l:1,f:'الأخطبوط يعيش في البحر.'},
+{e:'🐪',n:'جمل',z:'desert',l:1,f:'الجمل سفينة الصحراء، يتحمل العطش.'},
+{e:'🦁',n:'أسد',z:'forest',l:1,f:'الأسد يعيش في البرية بين الأشجار والعشب.'},
+{e:'🐄',n:'بقرة',z:'farm',l:1,f:'البقرة تعيش في المزرعة وتعطينا الحليب.'},
+{e:'🐔',n:'دجاجة',z:'farm',l:1,f:'الدجاجة تعيش في المزرعة وتعطينا البيض.'},
+{e:'🐰',n:'أرنب',z:'forest',l:1,f:'الأرنب يقفز بين الأشجار والعشب.'},
+{e:'🦀',n:'سلطعون',z:'sea',l:1,f:'السلطعون يعيش عند البحر.'},
+{e:'🐬',n:'دولفين',z:'sea',l:2,f:'الدولفين يسبح في البحر.'},
+{e:'🦂',n:'عقرب',z:'desert',l:2,f:'العقرب يعيش في الصحراء الحارة.'},
+{e:'🐒',n:'قرد',z:'forest',l:2,f:'القرد يتسلق أشجار الغابة.'},
+{e:'🐑',n:'خروف',z:'farm',l:2,f:'الخروف يعيش في المزرعة ويعطينا الصوف.'},
+{e:'🦉',n:'بومة',z:'forest',l:2,f:'البومة تسكن أشجار الغابة ليلًا.'},
+{e:'🐴',n:'حصان',z:'farm',l:2,f:'الحصان يعيش في المزرعة والإسطبل.'},
+{e:'🦎',n:'سحلية',z:'desert',l:3,f:'السحلية تحب رمال الصحراء الدافئة.'},
+{e:'🦈',n:'قرش',z:'sea',l:3,f:'القرش يسبح في أعماق البحر.'},
+{e:'🐘',n:'فيل',z:'forest',l:3,f:'الفيل يعيش في البرية والغابات.'},
+{e:'🐐',n:'ماعز',z:'farm',l:3,f:'الماعز يعيش في المزرعة ويتسلق.'},
+{e:'🐍',n:'ثعبان صحراوي',z:'desert',l:3,f:'بعض الثعابين تعيش في رمال الصحراء.'},
+{e:'🦜',n:'ببغاء',z:'forest',l:3,f:'الببغاء يعيش في الغابات الممطرة.'}
+];
+let level=1,rounds=[],idx=0,score=0,attempts=0,locked=false,selected=false,residents={sea:'',desert:'',forest:'',farm:''};
+MG.startScreen('بيئتي الجميلة','🌍','كل حيوان له بيت! اسحب الحيوان إلى بيئته الصحيحة: البحر، الصحراء، الغابة، أو المزرعة. أو اضغط عليه ثم على بيته!',l=>start(l));
+function start(l){level=l;residents={sea:'',desert:'',forest:'',farm:''};
+// balanced pick: round-robin by zone so all habitats appear
+let pool=BANK.filter(a=>a.l<=l);MG.shuffle(pool);
+const total=l===1?8:l===2?10:12;rounds=[];const byZ={};ZONES.forEach(z=>byZ[z.k]=pool.filter(a=>a.z===z.k));
+let zi=0;while(rounds.length<total){const k=ZONES[zi%4].k;if(byZ[k].length)rounds.push(byZ[k].pop());zi++;if(zi>60)break;}
+MG.shuffle(rounds);idx=0;score=0;show();}
+function show(){attempts=0;locked=false;selected=false;const a=rounds[idx];
+document.getElementById('game').innerHTML=
+`<div class="hud"><span class="pill">⭐ النقاط: ${score}</span><span class="pill">🏠 ${idx+1} من ${rounds.length}</span><span class="pill">المستوى ${level}</span></div>
+<div class="progress"><div style="width:${idx/rounds.length*100}%"></div></div>
+<div class="q" style="margin:6px 0">أين يعيش هذا الحيوان؟</div>
+<span class="animal draggable" id="animal"><span class="big">${a.e}</span>${a.n}</span>
+<div class="zones">${ZONES.map(z=>`<div class="zone ${z.k}" data-k="${z.k}"><span class="ze">${z.e}</span>${z.t}<span class="residents">${residents[z.k]}</span></div>`).join('')}</div>
+<div class="feedback" id="fb">اسحب الحيوان إلى بيته أو اضغط عليه ثم على بيته 👆</div>`;
+const el=document.getElementById('animal');
+document.querySelectorAll('.zone').forEach(z=>z.addEventListener('click',()=>{if(selected)drop(z);}));
+el.addEventListener('pointerdown',e=>{if(locked)return;MG.sfx.pop();const sx=e.clientX,sy=e.clientY;let moved=false;
+const g=document.createElement('div');g.className='ghost';g.textContent=a.e;g.style.display='none';document.body.appendChild(g);
+function mv(ev){if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>12){moved=true;g.style.display='block';}
+g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+document.querySelectorAll('.zone').forEach(z=>{const r=z.getBoundingClientRect();
+z.classList.toggle('over',ev.clientX>r.left&&ev.clientX<r.right&&ev.clientY>r.top&&ev.clientY<r.bottom);});}
+function up(ev){document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);g.remove();
+document.querySelectorAll('.zone').forEach(z=>z.classList.remove('over'));
+if(!moved){selected=!selected;el.classList.toggle('sel',selected);
+document.getElementById('fb').textContent=selected?'اخترت '+a.n+'! الآن اضغط على بيته 👇':'اسحب الحيوان أو اضغط عليه 👆';return;}
+const t=document.elementFromPoint(ev.clientX,ev.clientY);const z=t&&t.closest?t.closest('.zone'):null;
+if(z)drop(z);else document.getElementById('fb').textContent='أفلته فوق إحدى البيئات يا بطل! 🌍';}
+document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});}
+function drop(z){if(locked)return;const a=rounds[idx];
+if(z.dataset.k===a.z){locked=true;z.classList.add('right','pop');MG.sfx.good();
+const pts=attempts===0?10:5;score+=pts;selected=false;residents[a.z]+=a.e;
+z.querySelector('.residents').textContent=residents[a.z];
+document.getElementById('fb').innerHTML=MG.praise[MG.rnd(0,3)]+' '+a.f+' (+'+pts+')';
+setTimeout(()=>{idx++;idx<rounds.length?show():MG.success('my-environment',score,rounds.length*10);},1800);}
+else{attempts++;z.classList.add('wrong');MG.sfx.bad();
+const hints={sea:'هل يسبح في الماء؟',desert:'هل يتحمل الحر والرمال؟',forest:'هل يعيش بين الأشجار؟',farm:'هل يساعد الإنسان في المزرعة؟'};
+document.getElementById('fb').innerHTML=MG.encourage[MG.rnd(0,2)]+' 💡 '+hints[a.z];
+setTimeout(()=>z.classList.remove('wrong'),650);}}
+</script></body></html>

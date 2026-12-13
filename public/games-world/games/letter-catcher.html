@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صائد الحروف | معلوم</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+#arena{position:relative;height:430px;background:linear-gradient(180deg,#bfe9ff,#e8f9ff 70%,#c9f5d2);border:3px solid #13B9CE;border-radius:20px;overflow:hidden;touch-action:none;margin-top:10px}
+.fall{position:absolute;width:64px;height:64px;border-radius:50%;border:3px solid #087BC0;background:#fff;font-size:34px;font-weight:900;color:#102F78;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;padding:0}
+.fall:active{transform:scale(.92)}
+.fall.caught{background:#c9f5d2;border-color:#22b14c;animation:pop .3s}
+.fall.wrong{background:#ffd9d9;border-color:#e5484d;animation:shake .4s}
+#basket{position:absolute;bottom:4px;font-size:54px;transform:translateX(50%);pointer-events:none;transition:none;line-height:1}
+.target{font-size:44px;background:#fff3e2;border:3px solid #F28A13;border-radius:16px;padding:2px 22px;display:inline-block}
+@media(max-width:600px){#arena{height:390px}.fall{width:56px;height:56px;font-size:30px}}
+</style>
+</head>
+<body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🎯 صائد الحروف')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+// مجموعات حروف متشابهة لتدريب التمييز البصري
+const GROUPS=[['ب','ت','ث','ن','ي'],['ح','خ','ج'],['د','ذ'],['ر','ز'],['س','ش'],['ص','ض'],['ط','ظ'],['ع','غ'],['ف','ق'],['ك','ل','م']];
+const EXAMPLE={'ب':'بطة 🦆','ت':'تفاح 🍎','ث':'ثعلب 🦊','ن':'نجمة ⭐','ي':'يد ✋','ح':'حصان 🐴','خ':'خبز 🍞','ج':'جمل 🐪','د':'دجاجة 🐔','ذ':'ذئب 🐺','ر':'وردة 🌸','ز':'زرافة 🦒','س':'سمك 🐟','ش':'شمس 🌞','ص':'صقر 🦅','ض':'ضفدع 🐸','ط':'طائرة ✈️','ظ':'ظبي 🦌','ع':'عنب 🍇','غ':'غيمة ☁️','ف':'فيل 🐘','ق':'قمر 🌙','ك':'كتاب 📚','ل':'ليمون 🍋','م':'موز 🍌'};
+const GOAL=10;
+let level=1,target='',group=[],caught=0,score=0,timeLeft=60,letters=[],raf=null,lastTs=0,spawnAcc=0,playing=false,basketX=50;
+
+MG.startScreen('صائد الحروف','🎯','الحروف تتساقط من السماء! ☁️<br>المس الحرف المطلوب فقط لتصطاده في السلة 🧺 وتجنّب الحروف الأخرى، قبل انتهاء الوقت ⏰',l=>start(l));
+
+function start(l){
+  level=l;caught=0;score=0;letters=[];playing=true;spawnAcc=0;
+  timeLeft={1:75,2:60,3:50}[l];
+  group=GROUPS[MG.rnd(0,GROUPS.length-1)];
+  target=group[MG.rnd(0,group.length-1)];
+  render();lastTs=performance.now();raf=requestAnimationFrame(tick);
+}
+function render(){
+  document.getElementById('game').innerHTML=
+    '<div class="hud"><span class="pill">⭐ النقاط: '+score+'</span>'
+    +'<span class="pill">🎯 اصطدت: <span id="caught">'+caught+'</span> من '+GOAL+'</span>'
+    +'<span class="pill">⏰ الوقت: <span id="timer">'+Math.ceil(timeLeft)+'</span></span></div>'
+    +'<div class="progress"><div id="bar" style="width:'+(caught/GOAL*100)+'%"></div></div>'
+    +'<div class="q">اصطد حرف <span class="target">'+target+'</span> مثل: '+EXAMPLE[target]+'</div>'
+    +'<div id="arena"><div id="basket">🧺</div></div>'
+    +'<div class="feedback" id="fb">المس الحرف الصحيح وهو يسقط! 👆</div>';
+  const arena=document.getElementById('arena');
+  arena.addEventListener('pointermove',e=>{
+    const r=arena.getBoundingClientRect();
+    basketX=Math.max(6,Math.min(94,(r.right-e.clientX)/r.width*100));
+    document.getElementById('basket').style.right=basketX+'%';
+  });
+  document.getElementById('basket').style.right=basketX+'%';
+}
+function spawn(){
+  const arena=document.getElementById('arena');if(!arena)return;
+  // نسبة الحرف الصحيح تقل مع المستوى
+  const pCorrect={1:.45,2:.38,3:.32}[level];
+  let ch;
+  if(Math.random()<pCorrect)ch=target;
+  else{const others=group.filter(c=>c!==target);ch=others[MG.rnd(0,others.length-1)];}
+  const el=document.createElement('button');el.className='fall';el.textContent=ch;
+  const x=MG.rnd(4,86);el.style.right=x+'%';el.style.top='-70px';
+  arena.appendChild(el);
+  const speed=({1:62,2:88,3:118}[level])+MG.rnd(-12,18); // بكسل/ثانية
+  const item={el,ch,y:-70,speed,dead:false};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();tap(item);});
+  letters.push(item);
+}
+function tap(item){
+  if(!playing||item.dead)return;
+  if(item.ch===target){
+    item.dead=true;item.el.classList.add('caught');MG.sfx.good();
+    caught++;score+=10;
+    document.getElementById('caught').textContent=caught;
+    document.querySelector('.hud .pill').textContent='⭐ النقاط: '+score;
+    document.getElementById('bar').style.width=(caught/GOAL*100)+'%';
+    setFb(MG.praise[MG.rnd(0,MG.praise.length-1)]);
+    setTimeout(()=>item.el.remove(),280);
+    if(caught>=GOAL)finish();
+  }else{
+    item.el.classList.add('wrong');MG.sfx.bad();
+    setFb('هذا حرف «'+item.ch+'»... ابحث عن حرف «'+target+'» مثل '+EXAMPLE[target]+' 💪');
+    setTimeout(()=>item.el.classList.remove('wrong'),450);
+  }
+}
+function tick(ts){
+  if(!playing)return;
+  const dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;
+  if(document.getElementById('mgOverlay')){raf=requestAnimationFrame(tick);return;} // إيقاف مؤقت
+  timeLeft-=dt;
+  const t=document.getElementById('timer');if(t)t.textContent=Math.max(0,Math.ceil(timeLeft));
+  if(timeLeft<=0){finish();return;}
+  spawnAcc+=dt;
+  const every={1:.95,2:.8,3:.65}[level];
+  if(spawnAcc>=every){spawnAcc=0;spawn();}
+  const arena=document.getElementById('arena');const H=arena?arena.clientHeight:430;
+  letters=letters.filter(it=>{
+    if(it.dead)return false;
+    it.y+=it.speed*dt;it.el.style.top=it.y+'px';
+    if(it.y>H-58){
+      if(it.ch===target)setFb('فاتك حرف «'+target+'»! لا بأس، سيأتي غيره 🌈');
+      it.el.remove();return false;
+    }
+    return true;
+  });
+  raf=requestAnimationFrame(tick);
+}
+function setFb(t){const f=document.getElementById('fb');if(f)f.textContent=t;}
+function finish(){
+  if(!playing)return;playing=false;cancelAnimationFrame(raf);
+  MG.success('letter-catcher',score,GOAL*10);
+}
+</script>
+</body>
+</html>

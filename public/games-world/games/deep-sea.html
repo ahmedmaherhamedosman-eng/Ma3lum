@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أعماق البحار | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+.sea{position:relative;background:linear-gradient(180deg,#4fc3e8,#087BC0 55%,#063a6b);border-radius:22px;padding:18px 12px;overflow:hidden;color:#fff}
+.bubble{position:absolute;bottom:-30px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.6);animation:rise linear infinite;pointer-events:none}
+@keyframes rise{to{transform:translateY(-460px)}}
+@keyframes swim{0%,100%{transform:translateX(0) rotate(-3deg)}50%{transform:translateX(-16px) rotate(3deg)}}
+.creature{display:inline-block;background:#fff;border:4px solid #F28A13;border-radius:22px;padding:14px 26px;font-size:30px;font-weight:900;color:#102F78;animation:swim 2.2s ease-in-out infinite;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.creature.sel{outline:5px solid #ffd23f}
+.creature .big{font-size:76px;display:block;line-height:1.15}
+.zones{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.zone{flex:1;min-width:150px;max-width:260px;min-height:110px;border-radius:20px;border:4px dashed rgba(255,255,255,.85);background:rgba(255,255,255,.16);color:#fff;font-size:24px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px;cursor:pointer}
+.zone .ze{font-size:44px}.zone.over{background:rgba(242,138,19,.55);border-color:#ffd23f;transform:scale(1.04)}
+.zone.right{background:rgba(34,177,76,.75)}.zone.wrong{background:rgba(229,72,77,.7);animation:shake .4s}
+.ghost{position:fixed;z-index:99;pointer-events:none;font-size:64px;transform:translate(-50%,-50%)}
+.seafloor{font-size:30px;letter-spacing:8px;margin-top:12px}
+</style></head><body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🌊 أعماق البحار')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+// sea: يعيش في البحر | fish: سمكة حقيقية
+const BANK=[
+{e:'🐠',n:'سمكة ملونة',sea:1,fish:1,f:'السمكة تتنفس بالخياشيم وتعيش في الماء.'},
+{e:'🦈',n:'قرش',sea:1,fish:1,f:'القرش سمكة كبيرة قوية!'},
+{e:'🐙',n:'أخطبوط',sea:1,fish:0,f:'الأخطبوط له ٨ أذرع وليس سمكة.'},
+{e:'🦀',n:'سلطعون',sea:1,fish:0,f:'السلطعون له مخالب وقشرة صلبة.'},
+{e:'🐬',n:'دولفين',sea:1,fish:0,f:'الدولفين حيوان ثديي يتنفس الهواء!'},
+{e:'🐳',n:'حوت',sea:1,fish:0,f:'الحوت أكبر حيوان، وهو ثديي وليس سمكة.'},
+{e:'🐢',n:'سلحفاة بحرية',sea:1,fish:0,f:'السلحفاة البحرية تسبح وتتنفس الهواء.'},
+{e:'🪼',n:'قنديل البحر',sea:1,fish:0,f:'قنديل البحر طري ويلسع، وليس سمكة.'},
+{e:'🦐',n:'جمبري',sea:1,fish:0,f:'الجمبري قشري صغير لذيذ.'},
+{e:'🦑',n:'حبار',sea:1,fish:0,f:'الحبار يرش الحبر ليهرب!'},
+{e:'🐡',n:'سمكة منتفخة',sea:1,fish:1,f:'تنتفخ مثل البالون عندما تخاف.'},
+{e:'🦭',n:'فقمة',sea:1,fish:0,f:'الفقمة ثديي يحب السباحة والشمس.'},
+{e:'🐶',n:'كلب',sea:0,fish:0,f:'الكلب يعيش معنا على اليابسة.'},
+{e:'🦁',n:'أسد',sea:0,fish:0,f:'الأسد ملك الغابة والسافانا.'},
+{e:'🐦',n:'عصفور',sea:0,fish:0,f:'العصفور يطير في السماء.'},
+{e:'🐰',n:'أرنب',sea:0,fish:0,f:'الأرنب يقفز على اليابسة.'},
+{e:'🦋',n:'فراشة',sea:0,fish:0,f:'الفراشة تطير بين الزهور.'},
+{e:'🐴',n:'حصان',sea:0,fish:0,f:'الحصان يجري على اليابسة.'}
+];
+let level=1,rounds=[],idx=0,score=0,attempts=0,locked=false,selected=false;
+MG.startScreen('أعماق البحار','🐙','اسحب كل مخلوق إلى مكانه الصحيح تحت الماء، أو اضغط عليه ثم اضغط على المكان!',l=>start(l));
+function zonesFor(){if(level===1)return[{k:'sea',e:'🌊',t:'يعيش في البحر'},{k:'land',e:'🏝️',t:'لا يعيش في البحر'}];
+if(level===2)return[{k:'fish',e:'🐠',t:'سمكة'},{k:'notfish',e:'🐙',t:'ليس سمكة'}];
+return[{k:'fish',e:'🐠',t:'سمكة'},{k:'seanot',e:'🐬',t:'بحري وليس سمكة'},{k:'land',e:'🏝️',t:'لا يعيش في البحر'}];}
+function correctKey(c){if(level===1)return c.sea?'sea':'land';if(level===2)return c.fish?'fish':'notfish';return c.fish?'fish':(c.sea?'seanot':'land');}
+function start(l){level=l;let pool=BANK.slice();if(level===2)pool=BANK.filter(c=>c.sea);MG.shuffle(pool);
+const total=l===1?8:l===2?10:12;rounds=pool.slice(0,total);idx=0;score=0;show();}
+function bubbles(){let s='';for(let i=0;i<14;i++){const sz=MG.rnd(10,34);s+=`<span class="bubble" style="left:${MG.rnd(2,96)}%;width:${sz}px;height:${sz}px;animation-duration:${MG.rnd(5,11)}s;animation-delay:-${MG.rnd(0,8)}s"></span>`;}return s;}
+function show(){attempts=0;locked=false;selected=false;const c=rounds[idx];
+const q=level===1?'هل يعيش في البحر؟':level===2?'هل هو سمكة؟':'صنّف هذا المخلوق!';
+document.getElementById('game').innerHTML=
+`<div class="hud"><span class="pill">⭐ النقاط: ${score}</span><span class="pill">🫧 ${idx+1} من ${rounds.length}</span><span class="pill">المستوى ${level}</span></div>
+<div class="progress"><div style="width:${idx/rounds.length*100}%"></div></div>
+<div class="sea">${bubbles()}<div style="font-size:26px;font-weight:900">${q}</div>
+<div style="margin:14px 0"><span class="creature draggable" id="creature"><span class="big">${c.e}</span>${c.n}</span></div>
+<div class="zones">${zonesFor().map(z=>`<div class="zone" data-k="${z.k}"><span class="ze">${z.e}</span>${z.t}</div>`).join('')}</div>
+<div class="seafloor">🪸 🐚 ⭐ 🪸 🐚</div></div>
+<div class="feedback" id="fb">اسحب المخلوق أو اضغط عليه ثم على مكانه 👆</div>`;
+const el=document.getElementById('creature');
+document.querySelectorAll('.zone').forEach(z=>z.addEventListener('click',()=>{if(selected)drop(z);}));
+el.addEventListener('pointerdown',e=>{if(locked)return;MG.sfx.pop();const sx=e.clientX,sy=e.clientY;let moved=false;
+const g=document.createElement('div');g.className='ghost';g.textContent=c.e;g.style.display='none';document.body.appendChild(g);
+function mv(ev){if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>12){moved=true;g.style.display='block';}
+g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';
+document.querySelectorAll('.zone').forEach(z=>{const r=z.getBoundingClientRect();
+z.classList.toggle('over',ev.clientX>r.left&&ev.clientX<r.right&&ev.clientY>r.top&&ev.clientY<r.bottom);});}
+function up(ev){document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);g.remove();
+document.querySelectorAll('.zone').forEach(z=>z.classList.remove('over'));
+if(!moved){selected=!selected;el.classList.toggle('sel',selected);
+document.getElementById('fb').textContent=selected?'اخترت '+c.n+'! الآن اضغط على مكانه الصحيح 👇':'اسحب المخلوق أو اضغط عليه 👆';return;}
+const t=document.elementFromPoint(ev.clientX,ev.clientY);const z=t&&t.closest?t.closest('.zone'):null;
+if(z)drop(z);else document.getElementById('fb').textContent='أفلته فوق أحد الأماكن يا بطل! 🫧';}
+document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});}
+function drop(z){if(locked)return;const c=rounds[idx];
+if(z.dataset.k===correctKey(c)){locked=true;z.classList.add('right','pop');MG.sfx.good();
+const pts=attempts===0?10:5;score+=pts;selected=false;
+document.getElementById('fb').innerHTML=MG.praise[MG.rnd(0,3)]+' '+c.f+' (+'+pts+')';
+setTimeout(()=>{idx++;idx<rounds.length?show():MG.success('deep-sea',score,rounds.length*10);},1800);}
+else{attempts++;z.classList.add('wrong');MG.sfx.bad();
+const hint=level===1?(c.sea?'فكّر: هل يسبح في الماء؟':'فكّر: هل يعيش معنا على اليابسة؟'):(c.fish?'السمكة لها خياشيم وزعانف وحراشف.':'هل يتنفس الهواء أو له أذرع ومخالب؟ إذن ليس سمكة!');
+document.getElementById('fb').innerHTML=MG.encourage[MG.rnd(0,2)]+' 💡 '+hint;
+setTimeout(()=>z.classList.remove('wrong'),650);}}
+</script></body></html>

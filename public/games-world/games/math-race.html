@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سباق الرياضيات | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+#track{background:linear-gradient(#bdeaff 0 34%,#8a8f98 34%);border:3px solid #13B9CE;border-radius:20px;padding:12px 14px;margin:10px 0;direction:ltr}
+.lane{position:relative;height:74px;border-bottom:4px dashed #fff}
+.lane:last-child{border-bottom:0}
+.lane .who{position:absolute;left:2px;top:2px;font-size:15px;font-weight:900;color:#102F78;background:rgba(255,255,255,.85);border-radius:8px;padding:1px 7px;direction:rtl}
+.car{position:absolute;bottom:4px;font-size:52px;line-height:1;transition:left .7s ease;transform:scaleX(-1);filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.car.boost{animation:boost .7s}
+@keyframes boost{30%{transform:scaleX(-1) translateY(-9px) rotate(-4deg)}}
+.finish{position:absolute;right:4px;top:0;bottom:0;width:14px;background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:3px}
+#hint{font-size:20px;font-weight:800;color:#087BC0;min-height:30px}
+@media(max-width:600px){.car{font-size:42px}.lane{height:62px}}
+</style></head><body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🏎️ سباق الرياضيات')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const TOTAL=10;
+let level=1,round=0,score=0,myPos=0,cpuPos=0,q=null,lock=false;
+function makeQ(){
+  let a,b,op,ans;
+  const r=Math.random();
+  if(level===1){op='+';a=MG.rnd(2,9);b=MG.rnd(1,10-a+3);ans=a+b;}
+  else if(level===2){
+    if(r<0.5){op='+';a=MG.rnd(6,16);b=MG.rnd(3,20-a+4);ans=a+b;}
+    else{op='−';a=MG.rnd(8,20);b=MG.rnd(2,a-2);ans=a-b;}
+  }else{
+    if(r<0.4){op='×';a=MG.rnd(2,5);b=MG.rnd(2,5);ans=a*b;}
+    else if(r<0.7){op='+';a=MG.rnd(15,40);b=MG.rnd(8,55-a);ans=a+b;}
+    else{op='−';a=MG.rnd(25,60);b=MG.rnd(7,a-8);ans=a-b;}
+  }
+  const set=new Set([ans]);
+  while(set.size<3){const d=ans+MG.rnd(-6,6);if(d>=0&&d!==ans)set.add(d);}
+  return{a,b,op,ans,choices:MG.shuffle([...set])};
+}
+function start(lv){
+  level=lv;round=0;score=0;myPos=0;cpuPos=0;
+  G.innerHTML='<div class="hud"><span class="pill">⭐ النقاط: <b id="sc">0</b></span><span class="pill">🏁 السؤال: <b id="rd">1</b>/'+TOTAL+'</span><span class="pill">🚗 أنت × 🤖 الكمبيوتر</span></div>'
+  +'<div class="progress"><div id="bar"></div></div>'
+  +'<div id="track">'
+  +'<div class="lane"><span class="who">أنت 🦸</span><div class="finish"></div><div class="car" id="myCar" style="left:0%">🏎️</div></div>'
+  +'<div class="lane"><span class="who">الكمبيوتر 🤖</span><div class="finish"></div><div class="car" id="cpuCar" style="left:0%">🚙</div></div>'
+  +'</div>'
+  +'<div class="q" id="q"></div><div class="choices" id="ch"></div>'
+  +'<div id="hint"></div><div class="feedback" id="fb">أجب صح لتنطلق سيارتك بسرعة! 🏎️💨</div>';
+  nextQ();
+}
+function drawCars(boost){
+  const my=document.getElementById('myCar'),cpu=document.getElementById('cpuCar');
+  my.style.left=Math.min(86,myPos)+'%';
+  cpu.style.left=Math.min(86,cpuPos)+'%';
+  if(boost){my.classList.remove('boost');void my.offsetWidth;my.classList.add('boost');}
+}
+function nextQ(){
+  if(round>=TOTAL||myPos>=86||cpuPos>=86){finish();return;}
+  q=makeQ();lock=false;
+  document.getElementById('rd').textContent=round+1;
+  document.getElementById('bar').style.width=(round/TOTAL*100)+'%';
+  document.getElementById('q').innerHTML='كم يساوي؟ &nbsp;<span dir="ltr">'+q.a+' '+q.op+' '+q.b+' = ؟</span>';
+  document.getElementById('hint').textContent='';
+  const ch=document.getElementById('ch');ch.innerHTML='';
+  q.choices.forEach(c=>{
+    const btn=document.createElement('button');btn.className='choice';btn.textContent=c;
+    btn.onclick=()=>answer(c,btn);ch.appendChild(btn);
+  });
+}
+function answer(c,btn){
+  if(lock)return;lock=true;round++;
+  const fb=document.getElementById('fb'),hint=document.getElementById('hint');
+  const cpuStep=level===1?MG.rnd(5,8):level===2?MG.rnd(6,9):MG.rnd(7,10);
+  if(c===q.ans){
+    btn.classList.add('right');MG.sfx.good();MG.sfx.pop();
+    score+=10;myPos+=11;cpuPos+=cpuStep;
+    document.getElementById('sc').textContent=score;
+    fb.textContent=MG.praise[MG.rnd(0,MG.praise.length-1)]+' سيارتك تنطلق! 🏎️💨';
+  }else{
+    btn.classList.add('wrong');MG.sfx.bad();
+    [...document.querySelectorAll('.choice')].forEach(b=>{if(+b.textContent===q.ans)b.classList.add('right');});
+    myPos+=3;cpuPos+=cpuStep+3;
+    fb.textContent='أوبس! سيارتك تباطأت قليلًا 🐢 لكن لا تستسلم يا بطل!';
+    hint.innerHTML='💡 الإجابة الصحيحة <b>'+q.ans+'</b> لأن <span dir="ltr">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</span>';
+  }
+  drawCars(c===q.ans);
+  setTimeout(nextQ,1500);
+}
+function finish(){
+  document.getElementById('bar').style.width='100%';
+  const fb=document.getElementById('fb');
+  if(myPos>cpuPos)fb.textContent='🏆 فزت بالسباق يا بطل! أنت أسرع من الكمبيوتر! 🎉';
+  else if(myPos===cpuPos)fb.textContent='🤝 تعادل! سباق رائع من الطرفين!';
+  else fb.textContent='🤖 الكمبيوتر وصل أولًا هذه المرة... العب مرة أخرى وستفوز! 💪';
+  // small bonus for winning the race, capped at max
+  if(myPos>cpuPos)score=Math.min(TOTAL*10,score+0);
+  setTimeout(()=>MG.success('math-race',score,TOTAL*10),1400);
+}
+MG.startScreen('سباق الرياضيات','🏎️','سباق ضد سيارة الكمبيوتر 🤖!<br>كل إجابة صحيحة تُسرع سيارتك 🏎️، والإجابة الخاطئة تُبطئها قليلًا.<br>عندك <b>١٠ أسئلة</b> — من يصل إلى خط النهاية 🏁 أولًا يفوز!',start);
+</script></body></html>

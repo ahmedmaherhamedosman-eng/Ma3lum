@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مغامرة الجمع | معلوم</title><link rel="stylesheet" href="../shared.css">
+<style>
+#path{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(#bdeaff,#e8fbff);border:3px solid #13B9CE;border-radius:20px;padding:16px 10px;margin:10px 0}
+.step{width:66px;height:66px;border-radius:50%;background:#fff;border:3px dashed #13B9CE;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;position:relative}
+.step small{font-size:12px;font-weight:800;color:#087BC0}
+.step.done{background:#c9f5d2;border-style:solid;border-color:#22b14c}
+.step.here{background:#ffe9cf;border-style:solid;border-color:#F28A13;transform:scale(1.12)}
+.step.castle{width:80px;height:80px;font-size:44px;background:#fff3e2;border-color:#F28A13}
+#hero{display:inline-block}
+@keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-22px) scale(1.25)}100%{transform:translateY(0)}}
+.hop{animation:hop .55s}
+#hint{font-size:20px;font-weight:800;color:#087BC0;min-height:30px}
+.dots{font-size:24px;letter-spacing:3px;line-height:1.4;word-break:break-all}
+@media(max-width:600px){.step{width:52px;height:52px;font-size:20px}.step.castle{width:64px;height:64px;font-size:34px}}
+</style></head><body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🏰 مغامرة الجمع')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const G=document.getElementById('game');
+const STEPS=10,icons=['🌳','🌸','🍄','🦋','🌻','🐢','🍎','⭐','🌈','🎈'];
+let level=1,pos=0,score=0,q=null,tries=0,lock=false;
+function makeQ(){
+  let a,b,op,ans;
+  if(level===1){op='+';a=MG.rnd(1,9);b=MG.rnd(1,10-a);ans=a+b;}
+  else if(level===2){
+    if(Math.random()<0.55){op='+';a=MG.rnd(4,15);b=MG.rnd(2,20-a);ans=a+b;}
+    else{op='−';a=MG.rnd(6,20);b=MG.rnd(1,a-1);ans=a-b;}
+  }else{
+    if(Math.random()<0.5){op='+';a=MG.rnd(12,38);b=MG.rnd(5,50-a);ans=a+b;}
+    else{op='−';a=MG.rnd(20,50);b=MG.rnd(4,a-5);ans=a-b;}
+  }
+  const set=new Set([ans]);
+  while(set.size<3){const d=ans+MG.rnd(-5,5);if(d>=0&&d!==ans)set.add(d);}
+  return{a,b,op,ans,choices:MG.shuffle([...set])};
+}
+function drawPath(hop){
+  let h='';
+  for(let i=0;i<STEPS;i++){
+    const cls='step'+(i<pos?' done':'')+(i===pos?' here':'');
+    h+='<div class="'+cls+'">'+(i===pos?'<span id="hero"'+(hop?' class="hop"':'')+'>🦸</span>':'<span>'+icons[i]+'</span>')+'<small>'+(i+1)+'</small></div>';
+    if(i<STEPS-1)h+='<div style="align-self:center;font-size:20px">⬅️</div>';
+  }
+  h+='<div style="align-self:center;font-size:20px">⬅️</div><div class="step castle'+(pos>=STEPS?' here':'')+'">'+(pos>=STEPS?'<span id="hero" class="hop">🦸</span>':'🏰')+'<small>القلعة</small></div>';
+  return h;
+}
+function start(lv){
+  level=lv;pos=0;score=0;
+  G.innerHTML='<div class="hud"><span class="pill">⭐ النقاط: <b id="sc">0</b></span><span class="pill">👣 الخطوة: <b id="st">0</b>/'+STEPS+'</span><span class="pill">🏰 الهدف: القلعة</span></div>'
+  +'<div class="progress"><div id="bar"></div></div><div id="path"></div>'
+  +'<div class="q" id="q"></div><div class="choices" id="ch"></div>'
+  +'<div id="hint"></div><div class="feedback" id="fb">حلّ المسألة ليتقدّم البطل خطوة نحو القلعة! 🦸</div>';
+  nextQ(false);
+}
+function nextQ(hop){
+  document.getElementById('path').innerHTML=drawPath(hop);
+  document.getElementById('st').textContent=pos;
+  document.getElementById('bar').style.width=(pos/STEPS*100)+'%';
+  if(pos>=STEPS){setTimeout(()=>MG.success('addition-adventure',score,STEPS*10),700);return;}
+  q=makeQ();tries=0;lock=false;
+  document.getElementById('q').innerHTML='كم يساوي؟ &nbsp;<span dir="ltr">'+q.a+' '+q.op+' '+q.b+' = ؟</span>';
+  document.getElementById('hint').textContent='';
+  const ch=document.getElementById('ch');ch.innerHTML='';
+  q.choices.forEach(c=>{
+    const btn=document.createElement('button');btn.className='choice';btn.textContent=c;
+    btn.onclick=()=>answer(c,btn);ch.appendChild(btn);
+  });
+}
+function answer(c,btn){
+  if(lock)return;
+  const fb=document.getElementById('fb'),hint=document.getElementById('hint');
+  if(c===q.ans){
+    lock=true;btn.classList.add('right');MG.sfx.good();
+    score+=tries===0?10:5;pos++;
+    document.getElementById('sc').textContent=score;
+    fb.textContent=MG.praise[MG.rnd(0,MG.praise.length-1)]+(pos>=STEPS?' وصلت إلى القلعة! 🏰🎉':' تقدّم البطل خطوة! 👣');
+    setTimeout(()=>nextQ(true),850);
+  }else{
+    tries++;btn.classList.add('wrong');btn.disabled=true;MG.sfx.bad();
+    fb.textContent=MG.encourage[MG.rnd(0,MG.encourage.length-1)];
+    if(q.op==='+'){
+      hint.innerHTML='💡 تلميح: عدّ معي!<div class="dots">'+'🔵'.repeat(Math.min(q.a,20))+' ➕ '+'🟠'.repeat(Math.min(q.b,20))+'</div>ابدأ من '+q.a+' وعدّ '+q.b+' خطوات للأمام.';
+    }else{
+      hint.innerHTML='💡 تلميح: عندك '+q.a+'، أخذنا منها '+q.b+'.<div class="dots">'+'🔵'.repeat(Math.min(q.a,25))+'</div>ابدأ من '+q.a+' وعدّ '+q.b+' خطوات للخلف.';
+    }
+    if(tries>=2){
+      // gentle reveal after two tries, hero still moves on
+      lock=true;
+      [...document.querySelectorAll('.choice')].forEach(b=>{if(+b.textContent===q.ans)b.classList.add('right');});
+      hint.innerHTML='💡 الإجابة هي <b>'+q.ans+'</b> لأن <span dir="ltr">'+q.a+' '+q.op+' '+q.b+' = '+q.ans+'</span>. تذكّرها للمرة القادمة يا بطل! 🦉';
+      score+=2;pos++;document.getElementById('sc').textContent=score;
+      setTimeout(()=>nextQ(true),1800);
+    }
+  }
+}
+MG.startScreen('مغامرة الجمع','🏰','البطل 🦸 يريد الوصول إلى القلعة 🏰!<br>كل مسألة جمع أو طرح تحلّها صحيحة تقدّمه خطوة على الطريق.<br>حلّ <b>١٠ مسائل</b> لتصل إلى القلعة وتفتح الكنز! 💎',start);
+</script></body></html>

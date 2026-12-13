@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصنع الكلمات | معلوم</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.pic{font-size:96px;line-height:1.15;animation:pop .4s}
+.slots{display:flex;gap:8px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.slot{width:62px;height:72px;border:3px dashed #13B9CE;border-radius:14px;background:#f2faff;font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;color:#102F78}
+.slot.filled{border-style:solid;border-color:#22b14c;background:#c9f5d2;animation:pop .3s}
+.slot.next{border-color:#F28A13;background:#fff3e2}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.tile{width:66px;height:72px;border:0;border-radius:14px;background:linear-gradient(145deg,#087BC0,#13B9CE);color:#fff;font-size:40px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #055a8f;transition:.15s}
+.tile:hover{transform:translateY(-3px)}
+.tile.used{opacity:.22;pointer-events:none;transform:scale(.9)}
+.tile.wrong{background:#e5484d;animation:shake .4s}
+.tile.hintglow{outline:4px solid #F28A13;animation:pop .5s infinite alternate}
+@media(max-width:600px){.pic{font-size:76px}.slot{width:50px;height:60px;font-size:32px}.tile{width:54px;height:60px;font-size:32px}}
+</style>
+</head>
+<body>
+<script src="../shared.js"></script>
+<script>
+document.body.innerHTML='<div class="wrap">'+MG.header('🏭 مصنع الكلمات')+'<div class="card" id="game"></div></div>';
+MG.bindHeader();
+const WORDS={
+1:[['قمر','🌙'],['شمس','🌞'],['باب','🚪'],['سمك','🐟'],['أسد','🦁'],['ورد','🌸'],['قلم','✏️'],['بيت','🏠'],['موز','🍌'],['نجم','⭐'],['بحر','🌊'],['جمل','🐪']],
+2:[['كتاب','📚'],['تفاح','🍎'],['عصفور','🐦'],['فراشة','🦋'],['سيارة','🚗'],['أرنب','🐰'],['برتقال','🍊'],['مدرسة','🏫'],['سلحفاة','🐢'],['طائرة','✈️'],['حديقة','🌳'],['فراولة','🍓']],
+3:[['زرافة','🦒'],['بطيخ','🍉'],['مفتاح','🔑'],['شجرة','🌲'],['حقيبة','🎒'],['دراجة','🚲'],['خروف','🐑'],['بطريق','🐧'],['عنكبوت','🕷️'],['مكتبة','📖'],['نافذة','🪟'],['قوس قزح','🌈']]
+};
+const EXTRA='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+const ROUNDS=10;
+let level=1,queue=[],round=0,score=0,word='',pic='',built=[],mistakes=0,locked=false;
+
+MG.startScreen('مصنع الكلمات','🏭','انظر إلى الصورة، ثم المس الحروف بالترتيب الصحيح لبناء الكلمة! 🔤<br>ابدأ بالحرف الأول من اليمين.',l=>start(l));
+
+function start(l){
+  level=l;round=0;score=0;
+  queue=MG.shuffle([...WORDS[l]]).slice(0,ROUNDS);
+  next();
+}
+function next(){
+  if(round>=ROUNDS){MG.success('word-factory',score,ROUNDS*10);return;}
+  const clean=queue[round][0].replace(/ /g,'');
+  word=clean;pic=queue[round][1];built=[];mistakes=0;locked=false;
+  let letters=word.split('');
+  if(level===3){ // حرفان زائدان للتحدي
+    for(let i=0;i<2;i++){let c;do{c=EXTRA[MG.rnd(0,EXTRA.length-1)];}while(word.includes(c));letters.push(c);}
+  }else if(level===2){
+    let c;do{c=EXTRA[MG.rnd(0,EXTRA.length-1)];}while(word.includes(c));letters.push(c);
+  }
+  MG.shuffle(letters);
+  if(letters.join('')===word)letters.reverse();
+  document.getElementById('game').innerHTML=
+    '<div class="hud"><span class="pill">⭐ النقاط: '+score+'</span>'
+    +'<span class="pill">🏭 كلمة '+(round+1)+' من '+ROUNDS+'</span></div>'
+    +'<div class="progress"><div style="width:'+(round/ROUNDS*100)+'%"></div></div>'
+    +'<div class="pic">'+pic+'</div>'
+    +'<div class="q">ما هذه؟ رتّب الحروف لتكوين الكلمة 👇</div>'
+    +'<div class="slots" id="slots">'+word.split('').map(()=>'<div class="slot"></div>').join('')+'</div>'
+    +'<div class="tiles">'+letters.map((c,i)=>'<button class="tile" data-c="'+c+'">'+c+'</button>').join('')+'</div>'
+    +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+    +'<button class="btn ghost" id="undo">↩️ تراجع</button>'
+    +'<button class="btn blue" id="hint">💡 تلميح</button></div>'
+    +'<div class="feedback" id="fb"></div>';
+  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>tap(t));
+  document.getElementById('undo').onclick=undo;
+  document.getElementById('hint').onclick=hint;
+  paintSlots();
+}
+function paintSlots(){
+  document.querySelectorAll('.slot').forEach((s,i)=>{
+    s.textContent=built[i]||'';
+    s.className='slot'+(built[i]?' filled':(i===built.length?' next':''));
+  });
+}
+function tap(tile){
+  if(locked||tile.classList.contains('used'))return;
+  const need=word[built.length];
+  if(tile.dataset.c===need){
+    MG.sfx.pop();tile.classList.add('used');tile.classList.remove('hintglow');
+    built.push(need);paintSlots();
+    if(built.length===word.length)winWord();
+    else setFb('أحسنت! أكمل الحرف التالي... 🔤');
+  }else{
+    mistakes++;MG.sfx.bad();tile.classList.add('wrong');
+    setTimeout(()=>tile.classList.remove('wrong'),450);
+    setFb(MG.encourage[MG.rnd(0,MG.encourage.length-1)]+' الحرف التالي يبدأ به صوت «'+need+'»... فكّر! 🤔');
+  }
+}
+function undo(){
+  if(locked||!built.length)return;
+  MG.sfx.click();
+  const last=built.pop();
+  const tiles=[...document.querySelectorAll('.tile.used')].reverse();
+  const t=tiles.find(x=>x.dataset.c===last);if(t)t.classList.remove('used');
+  paintSlots();setFb('لا بأس، جرّب حرفًا آخر 🌈');
+}
+function hint(){
+  if(locked)return;MG.sfx.click();mistakes+=0.5;
+  const need=word[built.length];
+  const t=[...document.querySelectorAll('.tile:not(.used)')].find(x=>x.dataset.c===need);
+  if(t){t.classList.add('hintglow');setTimeout(()=>t.classList.remove('hintglow'),1600);}
+  setFb('💡 الحرف التالي هو «'+need+'» — المسه يا بطل!');
+}
+function winWord(){
+  locked=true;MG.sfx.good();
+  const pts=mistakes===0?10:(mistakes<=1.5?7:5);score+=pts;
+  setFb('🎉 '+MG.praise[MG.rnd(0,MG.praise.length-1)]+' الكلمة هي «'+queue[round][0]+'» '+pic+' (+'+pts+')');
+  round++;setTimeout(next,1700);
+}
+function setFb(t){const f=document.getElementById('fb');if(f)f.textContent=t;}
+</script>
+</body>
+</html>

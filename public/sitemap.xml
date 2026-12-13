@@ -4,11 +4,21 @@
   <url><loc>https://ma3lum.vercel.app/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://ma3lum.vercel.app/courses</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://ma3lum.vercel.app/categories</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://ma3lum.vercel.app/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog</loc><lastmod>2026-12-14</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/books</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://ma3lum.vercel.app/quizzes</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/live-classes</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/private-lessons</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/tutoring</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ma3lum.vercel.app/contact</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/e8387db2-64c4-49d1-9de5-3d27ea0dac94</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/27746ba2-a197-4134-a30e-c5e954e348c3</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/526540d5-256c-4615-bceb-2bd9a813babe</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/4dbf88b3-97af-47a6-8697-8df28c7fc150</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/e1f00a78-4450-4ca2-9466-2073f5d402e7</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/d747bd52-fa3e-4e73-972d-34c095edc8c6</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/6e663e9f-c575-4489-a9f0-e09b4f68c52a</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/8c434772-7d3c-4e33-9ab2-d2ea324e1bfa</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/6cc0f0d7-929a-4a5a-88a0-b65635c8f7ca</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ma3lum.vercel.app/blog/887f4bac-894d-4850-b5db-1e9488910f96</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

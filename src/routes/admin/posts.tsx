@@ -104,11 +104,19 @@ function AdminPosts() {
             </div>
             <div className="space-y-2">
               <Label>المحتوى</Label>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                يدعم المحتوى HTML كاملًا: العناوين &lt;h2&gt; و&lt;h3&gt; (تتحول تلقائيًا
+                إلى فهرس محتويات)، والفقرات &lt;p&gt;، والقوائم &lt;ul&gt; و&lt;ol&gt;،
+                والجداول، والروابط. النص العادي بدون وسوم يعمل أيضًا ويُعرض كفقرات.
+                ملحوظة: بعض المقالات تبدأ بتعليق بيانات
+                &lt;!--MA3LUM_META:...--&gt; يحمل التصنيف والكلمات المفتاحية ووقت
+                القراءة — لا تحذفه أو تعدّله يدويًا حتى لا تضيع بيانات المقال.
+              </p>
               <textarea
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm min-h-[200px]"
-                placeholder="اكتب محتوى المنشور هنا..."
+                placeholder="اكتب محتوى المنشور هنا... يمكنك استخدام HTML مثل <h2>عنوان</h2> و<p>فقرة</p>"
               />
             </div>
             <div className="space-y-2">

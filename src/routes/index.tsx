@@ -15,6 +15,7 @@ import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesS
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
 import { Ma3lumLibrarySection, type LibraryBook } from "@/components/Ma3lumLibrarySection";
+import { Ma3lumBlogCarousel } from "@/components/Ma3lumBlogCarousel";
 import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
 import { type TeacherProfileRow } from "@/lib/teachers";
@@ -200,7 +201,7 @@ function HomePage() {
         supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
           .eq("is_published", true).order("created_at", { ascending: false }).limit(8),
         supabase.from("posts").select("id,title,excerpt,image_url,published_at")
-          .eq("status", "published").order("published_at", { ascending: false }).limit(3),
+          .eq("status", "published").order("published_at", { ascending: false }).limit(12),
         supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
           .gte("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(3),
         supabase.from("tutoring_specialties").select("id,name,slug,description,icon,price_per_hour")
@@ -441,51 +442,15 @@ function HomePage() {
       <Ma3lumLibrarySection books={books} />
 
       {/* Latest Posts */}
-      {posts.length > 0 && (
-        <section className="py-20 lg:py-28 bg-background">
-          <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
-            <div className="flex items-end justify-between mb-12 flex-wrap gap-4">
-              <div>
-                <div className="inline-flex items-center gap-2 bg-accent/15 text-accent-foreground rounded-full px-4 py-1.5 mb-3">
-                  <span className="text-sm font-bold">{t("home.blogBadge")}</span>
-                </div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-3">{t("home.latestPosts")}</h2>
-                <p className="text-muted-foreground text-lg">{t("home.blogSubtitle")}</p>
-              </div>
-              <Link to="/blog" className="hidden sm:block">
-                <Button variant="outline" size="lg">{t("home.allPosts")}</Button>
-              </Link>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {posts.map((p) => (
-                <Link
-                  key={p.id}
-                  to="/blog/$postId"
-                  params={{ postId: p.id }}
-                  className="group bg-card rounded-2xl border border-border overflow-hidden card-hover block"
-                >
-                  {p.image_url && (
-                    <div className="h-48 overflow-hidden bg-muted">
-                      <img src={p.image_url} alt={p.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    </div>
-                  )}
-                  <div className="p-6">
-                    <p className="text-xs text-muted-foreground mb-2 font-medium">
-                      {p.published_at ? new Date(p.published_at).toLocaleDateString(locale) : ""}
-                    </p>
-                    <h3 className="font-bold text-card-foreground mb-2 line-clamp-2 group-hover:text-primary transition-colors">{p.title}</h3>
-                    {p.excerpt && <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">{p.excerpt}</p>}
-                    <span className="text-sm font-semibold text-primary mt-4 inline-flex items-center gap-1">
-                      {t("home.readMore")}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <Ma3lumBlogCarousel
+        posts={posts}
+        badgeText={t("home.blogBadge")}
+        titleText={t("home.latestPosts")}
+        subtitleText={t("home.blogSubtitle")}
+        allPostsText={t("home.allPosts")}
+        readMoreText={t("home.readMore")}
+        locale={locale}
+      />
 
       {/* Features */}
       <section className="py-14 sm:py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">

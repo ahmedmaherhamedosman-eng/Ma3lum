@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   RealisticCertificateIcon,
   RealisticCommunityIcon,
@@ -11,13 +10,17 @@ import {
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
 import { Ma3lumCoursesCarousel } from "@/components/Ma3lumCoursesCarousel";
-import { Ma3lumFeaturesCarousel } from "@/components/Ma3lumFeaturesCarousel";
+
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
-import { EliteTeachersSection } from "@/components/EliteTeachersSection";
+
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
-import { Ma3lumLibrarySection, type LibraryBook } from "@/components/Ma3lumLibrarySection";
-import { Ma3lumBlogCarousel } from "@/components/Ma3lumBlogCarousel";
-import PrivateLessonsSection from "@/components/PrivateLessonsSection";
+import type { LibraryBook } from "@/components/Ma3lumLibrarySection";
+
+const Ma3lumFeaturesCarousel = lazy(() => import("@/components/Ma3lumFeaturesCarousel").then(m => ({ default: m.Ma3lumFeaturesCarousel })));
+const EliteTeachersSection = lazy(() => import("@/components/EliteTeachersSection").then(m => ({ default: m.EliteTeachersSection })));
+const Ma3lumLibrarySection = lazy(() => import("@/components/Ma3lumLibrarySection").then(m => ({ default: m.Ma3lumLibrarySection })));
+const Ma3lumBlogCarousel = lazy(() => import("@/components/Ma3lumBlogCarousel").then(m => ({ default: m.Ma3lumBlogCarousel })));
+const PrivateLessonsSection = lazy(() => import("@/components/PrivateLessonsSection"));
 import { supabase } from "@/integrations/supabase/client";
 import { type TeacherProfileRow } from "@/lib/teachers";
 import { useTranslation } from "@/lib/i18n";
@@ -227,12 +230,13 @@ function HomePage() {
         writeCache("home-posts", data || []);
         setLoadingPosts(false);
       });
-    supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
+    const idle = (fn: () => void) => { const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => void) | undefined; if (ric) ric(fn, { timeout: 1500 }); else setTimeout(fn, 600); };
+    idle(() => { supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
       .gte("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(3)
       .then(({ data }) => { if (mounted) setLiveSessions(data || []); });
     supabase.from("tutoring_specialties").select("id,name,slug,description,icon,price_per_hour")
       .eq("is_active", true).order("sort_order").limit(6)
-      .then(({ data }) => { if (mounted) setSpecialties(data || []); });
+      .then(({ data }) => { if (mounted) setSpecialties(data || []); }); });
     supabase
       .from("teacher_applications")
       .select("id,full_name,specialization,teaching_subject,years_experience,bio_short,profile_image_url,badge,students_count,courses_count,rating_avg,rating_count,is_home_visible,display_order,status,city,country,availability,teaching_type,linkedin_url,youtube_url,intro_video_url,bio_full")
@@ -242,7 +246,7 @@ function HomePage() {
       .then(({ data }) => { if (mounted) setTeachers((data as TeacherProfileRow[] | null) || []); });
     supabase
       .from("books")
-      .select("*")
+      .select("id,title,author,description,cover_url,price,currency,is_free,education_level")
       .eq("is_published", true)
       .order("sort_order")
       .order("created_at", { ascending: false })
@@ -277,7 +281,7 @@ function HomePage() {
 
           <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 py-14 sm:py-24 lg:py-32 w-full">
             <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 xl:gap-20 items-center">
-              <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
+              <div>
                 <div className="inline-flex items-center gap-2 bg-primary/5 backdrop-blur-md border border-primary/15 rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 mb-5 sm:mb-6 shadow-sm">
                   <span className="w-2 h-2 rounded-full bg-warm animate-pulse" />
                   <span className="text-primary text-xs sm:text-sm font-bold">
@@ -305,9 +309,9 @@ function HomePage() {
                     </Button>
                   </Link>
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div initial={{ opacity: 0, scale: 0.96, x: -16 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.12, ease: "easeOut" }} className="relative hidden lg:block">
+              <div className="relative hidden lg:block">
                 <div className="absolute -top-6 -end-6 w-24 h-24 bg-warm/30 rounded-2xl blur-2xl" />
                 <div className="absolute -bottom-6 -start-6 w-32 h-32 bg-primary/15 rounded-full blur-2xl" />
                 <div className="relative hero-logo-frame rounded-[2.25rem] overflow-hidden shadow-2xl ring-1 ring-primary/15 bg-white/95 p-6 sm:p-8 backdrop-blur-sm">
@@ -315,7 +319,7 @@ function HomePage() {
                     <img src="/logo.png" alt="شعار منصة معلوم التعليمية" width={768} height={768} className="w-full h-auto rounded-2xl object-contain drop-shadow-sm" />
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </div>
         </div>
@@ -380,7 +384,7 @@ function HomePage() {
 
       {/* Online Tutoring Specialties removed per request */}
 
-      <PrivateLessonsSection />
+      <Suspense fallback={null}><PrivateLessonsSection /></Suspense>
 
       {/* Featured Courses */}
       <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-50/70 via-white to-background dark:from-slate-900/50 dark:via-background dark:to-background">
@@ -468,7 +472,7 @@ function HomePage() {
       </section>
 
       {/* Ma3lum Library */}
-      <Ma3lumLibrarySection books={books} loading={loadingBooks} />
+      <Suspense fallback={null}><Ma3lumLibrarySection books={books} loading={loadingBooks} /></Suspense>
 
       {/* Latest Posts */}
       {loadingPosts && posts.length === 0 ? (
@@ -495,7 +499,7 @@ function HomePage() {
           </div>
         </section>
       ) : (
-      <Ma3lumBlogCarousel
+      <Suspense fallback={null}><Ma3lumBlogCarousel
         posts={posts}
         badgeText={t("home.blogBadge")}
         titleText={t("home.latestPosts")}
@@ -503,7 +507,7 @@ function HomePage() {
         allPostsText={t("home.allPosts")}
         readMoreText={t("home.readMore")}
         locale={locale}
-      />
+      /></Suspense>
       )}
 
       {/* Features */}
@@ -521,7 +525,7 @@ function HomePage() {
             </p>
           </div>
 
-          <Ma3lumFeaturesCarousel
+          <Suspense fallback={null}><Ma3lumFeaturesCarousel
             features={featureKeys.map((feature) => ({
               icon: feature.icon,
               title: t(feature.titleKey),
@@ -531,11 +535,11 @@ function HomePage() {
               hoverBorder: feature.hoverBorder,
               accentBar: feature.accentBar,
             }))}
-          />
+          /></Suspense>
         </div>
       </section>
 
-      <EliteTeachersSection teachers={teachers} />
+      <Suspense fallback={null}><EliteTeachersSection teachers={teachers} /></Suspense>
 
       {/* CTA */}
       <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">

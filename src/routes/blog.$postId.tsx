@@ -271,7 +271,7 @@ function BlogPostPage() {
     const previousTitle = document.title;
     const description =
       meta.description ||
-      post.excerpt ||
+      stripBlogMeta(post.excerpt) ||
       `${post.title} — اقرأ المقال على منصة معلوم`;
     document.title = `${post.title} — معلوم`;
 
@@ -417,7 +417,7 @@ function BlogPostPage() {
 
             {post.excerpt && (
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed border-s-4 border-[#F28B19] ps-4 py-1 mb-5">
-                {post.excerpt}
+                {stripBlogMeta(post.excerpt)}
               </p>
             )}
 

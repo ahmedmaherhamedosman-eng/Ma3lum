@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, FileText, Newspaper, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
+import { stripBlogMeta, thumbUrl } from "@/lib/blog";
 
 export interface BlogCarouselPost {
   id: string;
@@ -175,7 +176,7 @@ function BlogShowcaseCard({
       <div className="relative h-56 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">
         {post.image_url ? (
           <img
-            src={post.image_url}
+            src={thumbUrl(post.image_url)}
             alt={post.title}
             width={800}
             height={450}
@@ -219,7 +220,7 @@ function BlogShowcaseCard({
 
         {post.excerpt && (
           <p className="mt-2 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {post.excerpt}
+            {stripBlogMeta(post.excerpt)}
           </p>
         )}
 

@@ -60,5 +60,10 @@ export function formatBlogDate(date: string): string {
   });
 }
 
+export function thumbUrl(url: string | null | undefined, width = 640): string | undefined {
+  if (!url) return undefined;
+  return url.replace(/([?&]sz=)w\d+/, `$1w${width}`);
+}
+
 export const BLOG_AUTHOR = "منصة معلوم";
 export const SITE_URL = "https://ma3lum.vercel.app";

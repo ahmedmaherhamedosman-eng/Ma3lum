@@ -4,7 +4,7 @@ import { ArrowLeft, Calendar, Clock, FileText, Newspaper, Search, Sparkles } fro
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { parseBlogMeta, readingMinutes, formatBlogDate } from "@/lib/blog";
+import { parseBlogMeta, readingMinutes, formatBlogDate, stripBlogMeta, thumbUrl } from "@/lib/blog";
 import { readCache, writeCache } from "@/lib/swr-cache";
 
 export const Route = createFileRoute("/blog/")({
@@ -26,7 +26,6 @@ interface Post {
   id: string;
   title: string;
   excerpt: string | null;
-  content: string | null;
   image_url: string | null;
   published_at: string | null;
   created_at: string;
@@ -42,7 +41,7 @@ function BlogPage() {
     const load = async () => {
       const { data } = await supabase
         .from("posts")
-        .select("id, title, excerpt, content, image_url, published_at, created_at")
+        .select("id, title, excerpt, image_url, published_at, created_at")
         .eq("status", "published")
         .order("published_at", { ascending: false });
       if (data) { setPosts(data); writeCache("blog-posts", data); }
@@ -54,7 +53,7 @@ function BlogPage() {
   const categories = useMemo(() => {
     const set = new Set<string>();
     posts.forEach((p) => {
-      const cat = parseBlogMeta(p.content).category;
+      const cat = parseBlogMeta(p.excerpt).category;
       if (cat) set.add(cat);
     });
     return Array.from(set);
@@ -63,7 +62,7 @@ function BlogPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return posts.filter((p) => {
-      const meta = parseBlogMeta(p.content);
+      const meta = parseBlogMeta(p.excerpt);
       const matchCat = category === "all" || meta.category === category;
       const matchQuery =
         !q ||
@@ -160,7 +159,7 @@ function BlogPage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((post, idx) => {
-              const meta = parseBlogMeta(post.content);
+              const meta = parseBlogMeta(post.excerpt);
               return (
                 <Link
                   key={post.id}
@@ -171,7 +170,7 @@ function BlogPage() {
                   <div className="relative h-52 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">
                     {post.image_url ? (
                       <img
-                        src={post.image_url}
+                        src={thumbUrl(post.image_url)}
                         alt={post.title}
                         width={800}
                         height={450}
@@ -202,14 +201,14 @@ function BlogPage() {
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1.5">
                       <Clock size={12} className="text-[#2455B8]" />
-                      <span>{readingMinutes(post.content, meta)} دقائق قراءة</span>
+                      <span>{readingMinutes(null, meta)} دقائق قراءة</span>
                     </div>
                     <h2 className="font-extrabold text-base text-[#17275B] dark:text-white mb-2 line-clamp-2 group-hover:text-[#2455B8] transition-colors">
                       {post.title}
                     </h2>
                     {post.excerpt && (
                       <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2">
-                        {post.excerpt}
+                        {stripBlogMeta(post.excerpt)}
                       </p>
                     )}
                     <div className="mt-auto pt-3.5 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-[#2455B8] dark:text-blue-400">

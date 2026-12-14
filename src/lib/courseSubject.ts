@@ -85,7 +85,7 @@ export function resolveCourseCoverUrl(
 ): string {
   const trimmed = (imageUrl || "").trim();
   if (trimmed && trimmed !== "/placeholder.svg") {
-    return trimmed;
+    return trimmed.replace(/([?&]sz=)w\d+/, "$1w640");
   }
   return getCourseSubjectTheme(title, category).coverUrl;
 }

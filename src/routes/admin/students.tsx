@@ -367,7 +367,20 @@ function AdminStudents() {
       body: { targetUserId: s.user_id },
     });
     if (error || !data?.success) {
-      toast.error("حدث خطأ أثناء الحذف", { description: error?.message || data?.error || "خطأ غير معروف" });
+      // supabase-js hides the function body behind a generic message
+      // ("Edge Function returned a non-2xx status code"); read the real
+      // Arabic error from the response context instead.
+      let description = data?.error as string | undefined;
+      const ctx = (error as { context?: Response } | null)?.context;
+      if (!description && ctx && typeof ctx.json === "function") {
+        try {
+          const body = await ctx.clone().json();
+          description = body?.error;
+        } catch { /* keep fallback below */ }
+      }
+      toast.error("تعذّر حذف المستخدم", {
+        description: description || "حدث خطأ غير متوقع. حاول مرة أخرى، وإذا تكرر الخطأ راجع سجلات الدالة في Supabase.",
+      });
       return;
     }
     toast.success(`تم حذف "${s.full_name}"`);

@@ -45,9 +45,11 @@ export const Route = createFileRoute("/courses/")({
 function CoursesIndexPage() {
   const { t } = useTranslation();
   const { q: initialQuery, all: showAll } = Route.useSearch();
-  const [courses, setCourses] = useState<CourseCardRow[]>(() => readCache<CourseCardRow[]>("courses-page") || []);
+  const cachedCourses = readCache<CourseCardRow[]>("courses-page");
+  const [courses, setCourses] = useState<CourseCardRow[]>(() => (Array.isArray(cachedCourses) ? cachedCourses : []));
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(() => !readCache("courses-page"));
+  const [loading, setLoading] = useState(() => !(Array.isArray(cachedCourses) && cachedCourses.length > 0));
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery || "");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -109,10 +111,15 @@ function CoursesIndexPage() {
 
     const loadCourses = async () => {
       try {
+        // NOTE: the courses table has NO `language` column. Selecting it made
+        // PostgREST reject the whole query (400), the error was ignored, and
+        // the page rendered 0 courses while the homepage (which never
+        // selected `language`) showed all 8. Language is derived from the
+        // title below instead.
         const [coursesRes, sessionRes] = await Promise.all([
           supabase
             .from("courses")
-            .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count,language")
+            .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count")
             .eq("is_published", true)
             .order("created_at", { ascending: false }),
           supabase.auth.getSession(),
@@ -120,9 +127,17 @@ function CoursesIndexPage() {
 
         if (!mounted) return;
 
-        if (!coursesRes.error && coursesRes.data) {
-          setCourses(coursesRes.data as CourseCardRow[]);
-          writeCache("courses-page", coursesRes.data);
+        if (coursesRes.error) {
+          console.error("Failed to load courses", coursesRes.error);
+          setLoadError(true);
+        } else if (coursesRes.data) {
+          const rows = (coursesRes.data as Omit<CourseCardRow, "language">[]).map((c) => ({
+            ...c,
+            language: /saat|english/i.test(c.title) ? "English" : "العربية",
+          }));
+          setCourses(rows);
+          setLoadError(false);
+          writeCache("courses-page", rows);
         }
         // Show courses immediately; enrollment marks can arrive after.
         setLoading(false);
@@ -140,10 +155,7 @@ function CoursesIndexPage() {
         }
       } catch (error) {
         console.error("Failed to load courses page", error);
-        if (mounted) {
-          setCourses([]);
-          setEnrolledIds(new Set());
-        }
+        if (mounted) setLoadError(true);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -192,10 +204,18 @@ function CoursesIndexPage() {
           </>
         ) : courses.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-white dark:bg-slate-900 p-12 text-center">
-            <p className="text-lg text-muted-foreground">{t("courses.noResults")}</p>
-            <Link to="/" className="mt-6 inline-block">
-              <Button variant="hero">{t("nav.home")}</Button>
-            </Link>
+            <p className="text-lg text-muted-foreground">
+              {loadError ? "حدث خطأ أثناء تحميل الكورسات، حاول مرة أخرى." : t("courses.noResults")}
+            </p>
+            {loadError ? (
+              <Button variant="hero" className="mt-6" onClick={() => window.location.reload()}>
+                إعادة المحاولة
+              </Button>
+            ) : (
+              <Link to="/" className="mt-6 inline-block">
+                <Button variant="hero">{t("nav.home")}</Button>
+              </Link>
+            )}
           </div>
         ) : (
           <>

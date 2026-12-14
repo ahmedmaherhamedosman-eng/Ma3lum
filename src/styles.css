@@ -581,3 +581,20 @@
     padding-top: max(env(safe-area-inset-top), 0.5rem);
   }
 }
+
+/* Mobile video player: true fullscreen (no aspect-ratio letterbox, no
+   rounded corners) in both orientations, incl. installed PWA. */
+.ma3lum-player:fullscreen,
+.ma3lum-player:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #000;
+}
+.ma3lum-player:fullscreen video,
+.ma3lum-player:fullscreen iframe {
+  width: 100%;
+  height: 100%;
+}
+.ma3lum-player::backdrop { background: #000; }

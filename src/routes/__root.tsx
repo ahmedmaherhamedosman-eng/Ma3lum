@@ -94,7 +94,7 @@ export const Route = createRootRoute({
       { name: "google-site-verification", content: "haC_-73Xv8d5r3WuOTpxe7rNk1CjwYueOVGJUxChut8" },
       { name: "robots", content: "index, follow" },
       { name: "author", content: "معلوم" },
-      { name: "theme-color", content: "#4f46e5" },
+      { name: "theme-color", content: "#102F78" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },

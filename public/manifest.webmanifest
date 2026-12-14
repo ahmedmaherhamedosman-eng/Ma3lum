@@ -6,12 +6,13 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
   "dir": "rtl",
   "lang": "ar",
   "categories": ["education", "books"],
   "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "theme_color": "#102F78",
   "shortcuts": [
     {
       "name": "الكورسات",

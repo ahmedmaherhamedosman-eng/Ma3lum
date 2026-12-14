@@ -243,7 +243,7 @@ export function Ma3lumVideoPlayer({
     const v = videoRef.current;
     if (!v) return;
     if (v.paused) {
-      void v.play();
+      v.play().catch(() => setErrorMsg("تعذر بدء تشغيل الفيديو، اضغط إعادة المحاولة."));
     } else {
       v.pause();
     }
@@ -316,7 +316,7 @@ export function Ma3lumVideoPlayer({
       onTouchStart={() => {
         if (isPlaying) scheduleHideControls();
       }}
-      className={`relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-2xl shadow-primary/10 ring-1 ring-border/50 select-none group ${className}`}
+      className={`ma3lum-player relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-2xl shadow-primary/10 ring-1 ring-border/50 select-none group ${className}`}
     >
       {/* Loading State */}
       {loading && (
@@ -388,18 +388,26 @@ export function Ma3lumVideoPlayer({
       {!loading && !errorMsg && payload?.kind === "embed" && embedActivated && (
         <>
           <iframe
-            src={
-              payload.provider === "youtube" || payload.provider === "vimeo"
-                ? `${payload.embedUrl}${payload.embedUrl.includes("?") ? "&" : "?"}autoplay=1`
-                : payload.embedUrl
-            }
+            src={`${payload.embedUrl}${payload.embedUrl.includes("?") ? "&" : "?"}autoplay=1&playsinline=1`}
             title={title}
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
-            sandbox="allow-scripts allow-same-origin allow-presentation"
             className="h-full w-full border-0"
           />
+          {/* Own fullscreen control: Drive/YouTube iframe buttons are tiny
+              on phones and hard to tap. Hidden where element fullscreen is
+              unavailable (iPhone Safari) — the provider button still works. */}
+          {typeof document !== "undefined" && document.fullscreenEnabled && (
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label={isFullscreen ? "إنهاء ملء الشاشة" : "ملء الشاشة"}
+              className="absolute bottom-14 end-2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm active:scale-95 transition"
+            >
+              {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+            </button>
+          )}
           {/* Block Google Drive's top-right pop-out ("Open in Drive") button */}
           {payload.provider === "gdrive" && (
             <div
@@ -420,9 +428,10 @@ export function Ma3lumVideoPlayer({
             src={payload.src}
             poster={poster ? thumbUrl(poster, 800) : undefined}
             playsInline
-            preload="none"
+            // @ts-expect-error legacy iOS inline playback attribute
+            webkit-playsinline="true"
+            preload="metadata"
             controlsList="nodownload noplaybackrate"
-            disablePictureInPicture
             onClick={togglePlay}
             onWaiting={() => setBuffering(true)}
             onCanPlay={() => setBuffering(false)}
@@ -466,9 +475,9 @@ export function Ma3lumVideoPlayer({
           {(!isPlaying || buffering) && (
             <button
               type="button"
-              onClick={togglePlay}
+              onClick={buffering ? undefined : togglePlay}
               aria-label={isPlaying ? "إيقاف مؤقت" : "تشغيل الفيديو"}
-              className="absolute inset-0 flex items-center justify-center bg-black/25 transition-opacity"
+              className={`absolute inset-0 flex items-center justify-center bg-black/25 transition-opacity ${buffering ? "pointer-events-none" : ""}`}
             >
               <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/90 text-white shadow-xl shadow-primary/30 backdrop-blur-sm transition-transform hover:scale-105 active:scale-95">
                 {buffering ? (
@@ -489,7 +498,7 @@ export function Ma3lumVideoPlayer({
             }`}
           >
             {/* Seek Bar with generous mobile touch area */}
-            <div className="py-1.5 mb-1">
+            <div className="py-2.5 sm:py-1.5 mb-1">
               <input
                 type="range"
                 min={0}
@@ -501,7 +510,7 @@ export function Ma3lumVideoPlayer({
                   scheduleHideControls();
                 }}
                 aria-label="شريط تقدم الفيديو"
-                className="block w-full h-2 sm:h-1.5 cursor-pointer accent-amber-400 rounded-lg touch-none"
+                className="block w-full h-3 sm:h-1.5 cursor-pointer accent-amber-400 rounded-lg touch-none"
                 style={{
                   background: `linear-gradient(to right, #f59e0b ${progressPct}%, rgba(255,255,255,0.25) ${progressPct}%)`,
                 }}
@@ -514,7 +523,7 @@ export function Ma3lumVideoPlayer({
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? "إيقاف" : "تشغيل"}
-                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
                 </button>
@@ -524,7 +533,7 @@ export function Ma3lumVideoPlayer({
                   onClick={() => skipBy(-10)}
                   aria-label="ترجيع 10 ثواني"
                   title="ترجيع 10 ثواني"
-                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -533,7 +542,7 @@ export function Ma3lumVideoPlayer({
                   onClick={() => skipBy(10)}
                   aria-label="تقديم 10 ثواني"
                   title="تقديم 10 ثواني"
-                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                 </button>
@@ -543,7 +552,7 @@ export function Ma3lumVideoPlayer({
                     type="button"
                     onClick={toggleMute}
                     aria-label={isMuted ? "إلغاء الكتم" : "كتم الصوت"}
-                    className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                    className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                   >
                     {isMuted || volume === 0 ? (
                       <VolumeX className="h-4 w-4 text-white/75" />
@@ -584,7 +593,7 @@ export function Ma3lumVideoPlayer({
                   type="button"
                   onClick={() => void toggleFullscreen()}
                   aria-label={isFullscreen ? "إنهاء ملء الشاشة" : "ملء الشاشة"}
-                  className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
+                  className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg hover:bg-white/15 active:scale-95 transition"
                 >
                   {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>

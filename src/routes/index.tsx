@@ -10,7 +10,7 @@ import {
   RealisticVideoIcon,
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
-import { CourseCard } from "@/components/CourseCard";
+import { Ma3lumCoursesCarousel } from "@/components/Ma3lumCoursesCarousel";
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
@@ -405,27 +405,7 @@ function HomePage() {
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-7">
-                  {filteredCourses.map((course) => (
-                    <CourseCard
-                      key={course.id}
-                      courseId={course.id}
-                      title={course.title}
-                      description={course.description || ""}
-                      instructor={course.instructor}
-                      category={course.category}
-                      level={course.level}
-                      students={course.students_count}
-                      lessons={course.lessons_count}
-                      price={course.price === 0 ? "مجاني" : course.price}
-                      currency={course.currency ?? undefined}
-                      image={course.image_url || "/placeholder.svg"}
-                      rating={course.rating_avg ?? 0}
-                      ratingCount={course.rating_count ?? 0}
-                      isEnrolled={enrolledIds.has(course.id)}
-                    />
-                  ))}
-                </div>
+                <Ma3lumCoursesCarousel courses={filteredCourses} enrolledIds={enrolledIds} />
               )}
             </>
           )}

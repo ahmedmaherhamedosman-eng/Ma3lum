@@ -75,7 +75,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                 ) : (
                   ch.lessons.map((l, i) => {
                     // Each lesson is accessible if the user can access the whole course OR it is a preview lesson
-                    const lessonAccessible = canAccess || !!l.is_preview;
+                    const lessonAccessible = canAccess; // Full paywall: no free/preview lessons
                     const lessonQuizzes = quizzes.filter((q) => q.lesson_id === l.id);
                     const inner = (
                       <div className="flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors">
@@ -88,7 +88,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                           <Lock size={14} className="text-muted-foreground shrink-0" />
                         )}
                         <span className="flex-1 text-sm text-foreground truncate">{l.title}</span>
-                        {l.is_preview && !canAccess && (
+                        {false && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-success/15 text-success px-2 py-0.5 rounded-full shrink-0">
                             <Eye size={10} /> معاينة
                           </span>

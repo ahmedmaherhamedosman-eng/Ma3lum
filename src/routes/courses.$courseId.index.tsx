@@ -223,7 +223,7 @@ function CourseDetailPage() {
             .eq("user_id", uid)
             .eq("course_id", courseId)
             .maybeSingle(),
-          supabase.from("user_roles").select("role").eq("user_id", uid).eq("role", "admin").maybeSingle(),
+          supabase.from("user_roles").select("role").eq("user_id", uid).in("role", ["admin", "instructor"]),
           supabase
             .from("course_reviews")
             .select("id, rating, comment")
@@ -239,7 +239,7 @@ function CourseDetailPage() {
             .maybeSingle(),
         ]);
         if (enrRes.data) setEnrollment(enrRes.data);
-        if (roleRes.data) setIsAdmin(true);
+        if (roleRes.data && roleRes.data.length > 0) setIsAdmin(true);
         if (myRevRes.data) setMyReview(myRevRes.data);
         setCanReview(!!canRevRes.data);
         if (certRes.data) setCertificate(certRes.data);
@@ -433,7 +433,7 @@ function CourseDetailPage() {
 
   const isFree = course.is_free || course.price === 0;
   const isEnrolled = !!enrollment;
-  const canAccessLessons = isEnrolled || isAdmin || isFree;
+  const canAccessLessons = isEnrolled || isAdmin; // Full paywall: intro video only for visitors
   const totalLessons = chapters.reduce((a, c) => a + c.lessons.length, 0) + uncategorized.length;
   const finalExam = htmlQuizzes.find((quiz) => quiz.course_id === courseId && quiz.lesson_id === null);
   const otherHtmlQuizzes = htmlQuizzes.filter((quiz) => quiz.lesson_id !== null);

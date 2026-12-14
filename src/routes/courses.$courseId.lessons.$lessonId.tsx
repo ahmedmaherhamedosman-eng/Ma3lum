@@ -100,7 +100,6 @@ function LessonViewerPage() {
   const [progressPct, setProgressPct] = useState(0);
   const [courseTitle, setCourseTitle] = useState("");
   const [courseImageUrl, setCourseImageUrl] = useState<string | null>(null);
-  const [courseIsFree, setCourseIsFree] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -149,16 +148,16 @@ function LessonViewerPage() {
         const uid = session?.user.id || null;
         if (!uid) return { session, adminRes: null, enrollRes: null };
         const [adminRes, enrollRes] = await Promise.all([
-          supabase.from("user_roles").select("role").eq("user_id", uid).eq("role", "admin").maybeSingle(),
+          supabase.from("user_roles").select("role").eq("user_id", uid).in("role", ["admin", "instructor"]),
           supabase.from("enrollments").select("id").eq("user_id", uid).eq("course_id", courseId).maybeSingle(),
         ]);
         return { session, adminRes, enrollRes };
       });
-      const [courseRes, lessonRes, lessonsRes, chaptersRes, resourcesRes, commentsRes, lessonQuizzesRes, auth] = await Promise.all([
+      const [courseRes, lessonRes, lessonsRes, chaptersRes, auth] = await Promise.all([
         supabase.from("courses").select("title, price, is_free, image_url").eq("id", courseId).single(),
         supabase
           .from("lessons")
-          .select("id, title, description, content, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
+          .select("id, title, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
           .eq("id", lessonId)
           .single(),
         supabase
@@ -170,58 +169,30 @@ function LessonViewerPage() {
           .order("created_at")
           .order("id"),
         supabase.from("chapters").select("id, title").eq("course_id", courseId).order("sort_order"),
-        supabase.from("lesson_resources").select("id, title, file_url, file_type").eq("lesson_id", lessonId).order("sort_order"),
-        supabase.from("lesson_comments").select("id", { count: "exact", head: true }).eq("lesson_id", lessonId),
-        supabase
-          .from("html_quizzes")
-          .select("id, course_id, lesson_id, title, description, difficulty, estimated_minutes, source_type, external_url, html_file_path, completion_passing_percentage, sort_order")
-          .eq("course_id", courseId)
-          .eq("is_published", true)
-          .order("sort_order"),
         authPromise,
       ]);
 
       if (courseRes.data) {
         setCourseTitle(courseRes.data.title);
         setCourseImageUrl(courseRes.data.image_url || null);
-        setCourseIsFree(!!(courseRes.data.is_free || courseRes.data.price === 0));
       }
       if (lessonRes.data) setLesson(lessonRes.data as Lesson);
       if (lessonsRes.data) setAllLessons(lessonsRes.data as Lesson[]);
       if (chaptersRes.data) setChapters(chaptersRes.data);
-      if (resourcesRes.data) setResources(resourcesRes.data as Resource[]);
-      setCommentsCount(commentsRes.count || 0);
-      const loadedCourseQuizzes = lessonQuizzesRes.data || [];
-      setCourseQuizzes(loadedCourseQuizzes);
-      const currentLessonQuizzes = loadedCourseQuizzes.filter((q) => q.lesson_id === lessonId);
-      setOpenQuizId(currentLessonQuizzes[0]?.id || null);
+      let loadedCourseQuizzes: typeof courseQuizzes = [];
       setActiveSidebarQuizId(null);
       setQuizFullscreenId(null);
 
-      const isFree = courseRes.data?.is_free || courseRes.data?.price === 0;
       const loadedLesson = lessonRes.data as Lesson | null;
-      const isPreviewLesson = !!loadedLesson?.is_preview;
       const { session, adminRes, enrollRes } = auth;
       const uid = session?.user.id || null;
       setUserId(uid);
       setStudentLabel(session?.user.email || null);
 
-      if (!isFree && !isPreviewLesson && !session) {
-        navigate({ to: "/login" });
-        return;
-      }
-
-      let isAdminLocal = !!adminRes?.data;
+      // Full paywall: only enrolled students and admin/instructor.
+      // No free-course or preview-lesson bypass; visitors see intro only.
+      let isAdminLocal = !!(adminRes?.data && adminRes.data.length > 0);
       let isEnrolledLocal = !!enrollRes?.data;
-      if (uid) {
-
-        if (isFree && !isEnrolledLocal && !isAdminLocal) {
-          const { error: enrollErr } = await supabase
-            .from("enrollments")
-            .insert({ user_id: uid, course_id: courseId });
-          if (!enrollErr) isEnrolledLocal = true;
-        }
-      }
       setIsAdmin(isAdminLocal);
       setIsEnrolled(isEnrolledLocal);
 
@@ -236,11 +207,39 @@ function LessonViewerPage() {
         if (adminLessons) setAllLessons(adminLessons as Lesson[]);
       }
 
-      if (!isFree && !isPreviewLesson && !isAdminLocal && !isEnrolledLocal) {
+      if (!isAdminLocal && !isEnrolledLocal) {
         setAccessDenied(true);
         setLoading(false);
         return;
       }
+
+      // Access granted: only now fetch lesson body, attachments and quizzes.
+      const [contentRes, resourcesRes, commentsRes, lessonQuizzesRes] = await Promise.all([
+        (supabase.rpc as any)("get_lesson_content", { _lesson_id: lessonId }),
+        supabase.from("lesson_resources").select("id, title, file_url, file_type").eq("lesson_id", lessonId).order("sort_order"),
+        supabase.from("lesson_comments").select("id", { count: "exact", head: true }).eq("lesson_id", lessonId),
+        supabase
+          .from("html_quizzes")
+          .select("id, course_id, lesson_id, title, description, difficulty, estimated_minutes, source_type, external_url, html_file_path, completion_passing_percentage, sort_order")
+          .eq("course_id", courseId)
+          .eq("is_published", true)
+          .order("sort_order"),
+      ]);
+      let contentRow = Array.isArray(contentRes.data) ? contentRes.data[0] : contentRes.data;
+      if (!contentRow) {
+        // Pre-migration fallback; removed once get_lesson_content is live.
+        const { data: direct } = await supabase.from("lessons").select("description, content").eq("id", lessonId).maybeSingle();
+        contentRow = direct || undefined;
+      }
+      if (loadedLesson && contentRow) {
+        setLesson({ ...loadedLesson, description: contentRow.description ?? null, content: contentRow.content ?? null });
+        loadedLesson.content = contentRow.content ?? null;
+      }
+      if (resourcesRes.data) setResources(resourcesRes.data as Resource[]);
+      setCommentsCount(commentsRes.count || 0);
+      loadedCourseQuizzes = lessonQuizzesRes.data || [];
+      setCourseQuizzes(loadedCourseQuizzes);
+      setOpenQuizId(loadedCourseQuizzes.filter((q) => q.lesson_id === lessonId)[0]?.id || null);
 
       setResumeSeconds(0);
       setAutoCompleted(false);
@@ -589,7 +588,7 @@ function LessonViewerPage() {
     return (
       <div className="py-20 text-center px-4">
         <h1 className="text-2xl font-bold text-foreground mb-3">يجب شراء الكورس أولاً</h1>
-        <p className="text-muted-foreground mb-6">هذا الكورس مدفوع — اشترِه لمشاهدة الدروس.</p>
+        <p className="text-muted-foreground mb-6">الدروس مقفولة بالكامل للمشتركين — شاهد الفيديو التعريفي في صفحة الكورس، واشترك لمشاهدة الدروس.</p>
         <Link to="/courses/$courseId" params={{ courseId }}>
           <Button variant="hero">صفحة الكورس</Button>
         </Link>
@@ -843,7 +842,7 @@ function LessonViewerPage() {
                     {lesson.duration_minutes} دقيقة
                   </span>
                 )}
-                {lesson.is_preview && (
+                {false && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full">
                     <Eye size={13} /> معاينة مجانية
                   </span>
@@ -1408,7 +1407,7 @@ function LessonViewerPage() {
           progressPct={progressPct}
           completedCount={completedCount}
           totalCount={totalLessons}
-          canAccess={isEnrolled || isAdmin || courseIsFree}
+          canAccess={isEnrolled || isAdmin}
           quizzes={sidebarQuizzes as SidebarQuizItem[]}
           completedQuizIds={completedQuizIds}
           quizStatusMap={quizStatusMap}

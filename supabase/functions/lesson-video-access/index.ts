@@ -218,9 +218,9 @@ serve(async (req) => {
         .from("user_roles")
         .select("role")
         .eq("user_id", userId)
-        .eq("role", "admin")
-        .maybeSingle();
-      isAdmin = !!roleRow;
+        .in("role", ["admin", "instructor"])
+        .limit(1);
+      isAdmin = !!(roleRow && roleRow.length > 0);
     }
 
     let rawVideoUrl: string | null = null;
@@ -271,11 +271,10 @@ serve(async (req) => {
         .eq("id", lessonRow.course_id)
         .maybeSingle();
 
-      const isFree = !!courseRow?.is_free || courseRow?.price === 0;
-      const isPreview = !!lessonRow.is_preview;
-
+      // Full paywall: enrolled or admin/instructor only.
+      // Course intro (course_preview mode) remains public marketing.
       let isEnrolled = false;
-      if (userId && !isAdmin && !isFree && !isPreview) {
+      if (userId && !isAdmin) {
         const { data: enrollRow } = await supabaseAdmin
           .from("enrollments")
           .select("id")
@@ -285,7 +284,7 @@ serve(async (req) => {
         isEnrolled = !!enrollRow;
       }
 
-      if (!isAdmin && !isFree && !isPreview && !isEnrolled) {
+      if (!isAdmin && !isEnrolled) {
         await logUnauthorized({
           req,
           userId,

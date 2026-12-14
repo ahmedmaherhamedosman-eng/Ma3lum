@@ -124,7 +124,7 @@ export const CourseCard = memo(function CourseCard({
       const { data: { session } } = await supabase.auth.getSession();
 
       // Not free + not logged in → send to login
-      if (!isFree && !session) {
+      if (!session) {
         toast.info("يجب تسجيل الدخول لشراء الكورس");
         navigate({ to: "/login" });
         return;
@@ -144,8 +144,7 @@ export const CourseCard = memo(function CourseCard({
         }
         alreadyEnrolled = !!existing;
 
-        // Free course + logged in but not enrolled → enroll now
-        if (!alreadyEnrolled && isFree) {
+        if (false && !alreadyEnrolled && isFree) {
           const { error: enrollErr } = await supabase
             .from("enrollments")
             .insert({ user_id: session.user.id, course_id: courseId });
@@ -159,7 +158,7 @@ export const CourseCard = memo(function CourseCard({
       }
 
       // Anyone with access (enrolled OR free preview) → go straight to first lesson
-      if (alreadyEnrolled || isFree) {
+      if (alreadyEnrolled) {
         const result = await goToFirstLesson();
         if (result.ok) return;
         // فشل الانتقال للدرس — أظهر السبب وانتقل لصفحة الكورس

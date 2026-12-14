@@ -89,11 +89,16 @@ function AdminLessons() {
   const loadData = useCallback(async () => {
     const [{ data: course }, { data: lessonsData }, { data: chaptersData }] = await Promise.all([
       supabase.from("courses").select("title").eq("id", courseId).single(),
-      supabase.from("lessons").select("*").eq("course_id", courseId).order("sort_order"),
+      (supabase.rpc as any)("admin_list_lessons", { _course_id: courseId }),
       supabase.from("chapters").select("*").eq("course_id", courseId).order("sort_order"),
     ]);
     setCourseName(course?.title || "");
-    setLessons(lessonsData || []);
+    if (lessonsData && lessonsData.length > 0) {
+      setLessons(lessonsData);
+    } else {
+      const { data: direct } = await supabase.from("lessons").select("*").eq("course_id", courseId).order("sort_order");
+      setLessons(direct || []);
+    }
     setChapters(chaptersData || []);
     setLoading(false);
   }, [courseId]);

@@ -175,7 +175,7 @@ function AdminDashboard() {
     ] = await Promise.all([
       studentsQuery,
       supabase.from("courses").select("*", { count: "exact", head: true }),
-      supabase.from("lessons").select("*", { count: "exact", head: true }),
+      supabase.from("lessons").select("id", { count: "exact", head: true }),
       supabase.from("posts").select("*", { count: "exact", head: true }),
       supabase.from("certificates").select("*", { count: "exact", head: true }),
       supabase.from("payments").select("amount").eq("status", "completed"),

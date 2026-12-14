@@ -18,6 +18,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { getLessonVideoPath } from "@/lib/lessonVideos";
 import { getVideoEmbedInfo } from "@/lib/mediaLinks";
+import { thumbUrl } from "@/lib/blog";
 
 type PlayerMode = "lesson" | "course_preview" | "direct";
 
@@ -74,6 +75,10 @@ export function Ma3lumVideoPlayer({
   const hideControlsTimerRef = useRef<number | null>(null);
 
   const [payload, setPayload] = useState<PlaybackPayload | null>(null);
+  // Facade: the embed iframe (Drive/YouTube/Vimeo) only mounts after the
+  // student taps play, so page load pays for a poster image, not a player.
+  const [embedActivated, setEmbedActivated] = useState(false);
+  const lastTimeUiRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -90,6 +95,7 @@ export function Ma3lumVideoPlayer({
 
   const resolvePlayback = useCallback(async () => {
     setLoading(true);
+    setEmbedActivated(false);
     setErrorMsg(null);
     setIsPlaying(false);
     setCurrentTime(0);
@@ -302,7 +308,7 @@ export function Ma3lumVideoPlayer({
       {/* Empty State */}
       {!loading && !errorMsg && payload?.kind === "empty" && (
         poster ? (
-          <img src={poster} alt={title} className="h-full w-full object-contain bg-muted" />
+          <img src={thumbUrl(poster, 800)} alt={title} width={1280} height={720} decoding="async" className="h-full w-full object-contain bg-muted" />
         ) : (
           <div className="h-full w-full flex flex-col items-center justify-center gradient-hero text-primary-foreground gap-3 p-4 text-center">
             <PlayCircle size={48} className="opacity-85" />
@@ -313,10 +319,41 @@ export function Ma3lumVideoPlayer({
       )}
 
       {/* Protected Embedded Player (Google Drive / YouTube / Vimeo) */}
-      {!loading && !errorMsg && payload?.kind === "embed" && (
+      {!loading && !errorMsg && payload?.kind === "embed" && !embedActivated && (
+        <button
+          type="button"
+          onClick={() => setEmbedActivated(true)}
+          aria-label={`تشغيل: ${title}`}
+          className="absolute inset-0 h-full w-full cursor-pointer"
+        >
+          {poster ? (
+            <img
+              src={thumbUrl(poster, 800)}
+              alt={title}
+              width={1280}
+              height={720}
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900" />
+          )}
+          <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+            <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/90 text-white shadow-xl shadow-primary/30 transition-transform hover:scale-105 active:scale-95">
+              <Play className="h-7 w-7 fill-current ms-0.5" />
+            </span>
+          </span>
+        </button>
+      )}
+
+      {!loading && !errorMsg && payload?.kind === "embed" && embedActivated && (
         <>
           <iframe
-            src={payload.embedUrl}
+            src={
+              payload.provider === "youtube" || payload.provider === "vimeo"
+                ? `${payload.embedUrl}${payload.embedUrl.includes("?") ? "&" : "?"}autoplay=1`
+                : payload.embedUrl
+            }
             title={title}
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
@@ -342,9 +379,9 @@ export function Ma3lumVideoPlayer({
           <video
             ref={videoRef}
             src={payload.src}
-            poster={poster || undefined}
+            poster={poster ? thumbUrl(poster, 800) : undefined}
             playsInline
-            preload="metadata"
+            preload="none"
             controlsList="nodownload noplaybackrate"
             disablePictureInPicture
             onClick={togglePlay}
@@ -365,7 +402,12 @@ export function Ma3lumVideoPlayer({
             }}
             onTimeUpdate={(e) => {
               const sec = e.currentTarget.currentTime;
-              setCurrentTime(sec);
+              // Throttle UI state to ~4x/sec; timeupdate fires far more.
+              const now = performance.now();
+              if (now - lastTimeUiRef.current >= 250) {
+                lastTimeUiRef.current = now;
+                setCurrentTime(sec);
+              }
               if (onProgressSeconds && Math.abs(sec - lastReportedRef.current) >= 10) {
                 lastReportedRef.current = sec;
                 onProgressSeconds(Math.floor(sec));
@@ -524,7 +566,7 @@ export function Ma3lumVideoPlayer({
 
       {/* Completed Badge */}
       {completed && (
-        <div className="pointer-events-none absolute top-2.5 end-2.5 z-10 bg-success text-success-foreground text-[11px] font-bold px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1 backdrop-blur-sm">
+        <div className="pointer-events-none absolute top-2.5 end-2.5 z-10 bg-success text-success-foreground text-[11px] font-bold px-2.5 py-1 rounded-full shadow-lg flex items-center gap-1 sm:backdrop-blur-sm">
           <CheckCircle2 size={13} /> مكتمل
         </div>
       )}

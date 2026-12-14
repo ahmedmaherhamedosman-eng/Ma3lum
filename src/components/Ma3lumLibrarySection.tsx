@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, FileText, Sparkles } fr
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/currency";
+import { thumbUrl } from "@/lib/blog";
 import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -167,7 +168,7 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
       <div className="relative h-56 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">
         {book.cover_url ? (
           <img
-            src={book.cover_url}
+            src={thumbUrl(book.cover_url, 400)}
             alt={book.title}
             width={600}
             height={800}
@@ -191,7 +192,7 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
 
         {/* Level badge */}
         {book.education_level && (
-          <span className="absolute top-3 start-3 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm backdrop-blur-sm">
+          <span className="absolute top-3 start-3 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm sm:backdrop-blur-sm">
             {book.education_level}
           </span>
         )}

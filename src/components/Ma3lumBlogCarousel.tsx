@@ -200,7 +200,7 @@ function BlogShowcaseCard({
 
         {/* Date badge */}
         {dateLabel && (
-          <span className="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm backdrop-blur-sm">
+          <span className="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm sm:backdrop-blur-sm">
             <Calendar size={11} className="text-[#2455B8]" />
             <span>{dateLabel}</span>
           </span>

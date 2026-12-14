@@ -63,6 +63,25 @@ function DefaultErrorComponent({
   );
 }
 
+function DefaultPendingComponent() {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-label="جارٍ التحميل">
+      <div className="mb-6 h-9 w-56 max-w-full animate-pulse rounded-xl bg-muted" />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="h-44 animate-pulse bg-muted" />
+            <div className="space-y-3 p-4">
+              <div className="h-4 w-11/12 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const getRouter = () => {
   const router = createRouter({
     routeTree,
@@ -71,6 +90,8 @@ export const getRouter = () => {
     defaultPreload: "intent",
     defaultPreloadStaleTime: 30_000,
     defaultErrorComponent: DefaultErrorComponent,
+    defaultPendingComponent: DefaultPendingComponent,
+    defaultPendingMs: 150,
   });
 
   return router;

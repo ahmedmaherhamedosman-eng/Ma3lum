@@ -1,54 +1,67 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+// Module-level cache so Header / MobileBottomNav / admin layout mounting
+// together share one user_roles query per user instead of one each.
+const adminCache = new Map<string, Promise<boolean>>();
+let lastAdmin: { uid: string; isAdmin: boolean } | null = null;
+
+function checkAdmin(uid: string): Promise<boolean> {
+  let pending = adminCache.get(uid);
+  if (!pending) {
+    pending = Promise.resolve(
+      supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", uid)
+        .eq("role", "admin")
+        .maybeSingle()
+        .then(({ data }) => {
+          const isAdmin = !!data;
+          lastAdmin = { uid, isAdmin };
+          return isAdmin;
+        }),
+    );
+    adminCache.set(uid, pending);
+  }
+  return pending;
+}
+
 export function useAdmin() {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(() => lastAdmin?.isAdmin ?? false);
+  const [isLoading, setIsLoading] = useState(() => !lastAdmin);
+  const [userId, setUserId] = useState<string | null>(() => lastAdmin?.uid ?? null);
 
   useEffect(() => {
-    const check = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+    let active = true;
+    const apply = async (uid: string | null) => {
+      if (!active) return;
+      setUserId(uid);
+      if (!uid) {
+        setIsAdmin(false);
         setIsLoading(false);
         return;
       }
-      setUserId(session.user.id);
-
-      const { data } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", session.user.id)
-        .eq("role", "admin")
-        .maybeSingle();
-
-      setIsAdmin(!!data);
-      setIsLoading(false);
+      const result = await checkAdmin(uid);
+      if (active) {
+        setIsAdmin(result);
+        setIsLoading(false);
+      }
     };
 
-    check();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        setIsAdmin(false);
-        setUserId(null);
-        setIsLoading(false);
-      } else {
-        setUserId(session.user.id);
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", session.user.id)
-          .eq("role", "admin")
-          .maybeSingle()
-          .then(({ data }) => {
-            setIsAdmin(!!data);
-            setIsLoading(false);
-          });
-      }
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      void apply(session?.user.id ?? null);
     });
 
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) adminCache.clear();
+      void apply(session?.user.id ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   return { isAdmin, isLoading, userId };

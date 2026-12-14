@@ -1,4 +1,30 @@
 @import "tailwindcss";
+@source not "./components/ui/accordion.tsx";
+@source not "./components/ui/alert.tsx";
+@source not "./components/ui/alert-dialog.tsx";
+@source not "./components/ui/aspect-ratio.tsx";
+@source not "./components/ui/breadcrumb.tsx";
+@source not "./components/ui/calendar.tsx";
+@source not "./components/ui/card.tsx";
+@source not "./components/ui/carousel.tsx";
+@source not "./components/ui/chart.tsx";
+@source not "./components/ui/collapsible.tsx";
+@source not "./components/ui/context-menu.tsx";
+@source not "./components/ui/drawer.tsx";
+@source not "./components/ui/form.tsx";
+@source not "./components/ui/hover-card.tsx";
+@source not "./components/ui/input-otp.tsx";
+@source not "./components/ui/menubar.tsx";
+@source not "./components/ui/navigation-menu.tsx";
+@source not "./components/ui/pagination.tsx";
+@source not "./components/ui/radio-group.tsx";
+@source not "./components/ui/resizable.tsx";
+@source not "./components/ui/sidebar.tsx";
+@source not "./components/ui/switch.tsx";
+@source not "./components/ui/table.tsx";
+@source not "./components/ui/toggle.tsx";
+@source not "./components/ui/toggle-group.tsx";
+/* Unused ui/* files above are excluded from Tailwind source scanning. */
 @import "tw-animate-css";
 
 /* ============================================================

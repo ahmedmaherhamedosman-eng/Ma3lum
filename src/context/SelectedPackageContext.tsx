@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
 type SelectedPackageContextValue = {
   selectedPackageId: string | null
@@ -16,16 +16,21 @@ export function SelectedPackageProvider({ children }:{children:React.ReactNode})
     }
   })
 
-  const setSelectedPackage = (id: string | null) => {
+  const setSelectedPackage = useCallback((id: string | null) => {
     setSelectedPackageId(id)
     try{
       if (id) localStorage.setItem('selectedPackageId', id)
       else localStorage.removeItem('selectedPackageId')
     }catch(e){}
-  }
+  }, [])
+
+  const value = useMemo(
+    () => ({ selectedPackageId, setSelectedPackage }),
+    [selectedPackageId, setSelectedPackage],
+  )
 
   return (
-    <SelectedPackageContext.Provider value={{ selectedPackageId, setSelectedPackage }}>
+    <SelectedPackageContext.Provider value={value}>
       {children}
     </SelectedPackageContext.Provider>
   )

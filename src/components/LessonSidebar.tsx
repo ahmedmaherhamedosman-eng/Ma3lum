@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
+import { thumbUrl } from "@/lib/blog";
 import { Link } from "@tanstack/react-router";
 import {
   CheckCircle2,
@@ -57,7 +58,7 @@ interface Props {
   onCollapseDesktop?: () => void;
 }
 
-export function LessonSidebar({
+export const LessonSidebar = memo(function LessonSidebar({
   courseId,
   courseTitle,
   courseImageUrl,
@@ -76,15 +77,21 @@ export function LessonSidebar({
   onSelectLesson,
   onCollapseDesktop,
 }: Props) {
-  const comprehensiveQuizzes = quizzes.filter((q) => !q.lesson_id);
+  const comprehensiveQuizzes = useMemo(
+    () => quizzes.filter((q) => !q.lesson_id),
+    [quizzes],
+  );
   const chaptersCount = chapters.length + (uncategorized.length > 0 ? 1 : 0);
 
-  const getQuizState = (quizId: string): "passed" | "failed" | "none" => {
-    const info = quizStatusMap[quizId];
-    if (info) return info.status;
-    if (completedQuizIds.has(quizId)) return "passed";
-    return "none";
-  };
+  const getQuizState = useCallback(
+    (quizId: string): "passed" | "failed" | "none" => {
+      const info = quizStatusMap[quizId];
+      if (info) return info.status;
+      if (completedQuizIds.has(quizId)) return "passed";
+      return "none";
+    },
+    [quizStatusMap, completedQuizIds],
+  );
 
   return (
     <div className="h-full flex flex-col overflow-y-auto bg-[#F5F7FB] dark:bg-slate-900">
@@ -94,8 +101,12 @@ export function LessonSidebar({
           <div className="flex items-start gap-3">
             {courseImageUrl ? (
               <img
-                src={courseImageUrl}
+                src={thumbUrl(courseImageUrl, 400)}
                 alt={courseTitle || "صورة الكورس"}
+                width={128}
+                height={96}
+                loading="lazy"
+                decoding="async"
                 className="w-16 h-12 rounded-xl object-cover border border-white/20 shrink-0 shadow-sm"
               />
             ) : (
@@ -273,9 +284,9 @@ export function LessonSidebar({
       </nav>
     </div>
   );
-}
+});
 
-function Section({
+const Section = memo(function Section({
   title,
   sectionNumber,
   lessons,
@@ -461,4 +472,4 @@ function Section({
       )}
     </div>
   );
-}
+});

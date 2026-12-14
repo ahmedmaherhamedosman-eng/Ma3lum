@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { StarRating } from "@/components/StarRating";
@@ -47,9 +47,11 @@ export interface CourseCardProps {
   rating?: number;
   ratingCount?: number;
   isEnrolled?: boolean;
+  /** First card in a grid: eager + fetchPriority high for LCP. */
+  priority?: boolean;
 }
 
-export function CourseCard({
+export const CourseCard = memo(function CourseCard({
   courseId,
   title,
   description,
@@ -64,6 +66,7 @@ export function CourseCard({
   rating = 0,
   ratingCount = 0,
   isEnrolled,
+  priority = false,
 }: CourseCardProps) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -203,7 +206,8 @@ export function CourseCard({
           alt={title}
           width={800}
           height={450}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
@@ -320,8 +324,10 @@ export function CourseCard({
                 معلوم التعليمية
               </span>
               <img
-                src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512"
+                src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w128"
                 alt="شعار معلوم"
+                width={96}
+                height={96}
                 loading="lazy"
                 decoding="async"
                 className="h-6 w-auto object-contain"
@@ -346,4 +352,4 @@ export function CourseCard({
       </div>
     </article>
   );
-}
+});

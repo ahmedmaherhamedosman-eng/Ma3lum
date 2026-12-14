@@ -67,6 +67,16 @@ export function Header() {
   const { count: cartCount } = useCart();
   const socialLinks = useSocialLinks();
   const { t } = useTranslation();
+  // Chat + bell each open realtime/polling subscriptions, so mount only
+  // the instance matching the viewport instead of desktop+mobile copies.
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const {
@@ -249,8 +259,12 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
-            {user && <UserNotificationsBell userId={user.id} />}
+            {isDesktop && (
+              <>
+                <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
+                {user && <UserNotificationsBell userId={user.id} />}
+              </>
+            )}
 
             {user && (
               <Link
@@ -402,8 +416,12 @@ export function Header() {
             >
               <Search className="h-4 w-4" />
             </Link>
-            <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
-            {user && <UserNotificationsBell userId={user.id} />}
+            {!isDesktop && (
+              <>
+                <HeaderChatButton userId={user?.id} isInstructor={isInstructor} isAdmin={isAdmin} />
+                {user && <UserNotificationsBell userId={user.id} />}
+              </>
+            )}
             {user && (
               <Link
                 to="/cart"

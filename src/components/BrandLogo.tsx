@@ -44,8 +44,11 @@ export function BrandLogo({
         }`}
       >
         <img
-          src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512"
+          src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w128"
           alt="شعار منصة معلوم"
+          width={128}
+          height={128}
+          decoding="async"
           className="h-full w-full object-contain"
         />
       </span>

@@ -1,5 +1,6 @@
-const CACHE_NAME = "ma3lum-static-v2";
-const CORE_ASSETS = ["/logo.png", "/manifest.webmanifest"];
+const CACHE_NAME = "ma3lum-static-v3";
+// Only the tiny manifest is precached; the 894KB /logo.png no longer is.
+const CORE_ASSETS = ["/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,21 +41,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for hashed assets so new deployments never hit stale chunks
+  // Cache-first for hashed build assets and same-origin images/fonts:
+  // /assets/* filenames are content-hashed, and cover/logo files are
+  // effectively immutable, so repeat visits skip the network entirely.
+  // A new deploy ships new hashed names; the cache name bump above
+  // drops anything stale from the previous strategy.
   if (
     url.pathname.startsWith("/assets/") ||
-    /\.(png|jpg|jpeg|svg|webp|woff2?|css|js)$/i.test(url.pathname)
+    url.pathname.startsWith("/covers/") ||
+    /\.(png|jpg|jpeg|svg|webp|avif|gif|woff2?|css|js)$/i.test(url.pathname)
   ) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }
           return response;
-        })
-        .catch(() => caches.match(request))
+        });
+      })
     );
   }
 });

@@ -23,6 +23,7 @@ import {
   isHtmlContent,
   readingMinutes,
   formatBlogDate,
+  thumbUrl,
   BLOG_AUTHOR,
   SITE_URL,
 } from "@/lib/blog";
@@ -173,7 +174,7 @@ const CONTENT_CLASSES = [
 function BlogPostPage() {
   const { postId } = Route.useParams();
   const [post, setPost] = useState<Post | null>(null);
-  const [related, setRelated] = useState<Post[]>([]);
+  const [related, setRelated] = useState<Omit<Post, "content">[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
@@ -195,41 +196,64 @@ function BlogPostPage() {
     const load = async () => {
       setLoading(true);
       let found: Post | null = null;
+      // Related cards never need full article bodies (~397KB of content);
+      // category/reading-time metadata lives in `excerpt` too.
+      const relatedQuery = supabase
+        .from("posts")
+        .select("id, title, excerpt, image_url, published_at, created_at")
+        .eq("status", "published")
+        .order("published_at", { ascending: false })
+        .limit(10);
+      const postColumns =
+        "id, title, content, excerpt, image_url, published_at, created_at";
 
       if (UUID_RE.test(postId)) {
-        const { data } = await supabase
-          .from("posts")
-          .select("*")
-          .eq("id", postId)
-          .eq("status", "published")
-          .single();
+        const [{ data }, { data: relatedData }] = await Promise.all([
+          supabase
+            .from("posts")
+            .select(postColumns)
+            .eq("id", postId)
+            .eq("status", "published")
+            .single(),
+          relatedQuery,
+        ]);
         if (data) found = data as Post;
-      }
-
-      if (!found) {
-        const { data } = await supabase
-          .from("posts")
-          .select("*")
-          .eq("status", "published")
-          .order("published_at", { ascending: false });
-        const rows = (data || []) as Post[];
-        found =
-          rows.find((row) => parseBlogMeta(row.content).slug === postId) ||
-          null;
         if (found) {
-          setRelated(rows.filter((row) => row.id !== found!.id));
+          setRelated(
+            ((relatedData || []) as Omit<Post, "content">[])
+              .filter((row) => row.id !== found!.id)
+              .slice(0, 9),
+          );
         }
-      }
-
-      if (found && UUID_RE.test(postId)) {
-        const { data } = await supabase
-          .from("posts")
-          .select("id, title, content, excerpt, image_url, published_at, created_at")
-          .eq("status", "published")
-          .neq("id", found.id)
-          .order("published_at", { ascending: false })
-          .limit(9);
-        setRelated((data || []) as Post[]);
+      } else {
+        // Slug lives in the meta comment duplicated into `excerpt`, so
+        // resolving it only needs id+excerpt, then fetch the one article.
+        const [{ data: slugRows }, { data: relatedData }] = await Promise.all([
+          supabase
+            .from("posts")
+            .select("id, excerpt")
+            .eq("status", "published"),
+          relatedQuery,
+        ]);
+        const match = (slugRows || []).find(
+          (row) => parseBlogMeta(row.excerpt).slug === postId,
+        );
+        if (match) {
+          const { data } = await supabase
+            .from("posts")
+            .select(postColumns)
+            .eq("id", match.id)
+            .eq("status", "published")
+            .single();
+          if (data) found = data as Post;
+        }
+        if (found) {
+          setRelated(
+            ((relatedData || []) as Omit<Post, "content">[])
+              .filter((row) => row.id !== found!.id)
+              .slice(0, 9),
+          );
+        }
       }
 
       setPost(found);
@@ -260,7 +284,7 @@ function BlogPostPage() {
   const relatedSorted = useMemo(() => {
     if (related.length === 0) return [];
     const sameCategory = meta.category
-      ? related.filter((r) => parseBlogMeta(r.content).category === meta.category)
+      ? related.filter((r) => parseBlogMeta(r.excerpt).category === meta.category)
       : [];
     const others = related.filter((r) => !sameCategory.includes(r));
     return [...sameCategory, ...others].slice(0, 3);
@@ -448,8 +472,12 @@ function BlogPostPage() {
             {post.image_url && (
               <div className="rounded-3xl overflow-hidden shadow-lg shadow-[#17275B]/10 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <img
-                  src={post.image_url}
+                  src={thumbUrl(post.image_url, 1024)}
                   alt={post.title}
+                  width={1200}
+                  height={675}
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full max-h-[460px] object-cover"
                 />
               </div>
@@ -611,7 +639,7 @@ function BlogPostPage() {
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {relatedSorted.map((row) => {
-                const rowMeta = parseBlogMeta(row.content);
+                const rowMeta = parseBlogMeta(row.excerpt);
                 return (
                   <Link
                     key={row.id}
@@ -622,8 +650,11 @@ function BlogPostPage() {
                     <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#17275B] to-[#2455B8]">
                       {row.image_url ? (
                         <img
-                          src={row.image_url}
+                          src={thumbUrl(row.image_url, 400)}
                           alt={row.title}
+                          width={640}
+                          height={360}
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           loading="lazy"
                         />
@@ -643,7 +674,7 @@ function BlogPostPage() {
                         {row.title}
                       </h3>
                       <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-[#2455B8]">
-                        <span>{readingMinutes(row.content, rowMeta)} دقائق قراءة</span>
+                        <span>{readingMinutes(null, rowMeta)} دقائق قراءة</span>
                         <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
                       </div>
                     </div>

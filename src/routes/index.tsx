@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   RealisticCertificateIcon,
   RealisticCommunityIcon,
@@ -26,6 +26,46 @@ import { type TeacherProfileRow } from "@/lib/teachers";
 import { useTranslation } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readCache, writeCache } from "@/lib/swr-cache";
+
+/**
+ * Below-fold sections (and their lazy chunks, incl. framer-motion via
+ * EliteTeachersSection) only mount when scrolled near, instead of all
+ * hydrating on first paint. Placeholder keeps layout height stable.
+ */
+function DeferredSection({
+  minHeight,
+  children,
+}: {
+  minHeight: number;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+  return (
+    <div ref={ref} style={visible ? undefined : { minHeight }}>
+      {visible ? children : null}
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -314,9 +354,9 @@ function HomePage() {
               <div className="relative hidden lg:block">
                 <div className="absolute -top-6 -end-6 w-24 h-24 bg-warm/30 rounded-2xl blur-2xl" />
                 <div className="absolute -bottom-6 -start-6 w-32 h-32 bg-primary/15 rounded-full blur-2xl" />
-                <div className="relative hero-logo-frame rounded-[2.25rem] overflow-hidden shadow-2xl ring-1 ring-primary/15 bg-white/95 p-6 sm:p-8 backdrop-blur-sm">
+                <div className="relative hero-logo-frame rounded-[2.25rem] overflow-hidden shadow-2xl ring-1 ring-primary/15 bg-white/95 p-6 sm:p-8 sm:backdrop-blur-sm">
                   <div className="rounded-3xl bg-gradient-to-br from-primary/5 via-transparent to-warm/5 p-4">
-                    <img src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512" alt="شعار منصة معلوم التعليمية" width={768} height={768} className="w-full h-auto rounded-2xl object-contain drop-shadow-sm" />
+                    <img src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512" srcSet="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w256 256w, https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512 512w" sizes="(min-width: 1024px) 512px, 256px" alt="شعار منصة معلوم التعليمية" width={768} height={768} fetchPriority="high" decoding="async" className="w-full h-auto rounded-2xl object-contain drop-shadow-sm" />
                   </div>
                 </div>
               </div>
@@ -327,7 +367,7 @@ function HomePage() {
 
       {/* Upcoming Live Sessions */}
       {liveSessions.length > 0 && (
-        <section className="py-16 bg-gradient-to-b from-warm/5 to-transparent">
+        <section className="py-16 bg-gradient-to-b from-warm/5 to-transparent [content-visibility:auto] [contain-intrinsic-size:auto_480px]">
           <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between mb-8 flex-wrap gap-3">
               <div>
@@ -384,7 +424,7 @@ function HomePage() {
 
       {/* Online Tutoring Specialties removed per request */}
 
-      <Suspense fallback={null}><PrivateLessonsSection /></Suspense>
+      <DeferredSection minHeight={420}><Suspense fallback={null}><PrivateLessonsSection /></Suspense></DeferredSection>
 
       {/* Featured Courses */}
       <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-50/70 via-white to-background dark:from-slate-900/50 dark:via-background dark:to-background">
@@ -472,7 +512,7 @@ function HomePage() {
       </section>
 
       {/* Ma3lum Library */}
-      <Suspense fallback={null}><Ma3lumLibrarySection books={books} loading={loadingBooks} /></Suspense>
+      <DeferredSection minHeight={560}><Suspense fallback={null}><Ma3lumLibrarySection books={books} loading={loadingBooks} /></Suspense></DeferredSection>
 
       {/* Latest Posts */}
       {loadingPosts && posts.length === 0 ? (
@@ -499,7 +539,7 @@ function HomePage() {
           </div>
         </section>
       ) : (
-      <Suspense fallback={null}><Ma3lumBlogCarousel
+      <DeferredSection minHeight={560}><Suspense fallback={null}><Ma3lumBlogCarousel
         posts={posts}
         badgeText={t("home.blogBadge")}
         titleText={t("home.latestPosts")}
@@ -507,7 +547,7 @@ function HomePage() {
         allPostsText={t("home.allPosts")}
         readMoreText={t("home.readMore")}
         locale={locale}
-      /></Suspense>
+      /></Suspense></DeferredSection>
       )}
 
       {/* Features */}
@@ -525,7 +565,7 @@ function HomePage() {
             </p>
           </div>
 
-          <Suspense fallback={null}><Ma3lumFeaturesCarousel
+          <DeferredSection minHeight={360}><Suspense fallback={null}><Ma3lumFeaturesCarousel
             features={featureKeys.map((feature) => ({
               icon: feature.icon,
               title: t(feature.titleKey),
@@ -535,14 +575,14 @@ function HomePage() {
               hoverBorder: feature.hoverBorder,
               accentBar: feature.accentBar,
             }))}
-          /></Suspense>
+          /></Suspense></DeferredSection>
         </div>
       </section>
 
-      <Suspense fallback={null}><EliteTeachersSection teachers={teachers} /></Suspense>
+      <DeferredSection minHeight={480}><Suspense fallback={null}><EliteTeachersSection teachers={teachers} /></Suspense></DeferredSection>
 
       {/* CTA */}
-      <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">
+      <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30 [content-visibility:auto] [contain-intrinsic-size:auto_520px]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="relative gradient-hero rounded-3xl p-12 md:p-16 text-center overflow-hidden">
             {/* Decorative elements (lightweight radial gradients) */}

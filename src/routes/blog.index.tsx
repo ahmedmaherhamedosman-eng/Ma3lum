@@ -174,7 +174,8 @@ function BlogPage() {
                         alt={post.title}
                         width={800}
                         height={450}
-                        loading={idx < 3 ? "eager" : "lazy"}
+                        loading={idx === 0 ? "eager" : "lazy"}
+                        fetchPriority={idx === 0 ? "high" : undefined}
                         decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />

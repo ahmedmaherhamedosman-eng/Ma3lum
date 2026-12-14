@@ -54,7 +54,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="التنقل السريع للجوال"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl px-1.5 pt-1 pb-[max(env(safe-area-inset-bottom),0.35rem)] shadow-[0_-8px_28px_rgb(15_23_42_/_0.08)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border/80 bg-white/95 dark:bg-slate-900/95 sm:bg-white/90 sm:dark:bg-slate-900/90 sm:backdrop-blur-xl px-1.5 pt-1 pb-[max(env(safe-area-inset-bottom),0.35rem)] shadow-[0_-8px_28px_rgb(15_23_42_/_0.08)]"
     >
       <div className="grid grid-cols-5 h-[3.75rem] items-center">
         {items.map(({ to, label, icon: Icon, exact, iconClass, pillClass }) => {
@@ -66,6 +66,7 @@ export function MobileBottomNav() {
             <Link
               key={to}
               to={to}
+              preload="viewport"
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-all active:scale-95 ${
                 active ? "text-foreground font-bold" : "text-muted-foreground hover:text-foreground"

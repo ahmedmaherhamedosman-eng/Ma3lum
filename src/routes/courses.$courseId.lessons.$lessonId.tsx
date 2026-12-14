@@ -114,7 +114,24 @@ function LessonViewerPage() {
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [activeTab, setActiveTab] = useState("content");
   const [commentsCount, setCommentsCount] = useState(0);
-  const [courseQuizzes, setCourseQuizzes] = useState<Tables<"html_quizzes">[]>([]);
+  // html_content is fetched lazily only when a code quiz is opened.
+  const [courseQuizzes, setCourseQuizzes] = useState<
+    (Pick<
+      Tables<"html_quizzes">,
+      | "id"
+      | "course_id"
+      | "lesson_id"
+      | "title"
+      | "description"
+      | "difficulty"
+      | "estimated_minutes"
+      | "source_type"
+      | "external_url"
+      | "html_file_path"
+      | "completion_passing_percentage"
+      | "sort_order"
+    > & { html_content?: string | null })[]
+  >([]);
   const [quizAttempts, setQuizAttempts] = useState<HtmlQuizAttemptRow[]>([]);
   const [activeSidebarQuizId, setActiveSidebarQuizId] = useState<string | null>(null);
   const [openQuizId, setOpenQuizId] = useState<string | null>(null);
@@ -126,7 +143,18 @@ function LessonViewerPage() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const [courseRes, lessonRes, lessonsRes, chaptersRes, resourcesRes, commentsRes, lessonQuizzesRes] = await Promise.all([
+      // Session -> role/enrollment chain runs in parallel with the content
+      // queries instead of after them.
+      const authPromise = supabase.auth.getSession().then(async ({ data: { session } }) => {
+        const uid = session?.user.id || null;
+        if (!uid) return { session, adminRes: null, enrollRes: null };
+        const [adminRes, enrollRes] = await Promise.all([
+          supabase.from("user_roles").select("role").eq("user_id", uid).eq("role", "admin").maybeSingle(),
+          supabase.from("enrollments").select("id").eq("user_id", uid).eq("course_id", courseId).maybeSingle(),
+        ]);
+        return { session, adminRes, enrollRes };
+      });
+      const [courseRes, lessonRes, lessonsRes, chaptersRes, resourcesRes, commentsRes, lessonQuizzesRes, auth] = await Promise.all([
         supabase.from("courses").select("title, price, is_free, image_url").eq("id", courseId).single(),
         supabase
           .from("lessons")
@@ -135,21 +163,22 @@ function LessonViewerPage() {
           .single(),
         supabase
           .from("lessons")
-          .select("id, title, description, content, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
+          .select("id, title, sort_order, duration_minutes, chapter_id, is_preview, is_published")
           .eq("course_id", courseId)
           .eq("is_published", true)
           .order("sort_order")
           .order("created_at")
           .order("id"),
         supabase.from("chapters").select("id, title").eq("course_id", courseId).order("sort_order"),
-        supabase.from("lesson_resources").select("*").eq("lesson_id", lessonId).order("sort_order"),
+        supabase.from("lesson_resources").select("id, title, file_url, file_type").eq("lesson_id", lessonId).order("sort_order"),
         supabase.from("lesson_comments").select("id", { count: "exact", head: true }).eq("lesson_id", lessonId),
         supabase
           .from("html_quizzes")
-          .select("*")
+          .select("id, course_id, lesson_id, title, description, difficulty, estimated_minutes, source_type, external_url, html_file_path, completion_passing_percentage, sort_order")
           .eq("course_id", courseId)
           .eq("is_published", true)
           .order("sort_order"),
+        authPromise,
       ]);
 
       if (courseRes.data) {
@@ -162,7 +191,7 @@ function LessonViewerPage() {
       if (chaptersRes.data) setChapters(chaptersRes.data);
       if (resourcesRes.data) setResources(resourcesRes.data as Resource[]);
       setCommentsCount(commentsRes.count || 0);
-      const loadedCourseQuizzes = (lessonQuizzesRes.data as Tables<"html_quizzes">[] | null) || [];
+      const loadedCourseQuizzes = lessonQuizzesRes.data || [];
       setCourseQuizzes(loadedCourseQuizzes);
       const currentLessonQuizzes = loadedCourseQuizzes.filter((q) => q.lesson_id === lessonId);
       setOpenQuizId(currentLessonQuizzes[0]?.id || null);
@@ -172,7 +201,7 @@ function LessonViewerPage() {
       const isFree = courseRes.data?.is_free || courseRes.data?.price === 0;
       const loadedLesson = lessonRes.data as Lesson | null;
       const isPreviewLesson = !!loadedLesson?.is_preview;
-      const { data: { session } } = await supabase.auth.getSession();
+      const { session, adminRes, enrollRes } = auth;
       const uid = session?.user.id || null;
       setUserId(uid);
       setStudentLabel(session?.user.email || null);
@@ -182,15 +211,9 @@ function LessonViewerPage() {
         return;
       }
 
-      let isAdminLocal = false;
-      let isEnrolledLocal = false;
+      let isAdminLocal = !!adminRes?.data;
+      let isEnrolledLocal = !!enrollRes?.data;
       if (uid) {
-        const [adminRes, enrollRes] = await Promise.all([
-          supabase.from("user_roles").select("role").eq("user_id", uid).eq("role", "admin").maybeSingle(),
-          supabase.from("enrollments").select("id").eq("user_id", uid).eq("course_id", courseId).maybeSingle(),
-        ]);
-        isAdminLocal = !!adminRes.data;
-        isEnrolledLocal = !!enrollRes.data;
 
         if (isFree && !isEnrolledLocal && !isAdminLocal) {
           const { error: enrollErr } = await supabase
@@ -205,7 +228,7 @@ function LessonViewerPage() {
       if (isAdminLocal) {
         const { data: adminLessons } = await supabase
           .from("lessons")
-          .select("id, title, description, content, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
+          .select("id, title, sort_order, duration_minutes, chapter_id, is_preview, is_published")
           .eq("course_id", courseId)
           .order("sort_order")
           .order("created_at")
@@ -249,7 +272,7 @@ function LessonViewerPage() {
         if (loadedCourseQuizzes.length > 0) {
           const { data: attemptsData, error: attemptsError } = await supabase
             .from("quiz_attempts")
-            .select("*")
+            .select("id, quiz_id, html_quiz_record_id, html_quiz_id, attempt_number, score, total, percentage, created_at")
             .eq("user_id", uid)
             .in("html_quiz_record_id", loadedCourseQuizzes.map((q) => q.id))
             .not("html_quiz_id", "is", null)
@@ -270,6 +293,31 @@ function LessonViewerPage() {
     };
     load();
   }, [courseId, lessonId, navigate]);
+
+  // Fetch a code quiz's html_content only when it is actually opened
+  // (lesson quiz card or sidebar quiz), not for every quiz in the course.
+  useEffect(() => {
+    const wantedIds = [openQuizId, activeSidebarQuizId].filter(
+      (id): id is string => !!id,
+    );
+    for (const id of wantedIds) {
+      const quiz = courseQuizzes.find((q) => q.id === id);
+      if (!quiz || quiz.source_type !== "code" || quiz.html_content) continue;
+      void supabase
+        .from("html_quizzes")
+        .select("id, html_content")
+        .eq("id", id)
+        .single()
+        .then(({ data }) => {
+          if (!data) return;
+          setCourseQuizzes((prev) =>
+            prev.map((q) =>
+              q.id === id ? { ...q, html_content: data.html_content } : q,
+            ),
+          );
+        });
+    }
+  }, [openQuizId, activeSidebarQuizId, courseQuizzes]);
 
   const handleSaveWatchedSeconds = useCallback(
     async (seconds: number) => {

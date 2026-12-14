@@ -9,7 +9,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { FileSpreadsheet, Download } from "lucide-react";
-import readXlsxFile from "read-excel-file/browser";
 import { parseCsvRows, parseMcqImportRows } from "@/lib/mcqImport";
 
 export const Route = createFileRoute("/admin/quizzes")({
@@ -170,7 +169,7 @@ function AdminQuizzes() {
       }
       const rows: unknown[][] = file.name.toLowerCase().endsWith(".csv")
         ? parseCsvRows(await file.text())
-        : (await readXlsxFile(file))[0]?.data || [];
+        : (await (await import("read-excel-file/browser")).default(file))[0]?.data || [];
       const parsed = parseMcqImportRows(rows);
       if (parsed.errors.length > 0) {
         toast.error(`تعذّر الاستيراد: ${parsed.errors.length} خطأ`, {

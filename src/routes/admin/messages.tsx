@@ -60,11 +60,13 @@ function AdminMessagesPage() {
       supabase
         .from("teacher_student_messages")
         .select("link_id, message, created_at")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
       supabase
         .from("admin_direct_messages" as never)
         .select("participant_user_id, participant_role, message, created_at")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
     ]);
 
     const teacherMap = new Map<string, { full_name: string; profile_image_url: string | null }>();

@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -81,7 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [refresh]);
 
-  const addToCart = async (courseId: string) => {
+  const addToCart = useCallback(async (courseId: string) => {
     if (!userId) {
       toast.error("سجّل الدخول لإضافة كورسات للسلة");
       return;
@@ -100,9 +100,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     toast.success("✅ أُضيف الكورس إلى سلتك");
     refresh();
-  };
+  }, [refresh, userId]);
 
-  const removeFromCart = async (courseId: string) => {
+  const removeFromCart = useCallback(async (courseId: string) => {
     if (!userId) return;
     const { error } = await supabase
       .from("cart_items")
@@ -116,20 +116,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     toast.success("تم حذف الكورس من السلة");
     refresh();
-  };
+  }, [refresh, userId]);
 
-  const clearCart = async () => {
+  const clearCart = useCallback(async () => {
     if (!userId) return;
     await supabase.from("cart_items").delete().eq("user_id", userId);
     refresh();
-  };
+  }, [refresh, userId]);
 
-  const isInCart = (courseId: string) => items.some((i) => i.course_id === courseId);
+  const isInCart = useCallback(
+    (courseId: string) => items.some((i) => i.course_id === courseId),
+    [items],
+  );
   const count = items.length;
-  const total = items.reduce((s, i) => s + Number(i.course.price || 0), 0);
+  const total = useMemo(
+    () => items.reduce((s, i) => s + Number(i.course.price || 0), 0),
+    [items],
+  );
+  const value = useMemo(
+    () => ({ items, count, total, loading, addToCart, removeFromCart, clearCart, isInCart, refresh }),
+    [items, count, total, loading, addToCart, removeFromCart, clearCart, isInCart, refresh],
+  );
 
   return (
-    <CartContext.Provider value={{ items, count, total, loading, addToCart, removeFromCart, clearCart, isInCart, refresh }}>
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

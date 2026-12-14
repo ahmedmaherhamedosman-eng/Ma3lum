@@ -202,7 +202,7 @@ function CoursesIndexPage() {
               </div>
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-7">
-                {filteredCourses.map((course) => (
+                {filteredCourses.map((course, idx) => (
                   <CourseCard
                     key={course.id}
                     courseId={course.id}
@@ -219,6 +219,7 @@ function CoursesIndexPage() {
                     rating={Number(course.rating_avg) || 0}
                     ratingCount={course.rating_count || 0}
                     isEnrolled={enrolledIds.has(course.id)}
+                    priority={idx === 0}
                   />
                 ))}
               </div>

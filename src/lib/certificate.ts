@@ -1,5 +1,7 @@
-import jsPDF from "jspdf";
-import QRCode from "qrcode";
+// jspdf + qrcode are heavy and only needed on an explicit download click,
+// so they are dynamically imported inside the functions below instead of
+// shipping in every route chunk that references certificates.
+import type { jsPDF } from "jspdf";
 
 export type CertificateTheme = "royal_blue" | "emerald_gold" | "classic_gold";
 
@@ -122,7 +124,8 @@ function wrapArabicText(
 export async function generateCertificatePDF(
   data: CertificateData
 ): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const { jsPDF: JsPDF } = await import("jspdf");
+  const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
 
@@ -349,6 +352,7 @@ export async function generateCertificatePDF(
   ctx.fillText("تاريخ الإصدار", 450, footerLineY + 48);
 
   try {
+    const { default: QRCode } = await import("qrcode");
     const qrDataUrl = await QRCode.toDataURL(verifyUrl(data.verificationCode), {
       width: 220,
       margin: 1,
@@ -386,6 +390,7 @@ export async function downloadCertificatePDF(data: CertificateData) {
 }
 
 export async function generateQRDataUrl(code: string): Promise<string> {
+  const { default: QRCode } = await import("qrcode");
   return QRCode.toDataURL(verifyUrl(code), {
     width: 220,
     margin: 1,

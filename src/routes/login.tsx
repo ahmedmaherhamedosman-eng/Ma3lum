@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE_URL } from "@/lib/site-url";
@@ -36,11 +36,21 @@ async function isProfileComplete(userId: string): Promise<boolean> {
 
 function LoginPage() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { redirect } = Route.useSearch();
   const redirectTo = redirect && redirect !== "/login" ? redirect : "/dashboard";
+  // SPA navigation (no full reload); invalidate so auth-aware route data
+  // refreshes for the signed-in session.
   const goToRedirect = useCallback(() => {
-    window.location.replace(redirectTo);
-  }, [redirectTo]);
+    void navigate({ to: redirectTo as "/dashboard", replace: true }).then(() =>
+      router.invalidate(),
+    );
+  }, [navigate, redirectTo, router]);
+
+  // Warm the dashboard chunk while the user types.
+  useEffect(() => {
+    void router.preloadRoute({ to: "/dashboard" }).catch(() => {});
+  }, [router]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

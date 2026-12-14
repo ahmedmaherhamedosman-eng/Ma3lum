@@ -12,7 +12,6 @@ import { SessionRemindersWatcher } from "@/components/SessionRemindersWatcher";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 
 import appCss from "../styles.css?url";
-import indexCss from "../../index.css?url";
 
 function NotFoundComponent() {
   return (
@@ -114,10 +113,9 @@ export const Route = createRootRoute({
       { name: "twitter:image", content: "https://ma3lum.vercel.app/logo.png" },
     ],
     links: [
-      { rel: "stylesheet", href: indexCss },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", type: "image/png", href: "/logo.png" },
-      { rel: "apple-touch-icon", href: "/logo.png" },
+      { rel: "icon", sizes: "192x192", href: "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192" },
+      { rel: "apple-touch-icon", href: "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://qwdifepbaxylvvymbfls.supabase.co", crossOrigin: "anonymous" },

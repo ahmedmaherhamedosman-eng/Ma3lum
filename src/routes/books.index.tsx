@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { thumbUrl } from "@/lib/blog";
 
 export const Route = createFileRoute("/books/")({
   head: () => ({
@@ -15,7 +16,17 @@ export const Route = createFileRoute("/books/")({
   component: BooksPage,
 });
 
-type Book = Tables<"books">;
+type Book = Pick<
+  Tables<"books">,
+  | "id"
+  | "title"
+  | "author"
+  | "cover_url"
+  | "education_level"
+  | "is_free"
+  | "price"
+  | "pages_count"
+>;
 
 const LEVEL_LABELS: Record<string, string> = {
   "ابتدائي": "🎒 ابتدائي",
@@ -35,7 +46,7 @@ function BooksPage() {
     (async () => {
       const { data } = await supabase
         .from("books")
-        .select("*")
+        .select("id, title, author, cover_url, education_level, is_free, price, pages_count")
         .eq("is_published", true)
         .order("sort_order")
         .order("created_at", { ascending: false });
@@ -123,7 +134,7 @@ function BooksPage() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filtered.map((b) => (
+            {filtered.map((b, idx) => (
               <Link
                 key={b.id}
                 to="/books/$bookId"
@@ -132,7 +143,16 @@ function BooksPage() {
               >
                 <div className="aspect-[3/4] bg-gradient-to-br from-primary/10 to-warm/10 flex items-center justify-center text-6xl relative overflow-hidden">
                   {b.cover_url ? (
-                    <img src={b.cover_url} alt={b.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <img
+                      src={thumbUrl(b.cover_url, 400)}
+                      alt={b.title}
+                      width={600}
+                      height={800}
+                      loading={idx < 4 ? "eager" : "lazy"}
+                      fetchPriority={idx === 0 ? "high" : undefined}
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
                   ) : (
                     <span>📕</span>
                   )}

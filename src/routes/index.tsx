@@ -11,6 +11,7 @@ import {
 } from "@/components/WhyMa3lumIcons";
 import { Button } from "@/components/ui/button";
 import { Ma3lumCoursesCarousel } from "@/components/Ma3lumCoursesCarousel";
+import { Ma3lumFeaturesCarousel } from "@/components/Ma3lumFeaturesCarousel";
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { EliteTeachersSection } from "@/components/EliteTeachersSection";
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
@@ -109,6 +110,7 @@ const featureKeys = [
     iconBox: "bg-blue-50/80 border-blue-200/70 dark:bg-blue-950/40 dark:border-blue-500/25",
     glow: "bg-blue-500/5 group-hover:bg-blue-500/10",
     hoverBorder: "hover:border-blue-500/35",
+    accentBar: "bg-gradient-to-l from-[#17275B] to-[#2455B8]",
   },
   {
     icon: RealisticQuizIcon,
@@ -117,6 +119,7 @@ const featureKeys = [
     iconBox: "bg-emerald-50/80 border-emerald-200/70 dark:bg-emerald-950/40 dark:border-emerald-500/25",
     glow: "bg-emerald-500/5 group-hover:bg-emerald-500/10",
     hoverBorder: "hover:border-emerald-500/35",
+    accentBar: "bg-gradient-to-l from-emerald-500 to-teal-500",
   },
   {
     icon: RealisticCertificateIcon,
@@ -125,6 +128,7 @@ const featureKeys = [
     iconBox: "bg-amber-50/80 border-amber-200/70 dark:bg-amber-950/40 dark:border-amber-500/25",
     glow: "bg-amber-500/5 group-hover:bg-amber-500/10",
     hoverBorder: "hover:border-amber-500/35",
+    accentBar: "bg-gradient-to-l from-[#F28B19] to-amber-400",
   },
   {
     icon: RealisticCommunityIcon,
@@ -133,6 +137,7 @@ const featureKeys = [
     iconBox: "bg-indigo-50/80 border-indigo-200/70 dark:bg-indigo-950/40 dark:border-indigo-500/25",
     glow: "bg-indigo-500/5 group-hover:bg-indigo-500/10",
     hoverBorder: "hover:border-indigo-500/35",
+    accentBar: "bg-gradient-to-l from-indigo-600 to-[#2455B8]",
   },
   {
     icon: RealisticMobileIcon,
@@ -141,6 +146,7 @@ const featureKeys = [
     iconBox: "bg-sky-50/80 border-sky-200/70 dark:bg-sky-950/40 dark:border-sky-500/25",
     glow: "bg-sky-500/5 group-hover:bg-sky-500/10",
     hoverBorder: "hover:border-sky-500/35",
+    accentBar: "bg-gradient-to-l from-sky-500 to-blue-600",
   },
   {
     icon: RealisticTargetIcon,
@@ -149,6 +155,7 @@ const featureKeys = [
     iconBox: "bg-rose-50/80 border-rose-200/70 dark:bg-rose-950/40 dark:border-rose-500/25",
     glow: "bg-rose-500/5 group-hover:bg-rose-500/10",
     hoverBorder: "hover:border-rose-500/35",
+    accentBar: "bg-gradient-to-l from-rose-500 to-[#F28B19]",
   },
 ] as const;
 
@@ -447,35 +454,17 @@ function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featureKeys.map((feature, index) => {
-              const Icon = feature.icon;
-              return (
-                <div
-                  key={feature.titleKey}
-                  className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${feature.hoverBorder}`}
-                >
-                  <div className={`pointer-events-none absolute -top-10 -end-10 h-32 w-32 rounded-full blur-2xl transition-colors duration-300 ${feature.glow}`} />
-                  <div className="relative mb-5 flex items-center justify-between">
-                    <div
-                      className={`flex h-15 w-15 items-center justify-center rounded-2xl border shadow-xs transition-transform duration-300 group-hover:scale-105 ${feature.iconBox}`}
-                    >
-                      <Icon className="h-10 w-10" />
-                    </div>
-                    <span className="text-xs font-bold tracking-wider text-muted-foreground/50">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="relative mb-2 text-lg font-bold text-card-foreground">
-                    {t(feature.titleKey)}
-                  </h3>
-                  <p className="relative text-sm leading-relaxed text-muted-foreground">
-                    {t(feature.descKey)}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+          <Ma3lumFeaturesCarousel
+            features={featureKeys.map((feature) => ({
+              icon: feature.icon,
+              title: t(feature.titleKey),
+              description: t(feature.descKey),
+              iconBox: feature.iconBox,
+              glow: feature.glow,
+              hoverBorder: feature.hoverBorder,
+              accentBar: feature.accentBar,
+            }))}
+          />
         </div>
       </section>
 

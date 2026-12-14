@@ -1,11 +1,11 @@
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE_URL } from "@/lib/site-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthChipIcon, AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
+import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
 import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
@@ -34,32 +34,13 @@ async function isProfileComplete(userId: string): Promise<boolean> {
   return !!(data && data.full_name && data.age && data.phone && data.country);
 }
 
-
-async function syncTeacherApplication(user: { id:string; email?:string; user_metadata?:Record<string,unknown> }) {
-  const meta=user.user_metadata||{}; const t=meta.teacher_application as Record<string,string>|undefined;
-  if(!t||meta.user_type!=="teacher"||!user.email) return;
-  const { data: existing }=await supabase.from("teacher_applications").select("id").eq("email",user.email).limit(1);
-  if(existing?.length) return;
-  await supabase.from("teacher_applications").insert({ full_name:String(meta.full_name||""), email:user.email, phone:String(meta.phone||""), country:t.country||String(meta.country||""), city:t.city||"", education_level:t.qualification||"", university:t.university||"", specialization:t.specialization||"", teaching_subject:t.subjects||"", grade_levels:(t.levels||"").split(",").map(x=>x.trim()).filter(Boolean), years_experience:Number(t.experience)||0, bio_short:t.bio||null, bio_full:t.bio||null, profile_image_url:t.photoUrl||null, resume_url:t.cvUrl||null, availability:t.availability||null, birth_date:t.birthDate||null, status:"pending", terms_accepted:true } as never);
-}
-
 function LoginPage() {
   const navigate = useNavigate();
-  const router = useRouter();
   const { redirect } = Route.useSearch();
   const redirectTo = redirect && redirect !== "/login" ? redirect : "/dashboard";
-  // SPA navigation (no full reload); invalidate so auth-aware route data
-  // refreshes for the signed-in session.
   const goToRedirect = useCallback(() => {
-    void navigate({ to: redirectTo as "/dashboard", replace: true }).then(() =>
-      router.invalidate(),
-    );
-  }, [navigate, redirectTo, router]);
-
-  // Warm the dashboard chunk while the user types.
-  useEffect(() => {
-    void router.preloadRoute({ to: "/dashboard" }).catch(() => {});
-  }, [router]);
+    window.location.replace(redirectTo);
+  }, [redirectTo]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,7 +57,6 @@ function LoginPage() {
 
       if (!mounted || !user) return;
 
-      await syncTeacherApplication(user);
       if (!(await isProfileComplete(user.id))) {
         navigate({ to: "/complete-profile" });
         return;
@@ -110,7 +90,6 @@ function LoginPage() {
       return;
     }
 
-    if (data.user) await syncTeacherApplication(data.user);
     if (data.user && !(await isProfileComplete(data.user.id))) {
       navigate({ to: "/complete-profile" });
       return;
@@ -138,7 +117,11 @@ function LoginPage() {
   };
 
   return (
-    <AuthLayout title="مرحباً بعودتك" subtitle="سجّل دخولك لمتابعة دروسك وتقدمك التعليمي">
+    <AuthLayout
+      title="مرحباً بعودتك"
+      subtitle="سجّل دخولك لمتابعة دروسك وتقدمك التعليمي"
+      activeMode="login"
+    >
       {error && (
         <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-xl p-3.5 mb-5 text-center font-medium">
           {error}
@@ -149,28 +132,34 @@ function LoginPage() {
         type="button"
         variant="outline"
         size="lg"
-        className="h-12 w-full gap-3 rounded-2xl px-4 font-bold shadow-sm"
+        className="w-full gap-3 rounded-xl h-11 font-semibold border-slate-200 hover:bg-[#F5F7FB] hover:border-[#2455B8]/40"
         disabled={loading}
         onClick={handleGoogleSignIn}
       >
         <GoogleIcon />
-        المتابعة باستخدام Google
+        <span>المتابعة باستخدام Google</span>
       </Button>
 
-      <div className="relative my-6" aria-hidden="true">
+      <div className="relative my-6">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
+          <span className="w-full border-t border-slate-200 dark:border-border" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-card px-3 text-muted-foreground">أو عبر البريد الإلكتروني</span>
+          <span className="bg-white dark:bg-card px-3 text-slate-500 dark:text-muted-foreground font-medium">
+            أو عبر البريد الإلكتروني
+          </span>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label className="text-sm font-bold text-foreground" htmlFor="email">البريد الإلكتروني أو اسم المستخدم</Label>
-          <div className="relative">
-            <AuthChipIcon icon={Mail} tone="blue" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <Label htmlFor="email" className="text-[#17275B] dark:text-foreground font-semibold">
+            البريد الإلكتروني أو اسم المستخدم
+          </Label>
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-input bg-[#F5F7FB]/70 dark:bg-background transition-all focus-within:border-[#2455B8] focus-within:bg-white dark:focus-within:bg-background focus-within:ring-2 focus-within:ring-[#2455B8]/15">
+            <span className="flex h-11 items-center justify-center ps-3.5 pe-2 text-slate-400 shrink-0">
+              <Mail className="h-4 w-4" />
+            </span>
             <Input
               id="email"
               type="text"
@@ -180,28 +169,24 @@ function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               dir="ltr"
-              className="h-12 rounded-2xl pl-4 pr-14 text-left text-base sm:text-sm"
+              className="h-11 flex-1 min-w-0 border-0 bg-transparent px-2 text-left shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label className="text-sm font-bold text-foreground" htmlFor="password">كلمة المرور</Label>
-            <Link to="/forgot-password" className="text-xs text-primary font-semibold hover:underline">
+            <Label htmlFor="password" className="text-[#17275B] dark:text-foreground font-semibold">
+              كلمة المرور
+            </Label>
+            <Link to="/forgot-password" className="text-xs text-[#2455B8] font-bold hover:underline">
               نسيت كلمة المرور؟
             </Link>
           </div>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              className="absolute left-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40"
-            >
-              <AuthChipIcon icon={showPassword ? EyeOff : Eye} tone="cyan" />
-            </button>
-            <AuthChipIcon icon={Lock} tone="orange" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-input bg-[#F5F7FB]/70 dark:bg-background transition-all focus-within:border-[#2455B8] focus-within:bg-white dark:focus-within:bg-background focus-within:ring-2 focus-within:ring-[#2455B8]/15">
+            <span className="flex h-11 items-center justify-center ps-3.5 pe-2 text-slate-400 shrink-0">
+              <Lock className="h-4 w-4" />
+            </span>
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -210,21 +195,34 @@ function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="h-12 rounded-2xl pl-14 pr-14 text-left text-base sm:text-sm"
+              className="h-11 flex-1 min-w-0 border-0 bg-transparent px-2 text-left shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
               minLength={6}
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+              className="flex h-11 items-center justify-center px-3.5 text-slate-400 hover:text-[#17275B] dark:hover:text-foreground transition-colors shrink-0"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
         </div>
 
-        <Button type="submit" variant="hero" size="lg" className="h-12 w-full gap-2 rounded-2xl text-base font-extrabold shadow-lg shadow-[#087BC0]/20" disabled={loading}>
-          <AuthChipIcon icon={LogIn} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
-          {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full h-11 rounded-xl gap-2 bg-gradient-to-l from-[#17275B] to-[#2455B8] text-white font-bold shadow-md hover:opacity-95"
+          disabled={loading}
+        >
+          <LogIn className="h-4 w-4" />
+          <span>{loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}</span>
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-border/70 pt-5 text-center text-sm leading-6 text-muted-foreground">
+      <p className="text-center text-sm text-slate-500 dark:text-muted-foreground mt-6">
         ليس لديك حساب بعد؟{" "}
-        <Link to="/signup" className="text-primary font-bold hover:underline">
+        <Link to="/signup" className="text-[#2455B8] font-bold hover:underline">
           أنشئ حساباً مجانياً
         </Link>
       </p>

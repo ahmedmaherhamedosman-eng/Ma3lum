@@ -1,5 +1,5 @@
 /**
- * Colorful, glossy "3D chip" header icons (chat / search / bell / cart / globe).
+ * Colorful, glossy "3D chip" header icons (chat / search / bell / cart / globe / admin).
  * Pure inline SVG + CSS gradients — no extra libraries. Each icon is a
  * rounded squircle with a Ma3lum-palette gradient, a top gloss highlight,
  * a soft colored shadow and a white filled glyph, so the set reads as one
@@ -136,6 +136,39 @@ export function GlobeIcon({ className }: IconProps) {
       <path d="M8.6 14.6h18.8M8.6 21.4h18.8" stroke="#e0f2fe" strokeWidth="1.3" />
       <circle cx="18" cy="18" r="9.6" fill="none" stroke="#fff" strokeWidth="1.6" />
       <path d="M12.8 11.4a7.5 7.5 0 0 1 3-1.9" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+    </Chip>
+  );
+}
+
+/** Admin shield — Ma3lum navy → cyan, white shield, orange check + crown dot. */
+export function AdminIcon({ className }: IconProps) {
+  return (
+    <Chip id="hi-admin" from="#13B9CE" to="#102F78" shadow="rgba(16,47,120,.5)" className={className}>
+      <path
+        {...glyph}
+        d="M18 6.2 26.6 9v7.2c0 5.6-3.6 9.9-8.6 12.3-5-2.4-8.6-6.7-8.6-12.3V9Z"
+      />
+      <path
+        d="M18 8.7 24.4 10.8v5.4c0 4.3-2.6 7.7-6.4 9.6-3.8-1.9-6.4-5.3-6.4-9.6v-5.4Z"
+        fill="#e8f6ff"
+      />
+      <path
+        d="m14.2 17.6 2.7 2.7 5-5.4"
+        fill="none"
+        stroke="#F28A13"
+        strokeWidth="2.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m14.2 17.6 2.7 2.7 5-5.4"
+        fill="none"
+        stroke="#ffb35c"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="18" cy="11.4" r="1.25" fill="#F28A13" stroke="#fff" strokeWidth="0.7" />
     </Chip>
   );
 }

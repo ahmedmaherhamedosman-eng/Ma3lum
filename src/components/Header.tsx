@@ -24,7 +24,6 @@ import {
   LogOut,
   Menu,
   Presentation,
-  ShieldCheck,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -34,7 +33,7 @@ import { useInstructor } from "@/hooks/useInstructor";
 import { useCart } from "@/hooks/useCart";
 import { BrandLogo } from "@/components/BrandLogo";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { SearchIcon, CartIcon } from "@/components/HeaderIcons";
+import { SearchIcon, CartIcon, AdminIcon } from "@/components/HeaderIcons";
 import { useTranslation } from "@/lib/i18n";
 
 // Primary nav (always visible on desktop)
@@ -270,8 +269,8 @@ export function Header() {
               <div className="flex items-center gap-2 shrink-0">
                 {isAdmin ? (
                   <Link to="/admin">
-                    <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 font-semibold">
-                      <ShieldCheck className="h-4 w-4" />
+                    <Button variant="ghost" size="sm" className="group h-10 gap-1.5 rounded-xl px-1 min-[1700px]:px-2.5 text-[#102F78] dark:text-sky-200 hover:bg-sky-500/10 font-semibold" title={t("nav.admin")} aria-label={t("nav.admin")}>
+                      <AdminIcon className="h-9 w-9 shrink-0 transition-transform group-hover:scale-105" />
                       <span className="hidden min-[1700px]:inline">{t("nav.admin")}</span>
                     </Button>
                   </Link>
@@ -347,7 +346,7 @@ export function Header() {
                     {isAdmin && (
                       <DropdownMenuItem asChild>
                         <Link to="/admin" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer text-primary font-medium">
-                          <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <AdminIcon className="h-6 w-6 shrink-0" />
                           <span>{t("nav.admin")}</span>
                         </Link>
                       </DropdownMenuItem>
@@ -548,7 +547,7 @@ export function Header() {
                         onClick={() => setMobileOpen(false)}
                         className="col-span-2 min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-primary/10 text-primary active:scale-[0.99]"
                       >
-                        <ShieldCheck className="h-4 w-4 shrink-0" />
+                        <AdminIcon className="h-7 w-7 shrink-0" />
                         <span>{t("nav.admin")}</span>
                       </Link>
                     )}

@@ -92,7 +92,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
       <div
         ref={scrollerRef}
         dir="ltr"
-        className="flex gap-6 overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="أبرز الكورسات"
         data-paused={isPaused ? "true" : "false"}
       >

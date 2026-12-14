@@ -40,6 +40,11 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
     if (prefersReduced) return;
 
     let rafId = 0;
+    let inView = true;
+    const observer = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver((e) => { inView = e[0]?.isIntersecting ?? true; }, { threshold: 0.1 })
+      : null;
+    observer?.observe(el);
     let lastTime = performance.now();
     const speedPxPerSec = 38;
 
@@ -47,7 +52,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      if (!pausedRef.current && el.scrollWidth > el.clientWidth) {
+      if (!pausedRef.current && inView && !document.hidden && el.scrollWidth > el.clientWidth) {
         const halfWidth = el.scrollWidth / 2;
         el.scrollLeft += speedPxPerSec * dt;
         if (el.scrollLeft >= halfWidth) {
@@ -58,7 +63,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
     };
 
     rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => { window.cancelAnimationFrame(rafId); observer?.disconnect(); };
   }, [shouldLoop, courses.length]);
 
   const setPaused = (next: boolean) => {
@@ -118,7 +123,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
         type="button"
         onClick={() => scrollByCard(1)}
         aria-label="الكورسات التالية"
-        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white/95 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-blue-500/40 hover:text-blue-600 dark:bg-slate-900/95"
+        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white/95 text-foreground shadow-lg transition-transform hover:scale-105 hover:border-blue-500/40 hover:text-blue-600 dark:bg-slate-900/95"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -126,7 +131,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
         type="button"
         onClick={() => scrollByCard(-1)}
         aria-label="الكورسات السابقة"
-        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white/95 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-blue-500/40 hover:text-blue-600 dark:bg-slate-900/95"
+        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-white/95 text-foreground shadow-lg transition-transform hover:scale-105 hover:border-blue-500/40 hover:text-blue-600 dark:bg-slate-900/95"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
@@ -139,7 +144,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
       <div
         ref={scrollerRef}
         dir="ltr"
-        className="flex gap-6 overflow-x-auto py-3 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-6 carousel-scroller overflow-x-auto py-3 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="دوراتنا المميزة"
         data-paused={isPaused ? "true" : "false"}
       >

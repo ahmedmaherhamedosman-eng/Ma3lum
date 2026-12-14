@@ -191,7 +191,7 @@ export const CourseCard = memo(function CourseCard({
 
   return (
     <article
-      className="group relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border-2 border-[#1649A8]/75 bg-gradient-to-b from-white via-white to-sky-50/40 text-slate-900 shadow-[0_14px_34px_-14px_rgba(11,59,145,0.25)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0B3B91] hover:shadow-[0_24px_50px_-16px_rgba(11,59,145,0.36)] dark:border-blue-500/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100"
+      className="group relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border-2 border-[#1649A8]/75 bg-gradient-to-b from-white via-white to-sky-50/40 text-slate-900 shadow-[0_14px_34px_-14px_rgba(11,59,145,0.25)] transition-[transform,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#0B3B91] hover:shadow-[0_24px_50px_-16px_rgba(11,59,145,0.36)] dark:border-blue-500/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100"
     >
       {/* Top 3D Subject Cover */}
       <button
@@ -217,7 +217,7 @@ export const CourseCard = memo(function CourseCard({
 
         {/* Play button on hover */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 group-hover:opacity-100">
-          <div className="scale-90 rounded-full bg-white/95 p-2.5 shadow-xl ring-4 ring-white/30 backdrop-blur-md transition-transform duration-300 group-hover:scale-100">
+          <div className="scale-90 rounded-full bg-white/95 p-2.5 shadow-xl ring-4 ring-white/30 transition-transform duration-300 group-hover:scale-100">
             <PlayCircle className="h-7 w-7 text-[#0B3B91]" fill="currentColor" />
           </div>
         </div>
@@ -225,18 +225,18 @@ export const CourseCard = memo(function CourseCard({
         {/* Top badges */}
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           {isEnrolled ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
               <BadgeCheck className="h-3 w-3" />
               {t("card.enrolled")}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#0B3B91]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#0B3B91]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
               {isFree ? "محتوى متميز" : priceLabel}
             </span>
           )}
 
-          <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm backdrop-blur-md dark:bg-slate-950/90 dark:text-slate-100">
+          <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm dark:bg-slate-950/90 dark:text-slate-100">
             <SubjectIcon className="h-3.5 w-3.5 shrink-0 text-[#0B3B91] dark:text-sky-400" />
             <span className="truncate">{category || subjectTheme.badgeText}</span>
           </span>

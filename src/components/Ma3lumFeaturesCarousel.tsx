@@ -57,7 +57,7 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
       <div
         ref={scrollerRef}
         dir="ltr"
-        className="flex items-stretch gap-6 overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-stretch gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="مميزات منصة معلوم"
         data-paused={isPaused ? "true" : "false"}
       >

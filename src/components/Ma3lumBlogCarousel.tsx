@@ -115,7 +115,7 @@ export function Ma3lumBlogCarousel({
             <div
               ref={scrollerRef}
               dir="ltr"
-              className="flex gap-6 overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               aria-label="أحدث المقالات"
               data-paused={isPaused ? "true" : "false"}
             >
@@ -170,7 +170,7 @@ function BlogShowcaseCard({
     <Link
       to="/blog/$postId"
       params={{ postId: post.id }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-transform duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
     >
       {/* Post Cover */}
       <div className="relative h-56 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">
@@ -186,7 +186,7 @@ function BlogShowcaseCard({
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-5 text-center text-white">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 border border-white/20 backdrop-blur-sm">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 border border-white/20">
               <Newspaper size={28} className="text-[#F28B19]" />
             </div>
             <p className="line-clamp-2 text-sm font-extrabold leading-snug text-white/95">
@@ -200,7 +200,7 @@ function BlogShowcaseCard({
 
         {/* Date badge */}
         {dateLabel && (
-          <span className="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm sm:backdrop-blur-sm">
+          <span className="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm">
             <Calendar size={11} className="text-[#2455B8]" />
             <span>{dateLabel}</span>
           </span>

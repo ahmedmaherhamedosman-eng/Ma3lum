@@ -104,7 +104,7 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label="الكتب التالية"
-              className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+              className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -112,7 +112,7 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label="الكتب السابقة"
-              className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+              className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -125,7 +125,7 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
             <div
               ref={scrollerRef}
               dir="ltr"
-              className="flex gap-6 overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               aria-label="مكتبة معلوم"
               data-paused={isPaused ? "true" : "false"}
             >
@@ -162,7 +162,7 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
     <Link
       to="/books/$bookId"
       params={{ bookId: book.id }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-transform duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
     >
       {/* Book Cover */}
       <div className="relative h-56 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">
@@ -178,7 +178,7 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-5 text-center text-white">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 border border-white/20 backdrop-blur-sm">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 border border-white/20">
               <BookOpen size={28} className="text-[#F28B19]" />
             </div>
             <p className="line-clamp-2 text-sm font-extrabold leading-snug text-white/95">
@@ -192,7 +192,7 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
 
         {/* Level badge */}
         {book.education_level && (
-          <span className="absolute top-3 start-3 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm sm:backdrop-blur-sm">
+          <span className="absolute top-3 start-3 rounded-full bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-[11px] font-bold text-[#17275B] dark:text-slate-100 shadow-sm">
             {book.education_level}
           </span>
         )}

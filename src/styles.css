@@ -548,6 +548,14 @@
     font-weight: 800;
   }
 
+  /* Lateral carousels: keep horizontal paint contained so auto-advance
+     doesn't repaint the whole page; stop scroll chaining to the page. */
+  .carousel-scroller {
+    overscroll-behavior-x: contain;
+    contain: layout style;
+    -webkit-overflow-scrolling: touch;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

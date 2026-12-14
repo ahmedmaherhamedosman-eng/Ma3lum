@@ -61,19 +61,40 @@ export function useSteppedCarousel({
         (entries) => {
           inViewRef.current = entries[0]?.isIntersecting ?? true;
         },
-        { threshold: 0.1 }
+        { threshold: 0.35 }
       );
       observer.observe(el);
     }
 
+    // Don't fight the user's vertical scroll: lateral auto-advance while the
+    // page itself is scrolling forces repaint of large shadowed cards and
+    // reads as lag/jank, especially on mobile.
+    let lastPageScroll = 0;
+    const onPageScroll = () => { lastPageScroll = performance.now(); };
+    window.addEventListener("scroll", onPageScroll, { passive: true });
+
+    // Pause briefly after manual interaction so auto-scroll never yanks a
+    // card away while the user is swiping, wheeling or tabbing through it.
+    let interactUntil = 0;
+    const onInteract = () => { interactUntil = performance.now() + 6000; };
+    el.addEventListener("pointerdown", onInteract, { passive: true });
+    el.addEventListener("wheel", onInteract, { passive: true });
+    el.addEventListener("focusin", onInteract);
+
     const timerId = window.setInterval(() => {
+      const now = performance.now();
       if (pausedRef.current || !inViewRef.current || document.hidden) return;
+      if (now - lastPageScroll < 400 || now < interactUntil) return;
       scrollByCard(1);
     }, intervalMs);
 
     return () => {
       window.clearInterval(timerId);
       observer?.disconnect();
+      window.removeEventListener("scroll", onPageScroll);
+      el.removeEventListener("pointerdown", onInteract);
+      el.removeEventListener("wheel", onInteract);
+      el.removeEventListener("focusin", onInteract);
     };
   }, [shouldLoop, cardStep, intervalMs, resetKey]);
 

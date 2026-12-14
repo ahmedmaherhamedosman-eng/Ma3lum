@@ -1,4 +1,5 @@
-import { Globe, Check } from "lucide-react";
+import { Check } from "lucide-react";
+import { GlobeIcon } from "@/components/HeaderIcons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,9 +28,9 @@ export function LanguageSwitcher({ showLabel = false }: { showLabel?: boolean })
           size="sm"
           aria-label={t("lang.select")}
           title={t("lang.select")}
-          className="h-9 gap-1.5 rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 font-semibold"
+          className="h-9 gap-1.5 rounded-[11px] border-violet-300/60 dark:border-violet-500/40 bg-gradient-to-b from-violet-50 to-sky-50 dark:from-violet-950/60 dark:to-sky-950/60 text-slate-700 dark:text-slate-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all ps-1 pe-2.5 font-semibold"
         >
-          <Globe className="h-4 w-4 text-primary shrink-0" />
+          <GlobeIcon className="h-7 w-7 shrink-0" />
           <span className="text-xs font-bold">{showLabel ? current.label : current.short}</span>
         </Button>
       </DropdownMenuTrigger>

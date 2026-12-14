@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, ShieldCheck, UserCheck } from "lucide-react";
+import { ChatIcon } from "@/components/HeaderIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { TeacherStudentChat } from "@/components/chat/TeacherStudentChat";
 import { AdminDirectChat } from "@/components/chat/AdminDirectChat";
@@ -209,11 +210,11 @@ export function HeaderChatButton({ userId, isInstructor = false, isAdmin = false
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 active:scale-95 transition-all"
+            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             title="المحادثات والشات"
             aria-label="المحادثات والشات"
           >
-            <MessageCircle className="h-4 w-4" />
+            <ChatIcon />
             {threads.length > 0 && (
               <span className="absolute -top-1.5 -end-1.5 bg-sky-600 text-white text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900">
                 {threads.length > 9 ? "9+" : threads.length}

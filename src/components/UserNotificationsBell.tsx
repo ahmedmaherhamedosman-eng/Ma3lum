@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bell, CheckCheck } from "lucide-react";
+import { CheckCheck } from "lucide-react";
+import { BellIcon } from "@/components/HeaderIcons";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { playNotificationSound } from "@/lib/notificationSound";
@@ -83,11 +84,11 @@ export function UserNotificationsBell({ userId }: { userId: string }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 active:scale-95 transition-all"
+          className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           title="الإشعارات"
           aria-label="الإشعارات"
         >
-          <Bell className="h-4 w-4" />
+          <BellIcon />
           {unreadCount > 0 && (
             <span className="absolute -top-1.5 -end-1.5 bg-rose-600 text-white text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900">
               {unreadCount > 9 ? "9+" : unreadCount}

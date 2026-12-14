@@ -24,9 +24,7 @@ import {
   LogOut,
   Menu,
   Presentation,
-  Search,
   ShieldCheck,
-  ShoppingCart,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -36,6 +34,7 @@ import { useInstructor } from "@/hooks/useInstructor";
 import { useCart } from "@/hooks/useCart";
 import { BrandLogo } from "@/components/BrandLogo";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { SearchIcon, CartIcon } from "@/components/HeaderIcons";
 import { useTranslation } from "@/lib/i18n";
 
 // Primary nav (always visible on desktop)
@@ -203,11 +202,11 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#0B3B91] dark:text-sky-400 hover:bg-blue-500/20 active:scale-95 transition-all"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                   title="بحث عن الكورسات"
                   aria-label="بحث عن الكورسات"
                 >
-                  <Search className="h-4 w-4" />
+                  <SearchIcon />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -247,11 +246,11 @@ export function Header() {
             {user && (
               <Link
                 to="/cart"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition-all"
+                className="relative flex h-9 w-9 items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 title="سلة الشراء"
                 aria-label="سلة الشراء"
               >
-                <ShoppingCart className="h-4 w-4" />
+                <CartIcon />
                 {cartCount > 0 && (
                   <span className="absolute -top-1.5 -end-1.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900">
                     {cartCount}
@@ -388,11 +387,11 @@ export function Header() {
             </span>
             <Link
               to="/courses"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#0B3B91] dark:text-sky-400 hover:bg-blue-500/20 active:scale-95 transition-all"
+              className="flex h-9 w-9 items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               title="بحث عن الكورسات"
               aria-label="بحث عن الكورسات"
             >
-              <Search className="h-4 w-4" />
+              <SearchIcon />
             </Link>
             {!isDesktop && (
               <>
@@ -403,11 +402,11 @@ export function Header() {
             {user && (
               <Link
                 to="/cart"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition-all"
+                className="relative flex h-9 w-9 items-center justify-center rounded-[11px] transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 title="سلة الشراء"
                 aria-label="سلة الشراء"
               >
-                <ShoppingCart className="h-4 w-4" />
+                <CartIcon />
                 {cartCount > 0 && (
                   <span className="absolute -top-1.5 -end-1.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900">
                     {cartCount}

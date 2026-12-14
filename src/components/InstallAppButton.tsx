@@ -75,7 +75,7 @@ export function InstallAppButton({ variant = "compact", className = "" }: Instal
         <Button
           type="button"
           onClick={() => void handleInstallClick()}
-          className={`w-full justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-primary to-violet-600 text-white shadow-md shadow-primary/25 hover:brightness-110 border-0 font-bold ${className}`}
+          className={`w-full justify-center gap-2 rounded-xl bg-[linear-gradient(120deg,#102F78_0%,#087BC0_45%,#13B9CE_75%,#F28A13_115%)] text-white shadow-md shadow-[#087BC0]/30 hover:brightness-110 border-0 font-bold ${className}`}
         >
           <Smartphone className="h-4 w-4" />
           <span>{t("install.full")}</span>
@@ -86,7 +86,7 @@ export function InstallAppButton({ variant = "compact", className = "" }: Instal
           onClick={() => void handleInstallClick()}
           title={t("install.full")}
           aria-label={t("install.full")}
-          className={`inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-primary to-violet-600 px-3 h-9 text-xs font-bold text-white shadow-md shadow-primary/25 hover:brightness-110 active:scale-95 transition-all ${className}`}
+          className={`inline-flex items-center gap-1.5 rounded-xl bg-[linear-gradient(120deg,#102F78_0%,#087BC0_45%,#13B9CE_75%,#F28A13_115%)] px-3 h-9 text-xs font-bold text-white shadow-md shadow-[#087BC0]/30 hover:brightness-110 active:scale-95 transition-all ${className}`}
         >
           <Download className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">{t("install.compact")}</span>

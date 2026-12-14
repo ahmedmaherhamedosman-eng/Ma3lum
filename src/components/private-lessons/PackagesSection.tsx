@@ -103,8 +103,8 @@ export default function PackagesSection(){
               <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 320">
                 <defs>
                   <radialGradient id="wa-glow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#25D366" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#25D366" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#13B9CE" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#13B9CE" stopOpacity="0" />
                   </radialGradient>
                   <pattern id="wa-dots" width="26" height="26" patternUnits="userSpaceOnUse">
                     <circle cx="2" cy="2" r="2" fill="#ffffff" opacity="0.16" />
@@ -116,9 +116,21 @@ export default function PackagesSection(){
                 <circle cx="1050" cy="60" r="120" fill="none" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="2" />
                 <circle cx="1050" cy="60" r="78" fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="2" />
                 <path d="M0 268 C 220 218, 420 312, 640 268 S 1020 218, 1200 258 L1200 320 L0 320 Z" fill="#ffffff" opacity="0.08" />
-                <path d="M0 292 C 260 248, 480 326, 720 288 S 1040 252, 1200 282 L1200 320 L0 320 Z" fill="#25D366" opacity="0.16" />
+                <path d="M0 292 C 260 248, 480 326, 720 288 S 1040 252, 1200 282 L1200 320 L0 320 Z" fill="#F28A13" opacity="0.18" />
               </svg>
 
+              <div className="relative flex items-center justify-between gap-3 border-b border-white/15 px-6 pt-5 sm:px-8">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-white/50">
+                    <img src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512" alt="شعار منصة معلوم" className="h-10 w-10 object-contain" loading="lazy" />
+                  </span>
+                  <span className="text-start leading-tight">
+                    <span className="block text-base font-extrabold text-white">منصة معلوم</span>
+                    <span className="block text-[11px] font-bold tracking-wide text-white/80">اكتشف • طوّر • تواصل</span>
+                  </span>
+                </div>
+                <span className="hidden h-1.5 w-24 rounded-full sm:block" style={{ background: 'linear-gradient(90deg,#F28A13,#13B9CE)' }} aria-hidden="true" />
+              </div>
               <div className="relative flex flex-col items-center gap-6 p-6 text-center sm:p-8 lg:flex-row lg:text-start">
                 {/* Glossy 3D WhatsApp icon chip */}
                 <div className="relative shrink-0">
@@ -134,7 +146,7 @@ export default function PackagesSection(){
 
                 <div className="min-w-0 flex-1">
                   <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
-                    <span className="h-2 w-2 rounded-full bg-[#25D366] shadow-[0_0_0_4px_rgba(37,211,102,0.25)]" />
+                    <span className="h-2 w-2 rounded-full bg-[#F28A13] shadow-[0_0_0_4px_rgba(242,138,19,0.25)]" />
                     متاحون للرد على رسائلك
                   </span>
                   <h3 className="mt-3 text-2xl font-extrabold leading-snug text-white sm:text-3xl">حجز حصة من خلال التواصل على الواتساب</h3>
@@ -144,7 +156,7 @@ export default function PackagesSection(){
                   <div className="mt-4 flex flex-wrap justify-center gap-2 lg:justify-start">
                     {['رد سريع', 'اختيار الموعد المناسب', 'استفسار عن الباقات'].map((chip) => (
                       <span key={chip} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
-                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#5BE584]" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 1 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z" clipRule="evenodd"/></svg>
+                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#13B9CE]" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 1 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z" clipRule="evenodd"/></svg>
                         {chip}
                       </span>
                     ))}

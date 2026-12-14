@@ -212,13 +212,15 @@ function SignupPage() {
                   key={value}
                   type="button"
                   onClick={() => setUserType(value)}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs sm:text-sm font-semibold transition-all ${
+                  aria-pressed={selected}
+                  className={`relative flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 p-2.5 text-xs sm:text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40 ${
                     selected
-                      ? "border-primary bg-primary/10 text-primary shadow-sm"
-                      : "border-border bg-background/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                      ? "border-[#F28A13] bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-lg shadow-[#087BC0]/30 ring-2 ring-[#F28A13]/60"
+                      : "border-border bg-background/60 text-muted-foreground hover:border-[#087BC0]/60 hover:bg-[#087BC0]/5 hover:text-[#102F78] dark:hover:text-white"
                   }`}
                 >
-                  <TypeIcon className="h-4 w-4" />
+                  {selected && <span className="absolute -top-2 -end-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow-md ring-2 ring-white dark:ring-slate-900"><CheckCircle2 className="h-3.5 w-3.5" /></span>}
+                  <TypeIcon className="h-5 w-5" strokeWidth={selected ? 2.6 : 2} />
                   <span>{label}</span>
                 </button>
               );

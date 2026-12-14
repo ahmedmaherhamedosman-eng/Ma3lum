@@ -141,9 +141,10 @@ export function Header() {
                 <Link
                   key={link.to}
                   to={link.to}
+                  aria-current={active ? "page" : undefined}
                   className={`whitespace-nowrap px-2 py-1.5 rounded-xl text-[13px] 2xl:text-sm font-medium transition-all 2xl:px-3.5 ${
                     active
-                      ? "bg-card text-primary shadow-sm font-semibold"
+                      ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md shadow-[#087BC0]/25 ring-1 ring-[#F28A13]/70 font-bold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
                   }`}
                 >
@@ -158,7 +159,7 @@ export function Header() {
                   type="button"
                   className={`whitespace-nowrap px-2 py-1.5 rounded-xl text-[13px] 2xl:text-sm font-medium transition-all flex items-center gap-1 2xl:px-3.5 ${
                     isMoreActive
-                      ? "bg-card text-primary shadow-sm font-semibold"
+                      ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md shadow-[#087BC0]/25 ring-1 ring-[#F28A13]/70 font-bold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
                   }`}
                 >
@@ -177,7 +178,7 @@ export function Header() {
                       <Link
                         to={to}
                         className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 cursor-pointer ${
-                          active ? "bg-primary/10 text-primary font-medium" : ""
+                          active ? "bg-gradient-to-l from-[#102F78] to-[#087BC0] text-white font-bold shadow-md" : ""
                         }`}
                       >
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${badgeClass}`}>
@@ -460,7 +461,7 @@ export function Header() {
                       onClick={() => setMobileOpen(false)}
                       className={`min-h-[44px] flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors active:scale-[0.99] ${
                         location.pathname === link.to
-                          ? "bg-primary/10 text-primary font-semibold"
+                          ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white font-bold shadow-md ring-1 ring-[#F28A13]/70"
                           : "text-foreground/85 hover:bg-muted/60"
                       }`}
                     >
@@ -481,7 +482,7 @@ export function Header() {
                       onClick={() => setMobileOpen(false)}
                       className={`min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors active:scale-[0.98] ${
                         location.pathname === to
-                          ? "bg-primary/10 text-primary font-semibold"
+                          ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white font-bold shadow-md ring-1 ring-[#F28A13]/70"
                           : "bg-muted/40 text-foreground/85 hover:bg-muted/70"
                       }`}
                     >

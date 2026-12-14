@@ -43,10 +43,11 @@ export function CourseFilters({ state, categories, onChange, onReset }: Props) {
           ].map((o) => (
             <button
               key={o.value}
+              aria-pressed={state.type === o.value}
               onClick={() => onChange({ type: o.value as FiltersState["type"] })}
               className={`px-2 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 state.type === o.value
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md ring-2 ring-[#F28A13]/70"
                   : "bg-muted text-muted-foreground hover:bg-muted/70"
               }`}
             >
@@ -82,9 +83,10 @@ export function CourseFilters({ state, categories, onChange, onReset }: Props) {
           {[0, 3, 4, 4.5].map((r) => (
             <button
               key={r}
+              aria-pressed={state.minRating === r}
               onClick={() => onChange({ minRating: r })}
               className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors ${
-                state.minRating === r ? "bg-accent/15" : "hover:bg-muted/50"
+                state.minRating === r ? "bg-gradient-to-l from-[#102F78] to-[#087BC0] text-white shadow-md ring-2 ring-[#F28A13]/70 [&_span]:text-white" : "hover:bg-muted/50"
               }`}
             >
               {r === 0 ? (
@@ -113,7 +115,7 @@ export function CourseFilters({ state, categories, onChange, onReset }: Props) {
                 <label
                   key={c.id}
                   className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer text-sm transition-colors ${
-                    checked ? "bg-primary/10 text-primary" : "hover:bg-muted/50 text-foreground"
+                    checked ? "bg-gradient-to-l from-[#102F78] to-[#087BC0] text-white font-bold shadow-md ring-2 ring-[#F28A13]/70" : "hover:bg-muted/50 text-foreground"
                   }`}
                 >
                   <input
@@ -125,7 +127,7 @@ export function CourseFilters({ state, categories, onChange, onReset }: Props) {
                         : [...state.categoryIds, c.id];
                       onChange({ categoryIds: next });
                     }}
-                    className="rounded"
+                    className="h-4 w-4 rounded accent-[#F28A13]"
                   />
                   {c.name}
                 </label>

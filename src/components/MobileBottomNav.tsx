@@ -69,15 +69,15 @@ export function MobileBottomNav() {
               preload="viewport"
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-all active:scale-95 ${
-                active ? "text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
+                active ? "text-[#102F78] dark:text-white font-extrabold" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <span
                 className={`flex h-7 w-11 items-center justify-center rounded-full transition-all duration-200 ${
-                  active ? `${pillClass} scale-105` : "opacity-80"
+                  active ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md shadow-[#087BC0]/30 ring-2 ring-[#F28A13]/70 scale-105" : "opacity-80"
                 }`}
               >
-                <Icon className={`h-[18px] w-[18px] ${iconClass}`} strokeWidth={active ? 2.4 : 2} />
+                <Icon className={`h-[18px] w-[18px] ${active ? "text-white" : iconClass}`}  strokeWidth={active ? 2.4 : 2} />
               </span>
               <span className="text-[10.5px] leading-none truncate max-w-[64px]">{label}</span>
             </Link>

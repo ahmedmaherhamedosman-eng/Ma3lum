@@ -76,9 +76,10 @@ export function CoursesSearchAndFilters({
                 key={item.value}
                 type="button"
                 onClick={() => onPriceFilterChange(item.value)}
+                aria-pressed={active}
                 className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
                   active
-                    ? "bg-[#0B3B91] text-white shadow-xs"
+                    ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md ring-2 ring-[#F28A13]/70"
                     : "text-slate-600 hover:bg-white hover:text-[#0B3B91] dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
@@ -100,9 +101,10 @@ export function CoursesSearchAndFilters({
           <button
             type="button"
             onClick={() => onCategoryChange("all")}
+            aria-pressed={selectedCategory === "all"}
             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all ${
               selectedCategory === "all"
-                ? "bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-xs"
+                ? "bg-gradient-to-l from-[#F28A13] to-[#087BC0] text-white shadow-md ring-2 ring-[#102F78]/40"
                 : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             }`}
           >
@@ -116,9 +118,10 @@ export function CoursesSearchAndFilters({
                 key={cat}
                 type="button"
                 onClick={() => onCategoryChange(active ? "all" : cat)}
+                aria-pressed={active}
                 className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all ${
                   active
-                    ? "bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-xs"
+                    ? "bg-gradient-to-l from-[#F28A13] to-[#087BC0] text-white shadow-md ring-2 ring-[#102F78]/40"
                     : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 }`}
               >
@@ -135,9 +138,9 @@ export function CoursesSearchAndFilters({
         ] as const).filter((g) => g.options.length > 1).map((g) => (
           <div key={g.label} className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{g.label}</span>
-            <button type="button" onClick={() => g.onChange("all")} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === "all" ? "bg-[#0B3B91] text-white" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>الكل</button>
+            <button type="button" aria-pressed={g.value === "all"} onClick={() => g.onChange("all")} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === "all" ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md ring-2 ring-[#F28A13]/70" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>الكل</button>
             {g.options.map(({ value, count }) => (
-              <button key={value} type="button" onClick={() => g.onChange(g.value === value ? "all" : value)} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === value ? "bg-[#0B3B91] text-white" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>{value} ({count})</button>
+              <button key={value} type="button" aria-pressed={g.value === value} onClick={() => g.onChange(g.value === value ? "all" : value)} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === value ? "bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-md ring-2 ring-[#F28A13]/70" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>{value} ({count})</button>
             ))}
           </div>
         ))}

@@ -54,12 +54,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("cart_items")
       .select("id, course_id, added_at, courses!inner(id, title, instructor, price, currency, image_url)")
       .eq("user_id", uid)
       .order("added_at", { ascending: false });
 
+    if (error) {
+      console.error("cart load error", error);
+      toast.error("تعذر تحميل السلة", { description: error.message });
+    }
     if (data) {
       setItems(
         (data as CartItemRow[]).map((row) => ({

@@ -118,6 +118,7 @@ function AdminPayments() {
 
   const load = async () => {
     setLoading(true);
+    try {
     const [pays, manualData, { data: settingsData }] = await Promise.all([
       fetchAllPaged((from, to) => supabase.from("payments").select("*").order("created_at", { ascending: false }).range(from, to)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -155,6 +156,8 @@ function AdminPayments() {
       userIds.length ? supabase.from("profiles").select("user_id, full_name, phone").in("user_id", userIds) : Promise.resolve({ data: [] as ProfileNameRow[] }),
     ]);
 
+    const lookupError = ([coursesRes, booksRes, sessionsRes, profilesRes] as Array<{ error?: { message: string } | null }>).find((r) => r.error)?.error;
+    if (lookupError) toast.error("تعذر تحميل بعض بيانات المدفوعات", { description: lookupError.message });
     const courseMap = Object.fromEntries((((coursesRes.data as CourseTitleRow[] | null) || []).map((c) => [c.id, c.title])));
     const bookMap = Object.fromEntries((((booksRes.data as CourseTitleRow[] | null) || []).map((b) => [b.id, b.title])));
     const sessionMap = Object.fromEntries((((sessionsRes.data as SessionTitleRow[] | null) || []).map((c) => [c.id, c.title])));
@@ -203,7 +206,11 @@ function AdminPayments() {
         };
       })
     );
-    setLoading(false);
+    } catch (err) {
+      toast.error("تعذر تحميل المدفوعات", { description: err instanceof Error ? err.message : "حدث خطأ غير متوقع" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);

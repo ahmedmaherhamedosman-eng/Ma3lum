@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getLessonVideoPath } from "@/lib/lessonVideos";
 import { getVideoEmbedInfo } from "@/lib/mediaLinks";
 import { thumbUrl } from "@/lib/blog";
+import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
 
 type PlayerMode = "lesson" | "course_preview" | "direct";
 
@@ -176,7 +177,7 @@ export function Ma3lumVideoPlayer({
       );
 
       if (error) {
-        throw new Error(error.message || "تعذر التحقق من صلاحية مشاهدة الفيديو");
+        throw new Error(await extractFunctionErrorMessage(error, data, "تعذر التحقق من صلاحية مشاهدة الفيديو"));
       }
       setPayload(normalizePlaybackPayload(data, lessonId));
     } catch (err) {

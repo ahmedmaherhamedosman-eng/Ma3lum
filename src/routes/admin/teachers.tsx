@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, RefreshCw, Sparkles, Inbox, UserCheck, Link2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherRequestsTab } from "@/components/admin/teachers/TeacherRequestsTab";
@@ -178,7 +179,7 @@ function AdminTeachersPage() {
     if (!requestId) return;
 
     setSaving(true);
-    const { error } = await supabase.functions.invoke("admin-process-teacher-application", {
+    const { data, error } = await supabase.functions.invoke("admin-process-teacher-application", {
       body: {
         applicationId: requestId,
         action,
@@ -188,7 +189,7 @@ function AdminTeachersPage() {
     });
 
     if (error) {
-      toast.error("تعذّرت العملية", { description: error.message });
+      toast.error("تعذّرت العملية", { description: await extractFunctionErrorMessage(error, data, "تعذّرت العملية") });
     } else {
       toast.success("تم تنفيذ العملية بنجاح");
       await load();

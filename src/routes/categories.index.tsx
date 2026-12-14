@@ -19,13 +19,16 @@ function CategoriesIndex() {
   const [items, setItems] = useState<Category[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const [{ data: cats }, { data: links }] = await Promise.all([
+      const [{ data: cats, error: catsError }, { data: links, error: linksError }] = await Promise.all([
         supabase.from("categories").select("*").order("sort_order"),
         supabase.from("course_categories").select("category_id, courses!inner(is_published)").eq("courses.is_published", true),
       ]);
+      const err = catsError || linksError;
+      if (err) { console.error(err); setLoadError("تعذر تحميل التصنيفات، حاول تحديث الصفحة."); }
       setItems(cats || []);
       const map: Record<string, number> = {};
       (links || []).forEach((r) => { map[r.category_id] = (map[r.category_id] || 0) + 1; });
@@ -48,6 +51,8 @@ function CategoriesIndex() {
               <div key={i} className="h-32 rounded-2xl bg-muted/50 animate-pulse" />
             ))}
           </div>
+        ) : loadError ? (
+          <p className="text-center text-destructive">{loadError}</p>
         ) : items.length === 0 ? (
           <p className="text-center text-muted-foreground">لا توجد تصنيفات بعد.</p>
         ) : (

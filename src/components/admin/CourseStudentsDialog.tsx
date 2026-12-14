@@ -27,7 +27,6 @@ interface EnrolledStudentItem {
   enrolledAt: string;
   progressPct: number;
   fullName: string;
-  email: string;
   phone: string;
 }
 
@@ -41,7 +40,6 @@ interface EnrollmentRow {
 interface ProfileRow {
   user_id: string;
   full_name: string | null;
-  email: string | null;
   phone: string | null;
 }
 
@@ -80,11 +78,14 @@ export function CourseStudentsDialog({
       }
 
       const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
-      const { data: profilesData } = await supabase
+      const { data: profilesData, error: profilesErr } = await supabase
         .from("profiles")
-        .select("user_id, full_name, email, phone")
+        .select("user_id, full_name, phone")
         .in("user_id", userIds);
 
+      if (profilesErr) {
+        toast.error("تعذر تحميل بيانات المشتركين", { description: profilesErr.message });
+      }
       const profileMap = new Map<string, ProfileRow>();
       ((profilesData as ProfileRow[] | null) || []).forEach((p) => {
         profileMap.set(p.user_id, p);
@@ -99,7 +100,6 @@ export function CourseStudentsDialog({
             enrolledAt: r.enrolled_at,
             progressPct: Math.round(r.progress_percentage || 0),
             fullName: p?.full_name?.trim() || "طالب بدون اسم",
-            email: p?.email?.trim() || "",
             phone: p?.phone?.trim() || "",
           };
         })
@@ -122,7 +122,6 @@ export function CourseStudentsDialog({
     return students.filter(
       (s) =>
         s.fullName.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
         s.phone.toLowerCase().includes(q)
     );
   }, [students, search]);
@@ -230,9 +229,9 @@ export function CourseStudentsDialog({
                       })}
                     </span>
                   </div>
-                  {(s.email || s.phone) && (
+                  {s.phone && (
                     <p className="text-xs text-muted-foreground truncate" dir="ltr">
-                      {[s.email, s.phone].filter(Boolean).join(" • ")}
+                      {s.phone}
                     </p>
                   )}
                   <div className="flex items-center gap-2 pt-1 max-w-xs">

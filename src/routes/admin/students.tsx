@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Eye, Link2, Pencil, RefreshCw, Search, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPaged } from "@/lib/paged-fetch";
+import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
 import { formatPrice } from "@/lib/currency";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -119,6 +120,7 @@ function AdminStudents() {
 
   const load = async () => {
     setLoading(true);
+    try {
     const { data: adminRoles } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
     const adminIds = new Set((adminRoles || []).map((row) => row.user_id));
     const [profilesRes, enrollRes, paymentsRes, lessonsRes, progressRes, coursesRes, teachersRes, linksRes] =
@@ -254,7 +256,13 @@ function AdminStudents() {
     setAllCourses((coursesRes.data || []) as { id: string; title: string }[]);
     setApprovedTeachers((teachersRes.data || []) as TeacherOptionForSession[]);
     setTeacherLinks((linksRes.data || []) as TeacherStudentLink[]);
-    setLoading(false);
+    const lookupError = [coursesRes, teachersRes, linksRes].find((r) => r.error)?.error;
+    if (lookupError) toast.error("تعذر تحميل بعض بيانات الطلاب", { description: lookupError.message });
+    } catch (err) {
+      toast.error("تعذر تحميل الطلاب", { description: err instanceof Error ? err.message : "حدث خطأ غير متوقع" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -367,19 +375,8 @@ function AdminStudents() {
       body: { targetUserId: s.user_id },
     });
     if (error || !data?.success) {
-      // supabase-js hides the function body behind a generic message
-      // ("Edge Function returned a non-2xx status code"); read the real
-      // Arabic error from the response context instead.
-      let description = data?.error as string | undefined;
-      const ctx = (error as { context?: Response } | null)?.context;
-      if (!description && ctx && typeof ctx.json === "function") {
-        try {
-          const body = await ctx.clone().json();
-          description = body?.error;
-        } catch { /* keep fallback below */ }
-      }
       toast.error("تعذّر حذف المستخدم", {
-        description: description || "حدث خطأ غير متوقع. حاول مرة أخرى، وإذا تكرر الخطأ راجع سجلات الدالة في Supabase.",
+        description: await extractFunctionErrorMessage(error, data, "حدث خطأ غير متوقع. حاول مرة أخرى، وإذا تكرر الخطأ راجع سجلات الدالة في Supabase."),
       });
       return;
     }

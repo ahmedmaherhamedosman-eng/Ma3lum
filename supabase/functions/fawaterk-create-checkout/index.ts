@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     // Load user profile for Fawaterk customer object
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("full_name, email, phone")
+      .select("full_name, phone")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     const nameParts = fullName.split(/\s+/);
     const firstName = nameParts[0] || "Student";
     const lastName = nameParts.slice(1).join(" ") || "Ma3lum";
-    const email = customerEmail || profile?.email || user.email || "student@ma3lum.com";
+    const email = customerEmail || user.email || "student@ma3lum.com";
     const phone = (profile?.phone || "01000000000").replace(/\s+/g, "");
 
     const cartItems: Array<{ name: string; price: string; quantity: string }> = [];

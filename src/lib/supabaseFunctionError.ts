@@ -24,6 +24,6 @@ export async function extractFunctionErrorMessage(
     }
   }
 
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message && !error.message.includes("non-2xx")) return error.message;
   return fallback;
 }

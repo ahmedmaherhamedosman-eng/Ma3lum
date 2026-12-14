@@ -182,13 +182,13 @@ Deno.serve(async (req) => {
         .in("course_id", courseIdsToClear);
     }
 
-    await supabaseAdmin.from("user_notifications").insert({
+    const { error: notifyError } = await supabaseAdmin.from("user_notifications").insert({
       user_id: userId,
       title: "تم تأكيد الدفع بنجاح",
       message: "تم إتمام الدفع عبر فواتيرك وتفعيل اشتراكك بنجاح.",
       link: courseIdsToClear.length > 0 ? "/my-courses" : "/profile",
-      type: "payment",
     });
+    if (notifyError) console.error("payment notification failed", notifyError);
 
     console.log(`✅ Fawaterk invoice ${invoiceId} paid & provisioned for user ${userId}`);
     return new Response(JSON.stringify({ received: true }), {

@@ -145,7 +145,7 @@ interface BookingRow {
 interface RecentQuizAttempt {
   id: string;
   score: number;
-  total_questions: number;
+  total: number;
   passed: boolean;
   created_at: string;
   quizzes: { title: string } | null;
@@ -193,17 +193,7 @@ function DashboardPage() {
       setUser(session.user);
       const uid = session.user.id;
 
-      const [
-        { data: profile },
-        { data: rows },
-        { count: certCount },
-        { data: progress },
-        { data: bookings },
-        { data: privateBookingsRes },
-        { data: linkedTeachersRes },
-        { data: scheduledSessionsRes },
-        { data: recentQuizRes },
-      ] = await Promise.all([
+      const dashboardResults = await Promise.all([
         supabase.from("profiles").select("full_name, avatar_url, education_level").eq("user_id", uid).maybeSingle(),
         supabase
           .from("enrollments")
@@ -238,11 +228,27 @@ function DashboardPage() {
           .limit(10),
         supabase
           .from("quiz_attempts")
-          .select("id, score, total_questions, passed, created_at, quizzes(title)")
+          .select("id, score, total, passed, created_at, quizzes(title)")
           .eq("user_id", uid)
           .order("created_at", { ascending: false })
           .limit(3),
       ]);
+      const dashboardError = dashboardResults.find((r) => r.error)?.error;
+      if (dashboardError) {
+        console.error("dashboard load error", dashboardError);
+        toast.error("تعذر تحميل بعض بيانات لوحة الطالب", { description: dashboardError.message });
+      }
+      const [
+        { data: profile },
+        { data: rows },
+        { count: certCount },
+        { data: progress },
+        { data: bookings },
+        { data: privateBookingsRes },
+        { data: linkedTeachersRes },
+        { data: scheduledSessionsRes },
+        { data: recentQuizRes },
+      ] = dashboardResults;
 
       setProfileName(profile?.full_name || session.user.email?.split("@")[0] || "طالب");
       setAvatarUrl(profile?.avatar_url || null);
@@ -947,13 +953,13 @@ function DashboardPage() {
                 </div>
                 <div className="space-y-2">
                   {recentQuizzes.map((q) => {
-                    const pct = q.total_questions > 0 ? Math.round((q.score / q.total_questions) * 100) : 0;
+                    const pct = q.total > 0 ? Math.round((q.score / q.total) * 100) : 0;
                     return (
                       <div key={q.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5">
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-foreground truncate">{q.quizzes?.title || "اختبار"}</p>
                           <p className="text-[11px] text-muted-foreground">
-                            {q.score} / {q.total_questions}
+                            {q.score} / {q.total}
                           </p>
                         </div>
                         <span

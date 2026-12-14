@@ -16,6 +16,7 @@ import {
   Video,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useAdmin } from "@/hooks/useAdmin";
 import { formatPrice } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
@@ -148,32 +149,14 @@ function AdminDashboard() {
 
     // Profiles contains every account, including admins. Exclude admin user IDs
     // so the student KPI does not count the current administrator as a student.
-    const { data: adminRoles } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
+    const { data: adminRoles, error: adminRolesError } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
     const adminIds = (adminRoles || []).map((row) => row.user_id);
     const studentsQuery = supabase.from("profiles").select("*", { count: "exact", head: true });
     if (adminIds.length > 0) {
       studentsQuery.not("user_id", "in", `(${adminIds.join(",")})`);
     }
 
-    const [
-      { count: students },
-      { count: courses },
-      { count: lessons },
-      { count: posts },
-      { count: certificates },
-      { data: payments },
-      { data: monthPayments },
-      { data: weekProgress },
-      { data: enrollments },
-      { data: enrollPayments },
-      { data: topRatedRows },
-      { data: recentEnrolls },
-      { count: pendingTeachers },
-      { count: pendingLessonRequests },
-      { count: activeTeacherLinks },
-      { data: latestUsers },
-      { data: latestPayments },
-    ] = await Promise.all([
+    const statsResults = await Promise.all([
       studentsQuery,
       supabase.from("courses").select("*", { count: "exact", head: true }),
       supabase.from("lessons").select("id", { count: "exact", head: true }).eq("is_published", true),
@@ -208,6 +191,14 @@ function AdminDashboard() {
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
+    const statsError = adminRolesError || statsResults.find((r) => r.error)?.error;
+    if (statsError) {
+      console.error("admin stats load error", statsError);
+      toast.error("تعذر تحميل بعض إحصائيات لوحة التحكم", { description: statsError.message });
+    }
+    const [
+      { count: students }, { count: courses }, { count: lessons }, { count: posts }, { count: certificates }, { data: payments }, { data: monthPayments }, { data: weekProgress }, { data: enrollments }, { data: enrollPayments }, { data: topRatedRows }, { data: recentEnrolls }, { count: pendingTeachers }, { count: pendingLessonRequests }, { count: activeTeacherLinks }, { data: latestUsers }, { data: latestPayments },
+    ] = statsResults;
 
     const isTest = (p: { stripe_session_id?: string | null }) => !!p.stripe_session_id?.startsWith("cs_test_");
     const revenue = payments?.filter((p) => !isTest(p)).reduce((sum, p) => sum + Number(p.amount), 0) || 0;

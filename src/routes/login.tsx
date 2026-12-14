@@ -149,7 +149,7 @@ function LoginPage() {
         type="button"
         variant="outline"
         size="lg"
-        className="w-full gap-3 rounded-xl h-11 font-semibold"
+        className="h-12 w-full gap-3 rounded-2xl px-4 font-bold shadow-sm"
         disabled={loading}
         onClick={handleGoogleSignIn}
       >
@@ -157,7 +157,7 @@ function LoginPage() {
         المتابعة باستخدام Google
       </Button>
 
-      <div className="relative my-6">
+      <div className="relative my-6" aria-hidden="true">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-border" />
         </div>
@@ -166,11 +166,11 @@ function LoginPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="email">البريد الإلكتروني أو اسم المستخدم</Label>
+          <Label className="text-sm font-bold text-foreground" htmlFor="email">البريد الإلكتروني أو اسم المستخدم</Label>
           <div className="relative">
-            <AuthChipIcon icon={Mail} tone="blue" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Mail} tone="blue" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             <Input
               id="email"
               type="text"
@@ -180,14 +180,14 @@ function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               dir="ltr"
-              className="text-left pl-3.5 pr-12 h-11 rounded-xl"
+              className="h-12 rounded-2xl pl-4 pr-14 text-left text-base sm:text-sm"
             />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">كلمة المرور</Label>
+            <Label className="text-sm font-bold text-foreground" htmlFor="password">كلمة المرور</Label>
             <Link to="/forgot-password" className="text-xs text-primary font-semibold hover:underline">
               نسيت كلمة المرور؟
             </Link>
@@ -197,11 +197,11 @@ function LoginPage() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              className="absolute left-2 top-1/2 -translate-y-1/2 transition-transform hover:scale-105"
+              className="absolute left-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40"
             >
               <AuthChipIcon icon={showPassword ? EyeOff : Eye} tone="cyan" />
             </button>
-            <AuthChipIcon icon={Lock} tone="orange" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Lock} tone="orange" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -210,19 +210,19 @@ function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="text-left pl-12 pr-12 h-11 rounded-xl"
+              className="h-12 rounded-2xl pl-14 pr-14 text-left text-base sm:text-sm"
               minLength={6}
             />
           </div>
         </div>
 
-        <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
+        <Button type="submit" variant="hero" size="lg" className="h-12 w-full gap-2 rounded-2xl text-base font-extrabold shadow-lg shadow-[#087BC0]/20" disabled={loading}>
           <AuthChipIcon icon={LogIn} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
           {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground mt-6">
+      <p className="mt-7 border-t border-border/70 pt-5 text-center text-sm leading-6 text-muted-foreground">
         ليس لديك حساب بعد؟{" "}
         <Link to="/signup" className="text-primary font-bold hover:underline">
           أنشئ حساباً مجانياً

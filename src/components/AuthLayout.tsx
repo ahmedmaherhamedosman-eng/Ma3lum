@@ -112,22 +112,28 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-[calc(100vh-4.5rem)] bg-[radial-gradient(circle_at_top_right,rgba(19,185,206,.18),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(242,138,19,.16),transparent_35%),linear-gradient(135deg,#eef6ff,#ffffff_55%,#fff7ed)] py-8 sm:py-12 px-4 flex items-center">
-      <div className="mx-auto w-full max-w-5xl grid lg:grid-cols-12 gap-6 items-stretch">
+    <div dir="rtl" className="min-h-[calc(100vh-4.5rem)] overflow-x-clip bg-[radial-gradient(circle_at_top_right,rgba(19,185,206,.18),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(242,138,19,.16),transparent_35%),linear-gradient(135deg,#eef6ff,#ffffff_55%,#fff7ed)] px-3 py-5 sm:px-6 sm:py-10">
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Form Card */}
-        <div className="lg:col-span-7 bg-card rounded-3xl border border-border/80 p-6 sm:p-10 shadow-elegant">
-          <div className="mb-7">
-            <Link to="/" className="inline-flex items-center mb-5">
-              <BrandLogo size="md" subtitle="منصة تعليمية عربية" />
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">{title}</h1>
-            <p className="text-sm text-muted-foreground mt-1.5">{subtitle}</p><div className="mt-3 h-1.5 w-28 rounded-full bg-gradient-to-l from-[#102F78] via-[#13B9CE] to-[#F28A13]"/><p className="mt-2 text-xs font-bold text-[#087BC0]">معلوم • اكتشف • طوّر • تواصل</p>
+        <div className="relative min-w-0 overflow-hidden rounded-[2rem] border border-border/80 bg-card p-5 shadow-elegant sm:p-8 lg:col-span-7 lg:p-10"><div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-[#102F78] via-[#13B9CE] to-[#F28A13]" />
+          <div className="mb-7 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link to="/" className="inline-flex min-w-0 items-center rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40">
+                <BrandLogo size="md" subtitle="منصة تعليمية عربية" />
+              </Link>
+              <span className="hidden rounded-full border border-[#13B9CE]/30 bg-[#13B9CE]/10 px-3 py-1.5 text-xs font-extrabold text-[#102F78] sm:inline-flex">اكتشف • طوّر • تواصل</span>
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{title}</h1>
+              <p className="max-w-xl text-sm leading-6 text-muted-foreground">{subtitle}</p>
+              <div className="h-1.5 w-28 rounded-full bg-gradient-to-l from-[#102F78] via-[#13B9CE] to-[#F28A13]" />
+            </div>
           </div>
           {children}
         </div>
 
         {/* Brand Showcase Panel */}
-        <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl gradient-hero p-8 text-white flex-col justify-between shadow-elegant">
+        <aside className="gradient-hero sticky top-24 hidden min-w-0 overflow-hidden rounded-[2rem] p-7 text-white shadow-elegant lg:col-span-5 lg:flex lg:flex-col lg:gap-6">
           <div
             className="absolute inset-0 opacity-15 pointer-events-none"
             style={{
@@ -139,7 +145,7 @@ export function AuthLayout({
           <div className="absolute -top-20 -end-20 w-56 h-56 rounded-full bg-white/15 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-20 -start-20 w-56 h-56 rounded-full bg-warm/25 blur-3xl pointer-events-none" />
 
-          <div className="relative space-y-6">
+          <div className="relative space-y-5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
               <AuthChipIcon icon={ShieldCheck} tone="orange" className="h-6 w-6 rounded-lg" iconClassName="h-3.5 w-3.5" />
               منصة تعليمية عربية موثوقة
@@ -154,15 +160,15 @@ export function AuthLayout({
               </p>
             </div>
 
-            <div className="space-y-4 pt-2">
+            <div className="space-y-3 pt-1">
               {highlights.map(({ icon: Icon, tone, title: hTitle, desc }) => (
                 <div
                   key={hTitle}
-                  className="flex items-start gap-3 rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm"
+                  className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm"
                 >
 <AuthChipIcon icon={Icon} tone={tone} className="h-10 w-10 rounded-xl" iconClassName="h-5 w-5" />
-                  <div>
-                    <h3 className="text-sm font-bold">{hTitle}</h3>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold leading-6">{hTitle}</h3>
                     <p className="text-xs text-white/75 mt-0.5 leading-relaxed">{desc}</p>
                   </div>
                 </div>
@@ -170,7 +176,7 @@ export function AuthLayout({
             </div>
           </div>
 
-          <div className="relative pt-6 border-t border-white/15 flex items-center gap-2 text-xs text-white/80">
+          <div className="relative flex items-center gap-2 border-t border-white/15 pt-5 text-xs leading-5 text-white/85">
             <AuthChipIcon icon={CheckCircle2} tone="emerald" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
             <span>وصول فوري للكورسات والتحديثات من أي جهاز</span>
           </div>

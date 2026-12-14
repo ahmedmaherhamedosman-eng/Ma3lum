@@ -183,7 +183,7 @@ function SignupPage() {
         type="button"
         variant="outline"
         size="lg"
-        className="w-full gap-3 rounded-xl h-11 font-semibold"
+        className="h-12 w-full gap-3 rounded-2xl px-4 font-bold shadow-sm"
         disabled={loading}
         onClick={handleGoogleSignIn}
       >
@@ -191,7 +191,7 @@ function SignupPage() {
         التسجيل السريع باستخدام Google
       </Button>
 
-      <div className="relative my-5">
+      <div className="relative my-6" aria-hidden="true">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-border" />
         </div>
@@ -200,11 +200,11 @@ function SignupPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {/* Account Type Cards */}
         <div className="space-y-2">
-          <Label>نوع الحساب</Label>
-          <div className="grid grid-cols-3 gap-2">
+          <Label className="text-sm font-bold text-foreground">نوع الحساب</Label>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {accountTypes.map(({ value, label, icon: TypeIcon, tone }) => {
               const selected = userType === value;
               return (
@@ -213,13 +213,13 @@ function SignupPage() {
                   type="button"
                   onClick={() => setUserType(value)}
                   aria-pressed={selected}
-                  className={`relative flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 p-2.5 text-xs sm:text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40 ${
+                  className={`relative flex min-h-[104px] min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 px-2 py-3 text-xs font-extrabold transition-all sm:text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40 ${
                     selected
                       ? "border-[#F28A13] bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-lg shadow-[#087BC0]/30 ring-2 ring-[#F28A13]/60"
                       : "border-border bg-background/60 text-muted-foreground hover:border-[#087BC0]/60 hover:bg-[#087BC0]/5 hover:text-[#102F78] dark:hover:text-white"
                   }`}
                 >
-                  {selected && <span className="absolute -top-2 -end-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow-md ring-2 ring-white dark:ring-slate-900"><CheckCircle2 className="h-3.5 w-3.5" /></span>}
+                  {selected && <span className="absolute end-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow-md ring-2 ring-white dark:ring-slate-900"><CheckCircle2 className="h-3.5 w-3.5" /></span>}
                   <AuthChipIcon icon={TypeIcon} tone={tone} className={`h-10 w-10 rounded-xl ${selected ? "ring-2 ring-white/80 scale-105" : ""}`} iconClassName="h-5 w-5" />
                   <span>{label}</span>
                 </button>
@@ -229,9 +229,9 @@ function SignupPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="fullName">الاسم الكامل</Label>
+          <Label className="text-sm font-bold text-foreground" htmlFor="fullName">الاسم الكامل</Label>
           <div className="relative">
-            <AuthChipIcon icon={UserIcon} tone="violet" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={UserIcon} tone="violet" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             <Input
               id="fullName"
               type="text"
@@ -240,16 +240,16 @@ function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               required
               maxLength={100}
-              className="ps-12 h-11 rounded-xl"
+              className="h-12 rounded-2xl pe-14 ps-4 text-base sm:text-sm"
             />
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-3">
-          <div className="space-y-2">
-            <Label htmlFor="country">الدولة</Label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2">
+            <Label className="text-sm font-bold text-foreground" htmlFor="country">الدولة</Label>
             <Select value={countryCode} onValueChange={setCountryCode}>
-              <SelectTrigger id="country" className="h-11 rounded-xl">
+              <SelectTrigger id="country" className="h-12 w-full min-w-0 rounded-2xl px-4">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="max-h-72">
@@ -266,8 +266,8 @@ function SignupPage() {
             </Select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="age">السن</Label>
+          <div className="min-w-0 space-y-2">
+            <Label className="text-sm font-bold text-foreground" htmlFor="age">السن</Label>
             <Input
               id="age"
               type="number"
@@ -277,15 +277,15 @@ function SignupPage() {
               required
               min={5}
               max={100}
-              className="h-11 rounded-xl"
+              className="h-12 rounded-2xl px-4 text-base sm:text-sm"
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="phone">رقم الجوال (واتساب)</Label>
+          <Label className="text-sm font-bold text-foreground" htmlFor="phone">رقم الجوال (واتساب)</Label>
           <div className="flex gap-2" dir="ltr">
-            <div className="flex items-center justify-center px-3 rounded-xl border border-input bg-muted text-sm font-semibold whitespace-nowrap">
+            <div className="flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl border border-input bg-muted px-3 text-sm font-bold">
               {country.dialCode}
             </div>
             <Input
@@ -296,16 +296,16 @@ function SignupPage() {
               onChange={(e) => setPhone(e.target.value)}
               required
               dir="ltr"
-              className="text-left flex-1 h-11 rounded-xl"
+              className="h-12 min-w-0 flex-1 rounded-2xl px-4 text-left text-base sm:text-sm"
               maxLength={15}
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">البريد الإلكتروني</Label>
+          <Label className="text-sm font-bold text-foreground" htmlFor="email">البريد الإلكتروني</Label>
           <div className="relative">
-            <AuthChipIcon icon={Mail} tone="blue" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Mail} tone="blue" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             <Input
               id="email"
               type="email"
@@ -314,23 +314,23 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               dir="ltr"
-              className="text-left pl-3.5 pr-12 h-11 rounded-xl"
+              className="h-12 rounded-2xl pl-4 pr-14 text-left text-base sm:text-sm"
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">كلمة المرور</Label>
+          <Label className="text-sm font-bold text-foreground" htmlFor="password">كلمة المرور</Label>
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              className="absolute left-2 top-1/2 -translate-y-1/2 transition-transform hover:scale-105"
+              className="absolute left-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#13B9CE]/40"
             >
               <AuthChipIcon icon={showPassword ? EyeOff : Eye} tone="cyan" />
             </button>
-            <AuthChipIcon icon={Lock} tone="orange" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Lock} tone="orange" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -339,7 +339,7 @@ function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="text-left pl-12 pr-12 h-11 rounded-xl"
+              className="h-12 rounded-2xl pl-14 pr-14 text-left text-base sm:text-sm"
               minLength={6}
             />
           </div>
@@ -363,30 +363,30 @@ function SignupPage() {
         </div>
 
         {userType==="teacher" && (
-          <section className="space-y-4 rounded-3xl border-2 border-[#13B9CE]/40 bg-gradient-to-b from-[#102F78]/5 via-[#087BC0]/5 to-[#F28A13]/10 p-4 sm:p-5">
-            <div className="flex items-start gap-3"><AuthChipIcon icon={Briefcase} tone="blue" className="h-11 w-11 rounded-2xl" iconClassName="h-5 w-5" /><div><h2 className="font-extrabold text-[#102F78]">بيانات المعلم</h2><p className="text-xs leading-5 text-muted-foreground">تُحفظ كطلب انضمام قيد المراجعة، ولن تُفعّل صلاحيات التدريس قبل اعتماد الإدارة.</p></div><AuthChipIcon icon={Sparkles} tone="orange" className="ms-auto h-9 w-9 rounded-xl" iconClassName="h-5 w-5" /></div>
-            <div className="grid sm:grid-cols-2 gap-3">
+          <section className="min-w-0 space-y-5 overflow-hidden rounded-[1.75rem] border-2 border-[#13B9CE]/40 bg-gradient-to-b from-[#102F78]/5 via-[#087BC0]/5 to-[#F28A13]/10 p-4 sm:p-6">
+            <div className="flex flex-wrap items-start gap-3"><AuthChipIcon icon={Briefcase} tone="blue" className="h-11 w-11 rounded-2xl" iconClassName="h-5 w-5" /><div className="min-w-0 flex-1 basis-48"><h2 className="font-extrabold text-[#102F78]">بيانات المعلم</h2><p className="text-xs leading-5 text-muted-foreground">تُحفظ كطلب انضمام قيد المراجعة، ولن تُفعّل صلاحيات التدريس قبل اعتماد الإدارة.</p></div><AuthChipIcon icon={Sparkles} tone="orange" className="h-9 w-9 shrink-0 rounded-xl" iconClassName="h-5 w-5" /></div>
+            <div className="grid gap-4 sm:grid-cols-2">
               {[["specialization","التخصص العلمي *","مثال: فيزياء"],["subjects","المواد التي تدرّسها *","مثال: فيزياء تحصيلي وSAAT"],["levels","المراحل الدراسية *","ابتدائي, متوسط, ثانوي"],["experience","سنوات الخبرة *","5"],["qualification","المؤهل العلمي *","بكالوريوس / ماجستير"],["university","الجامعة *","اسم الجامعة"],["city","المدينة *","الرياض"]].map(([k,label,ph])=>(
-                <div key={k} className="space-y-1.5"><Label>{label}</Label><Input value={(teacher as Record<string,string>)[k]} onChange={e=>setT(k,e.target.value)} placeholder={ph} type={k==="experience"?"number":"text"} min={k==="experience"?0:undefined} className="h-11 rounded-xl bg-white/80"/></div>
+                <div key={k} className="min-w-0 space-y-2"><Label className="text-sm font-bold text-foreground">{label}</Label><Input value={(teacher as Record<string,string>)[k]} onChange={e=>setT(k,e.target.value)} placeholder={ph} type={k==="experience"?"number":"text"} min={k==="experience"?0:undefined} className="h-12 min-w-0 rounded-2xl bg-background px-4 text-base sm:text-sm"/></div>
               ))}
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={CalendarDays} tone="cyan" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />تاريخ الميلاد *</Label><Input type="date" value={teacher.birthDate} onChange={e=>setT("birthDate",e.target.value)} className="h-11 rounded-xl bg-white/80"/></div>
+              <div className="min-w-0 space-y-2"><Label className="flex items-center gap-2 text-sm font-bold text-foreground"><AuthChipIcon icon={CalendarDays} tone="cyan" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />تاريخ الميلاد *</Label><Input type="date" value={teacher.birthDate} onChange={e=>setT("birthDate",e.target.value)} className="h-12 min-w-0 rounded-2xl bg-background px-4 text-base sm:text-sm"/></div>
             </div>
-            <div className="space-y-1.5"><Label>نبذة مهنية *</Label><Textarea value={teacher.bio} onChange={e=>setT("bio",e.target.value)} rows={4} placeholder="خبرتك، أسلوبك في التدريس، وأهم إنجازاتك" className="rounded-xl bg-white/80"/></div>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={ImagePlus} tone="violet" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />الصورة الشخصية</Label><Input type="file" accept="image/*" onChange={e=>setPhotoFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.photoUrl} onChange={e=>setT("photoUrl",e.target.value)} placeholder="أو رابط الصورة (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={FileText} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />السيرة الذاتية CV</Label><Input type="file" accept=".pdf,.doc,.docx" onChange={e=>setCvFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.cvUrl} onChange={e=>setT("cvUrl",e.target.value)} placeholder="أو رابط السيرة الذاتية (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
+            <div className="space-y-1.5"><Label className="text-sm font-bold text-foreground">نبذة مهنية *</Label><Textarea value={teacher.bio} onChange={e=>setT("bio",e.target.value)} rows={4} placeholder="خبرتك، أسلوبك في التدريس، وأهم إنجازاتك" className="min-h-28 resize-y rounded-2xl bg-background px-4 py-3 text-base leading-6 sm:text-sm"/></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="min-w-0 space-y-2"><Label className="flex items-center gap-2 text-sm font-bold text-foreground"><AuthChipIcon icon={ImagePlus} tone="violet" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />الصورة الشخصية</Label><Input type="file" accept="image/*" onChange={e=>setPhotoFile(e.target.files?.[0]||null)} className="h-12 min-w-0 overflow-hidden rounded-2xl bg-background px-3 py-2 text-xs file:me-2 file:rounded-lg file:border-0 file:bg-[#087BC0]/10 file:px-2 file:py-1 file:font-bold file:text-[#102F78]"/><Input value={teacher.photoUrl} onChange={e=>setT("photoUrl",e.target.value)} placeholder="أو رابط الصورة (Drive)" dir="ltr" className="h-11 min-w-0 rounded-2xl bg-background px-4 text-left text-sm"/></div>
+              <div className="min-w-0 space-y-2"><Label className="flex items-center gap-2 text-sm font-bold text-foreground"><AuthChipIcon icon={FileText} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />السيرة الذاتية CV</Label><Input type="file" accept=".pdf,.doc,.docx" onChange={e=>setCvFile(e.target.files?.[0]||null)} className="h-12 min-w-0 overflow-hidden rounded-2xl bg-background px-3 py-2 text-xs file:me-2 file:rounded-lg file:border-0 file:bg-[#F28A13]/15 file:px-2 file:py-1 file:font-bold file:text-[#102F78]"/><Input value={teacher.cvUrl} onChange={e=>setT("cvUrl",e.target.value)} placeholder="أو رابط السيرة الذاتية (Drive)" dir="ltr" className="h-11 min-w-0 rounded-2xl bg-background px-4 text-left text-sm"/></div>
             </div>
-            <div className="space-y-1.5"><Label>الأوقات المتاحة للتدريس</Label><Input value={teacher.availability} onChange={e=>setT("availability",e.target.value)} placeholder="مثال: الأحد إلى الخميس من 6 إلى 10 مساءً" className="h-11 rounded-xl bg-white/80"/></div>
+            <div className="space-y-2"><Label className="text-sm font-bold text-foreground">الأوقات المتاحة للتدريس</Label><Input value={teacher.availability} onChange={e=>setT("availability",e.target.value)} placeholder="مثال: الأحد إلى الخميس من 6 إلى 10 مساءً" className="h-12 min-w-0 rounded-2xl bg-background px-4 text-base sm:text-sm"/></div>
           </section>
         )}
 
-        <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
+        <Button type="submit" variant="hero" size="lg" className="h-12 w-full gap-2 rounded-2xl text-base font-extrabold shadow-lg shadow-[#087BC0]/20" disabled={loading}>
           <AuthChipIcon icon={UserPlus} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
           {loading ? "جاري إنشاء الحساب..." : userType==="teacher" ? "إنشاء الحساب وإرسال طلب المعلم" : "إنشاء حساب مجاني"}
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground mt-6">
+      <p className="mt-7 border-t border-border/70 pt-5 text-center text-sm leading-6 text-muted-foreground">
         لديك حساب بالفعل؟{" "}
         <Link to="/login" search={{ redirect: undefined }} className="text-primary font-bold hover:underline">
           سجّل دخولك

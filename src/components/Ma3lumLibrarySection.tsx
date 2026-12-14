@@ -142,7 +142,10 @@ function BookShowcaseCard({ book }: { book: LibraryBook }) {
           <img
             src={book.cover_url}
             alt={book.title}
+            width={600}
+            height={800}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

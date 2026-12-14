@@ -7,6 +7,7 @@ import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesS
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
+import { readCache, writeCache } from "@/lib/swr-cache";
 
 interface CourseCardRow {
   id: string;
@@ -41,9 +42,9 @@ export const Route = createFileRoute("/courses/")({
 function CoursesIndexPage() {
   const { t } = useTranslation();
   const { q: initialQuery } = Route.useSearch();
-  const [courses, setCourses] = useState<CourseCardRow[]>([]);
+  const [courses, setCourses] = useState<CourseCardRow[]>(() => readCache<CourseCardRow[]>("courses-page") || []);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !readCache("courses-page"));
   const [searchQuery, setSearchQuery] = useState(initialQuery || "");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -101,6 +102,9 @@ function CoursesIndexPage() {
         if (!mounted) return;
 
         setCourses((coursesRes.data as CourseCardRow[] | null) || []);
+        writeCache("courses-page", coursesRes.data || []);
+        // Show courses immediately; enrollment marks can arrive after.
+        setLoading(false);
 
         const session = sessionRes.data.session;
         if (session) {
@@ -145,11 +149,14 @@ function CoursesIndexPage() {
         </div>
 
         {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <>
+          <Skeleton className="mb-6 h-14 w-full rounded-2xl" />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="جارٍ تحميل الكورسات">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
               <Skeleton key={item} className="h-80 rounded-2xl" />
             ))}
           </div>
+          </>
         ) : courses.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-white dark:bg-slate-900 p-12 text-center">
             <p className="text-lg text-muted-foreground">{t("courses.noResults")}</p>

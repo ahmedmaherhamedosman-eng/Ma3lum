@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseBlogMeta, readingMinutes, formatBlogDate } from "@/lib/blog";
+import { readCache, writeCache } from "@/lib/swr-cache";
 
 export const Route = createFileRoute("/blog/")({
   head: () => ({
@@ -32,8 +33,8 @@ interface Post {
 }
 
 function BlogPage() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState<Post[]>(() => readCache<Post[]>("blog-posts") || []);
+  const [loading, setLoading] = useState(() => !readCache("blog-posts"));
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
@@ -44,7 +45,7 @@ function BlogPage() {
         .select("id, title, excerpt, content, image_url, published_at, created_at")
         .eq("status", "published")
         .order("published_at", { ascending: false });
-      if (data) setPosts(data);
+      if (data) { setPosts(data); writeCache("blog-posts", data); }
       setLoading(false);
     };
     load();
@@ -146,7 +147,7 @@ function BlogPage() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((post) => {
+            {filtered.map((post, idx) => {
               const meta = parseBlogMeta(post.content);
               return (
                 <Link
@@ -160,7 +161,10 @@ function BlogPage() {
                       <img
                         src={post.image_url}
                         alt={post.title}
-                        loading="lazy"
+                        width={800}
+                        height={450}
+                        loading={idx < 3 ? "eager" : "lazy"}
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (

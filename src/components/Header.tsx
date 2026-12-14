@@ -59,6 +59,7 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState("");
   const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin } = useAdmin();
@@ -72,10 +73,12 @@ export function Header() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setAuthLoading(false);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
+      setAuthLoading(false);
     });
 
     return () => subscription.unsubscribe();
@@ -184,7 +187,7 @@ export function Header() {
           </nav>
 
           {/* Desktop Actions & Account */}
-          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 xl:justify-self-end">
+          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 min-w-0 xl:justify-self-end">
             {/* Social Links */}
             <div
               className="hidden 2xl:flex items-center gap-1 pe-1"
@@ -267,8 +270,13 @@ export function Header() {
 
             <div className="h-5 w-px bg-border/70 mx-0.5" />
 
-            {user ? (
-              <div className="flex items-center gap-2">
+            {authLoading ? (
+              <div className="flex items-center gap-2" aria-busy="true" aria-label="جارٍ التحقق من الحساب">
+                <div className="h-9 w-24 animate-pulse rounded-xl bg-muted" />
+                <div className="h-9 w-28 animate-pulse rounded-xl bg-muted" />
+              </div>
+            ) : user ? (
+              <div className="flex items-center gap-2 shrink-0">
                 {isAdmin ? (
                   <Link to="/admin">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 font-semibold">
@@ -294,9 +302,9 @@ export function Header() {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="hero" size="sm" className="gap-1.5 rounded-xl">
-                      <UserIcon className="h-4 w-4" />
-                      <span>{t("nav.profile")}</span>
+                    <Button variant="hero" size="sm" className="gap-1.5 rounded-xl shrink-0 whitespace-nowrap">
+                      <UserIcon className="h-4 w-4 shrink-0" />
+                      <span className="whitespace-nowrap">{t("nav.profile")}</span>
                       <ChevronDown className="h-3.5 w-3.5 opacity-80" />
                     </Button>
                   </DropdownMenuTrigger>

@@ -21,6 +21,8 @@ import PrivateLessonsSection from "@/components/PrivateLessonsSection";
 import { supabase } from "@/integrations/supabase/client";
 import { type TeacherProfileRow } from "@/lib/teachers";
 import { useTranslation } from "@/lib/i18n";
+import { Skeleton } from "@/components/ui/skeleton";
+import { readCache, writeCache } from "@/lib/swr-cache";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -162,12 +164,14 @@ const featureKeys = [
 function HomePage() {
   const { t, lang } = useTranslation();
   const locale = lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US";
-  const [courses, setCourses] = useState<CourseRow[]>([]);
-  const [posts, setPosts] = useState<PostRow[]>([]);
+  const [courses, setCourses] = useState<CourseRow[]>(() => readCache<CourseRow[]>("home-courses") || []);
+  const [posts, setPosts] = useState<PostRow[]>(() => readCache<PostRow[]>("home-posts") || []);
+  const [loadingCourses, setLoadingCourses] = useState(() => !readCache("home-courses"));
+  const [loadingPosts, setLoadingPosts] = useState(() => !readCache("home-posts"));
   const [liveSessions, setLiveSessions] = useState<LiveRow[]>([]);
   const [specialties, setSpecialties] = useState<SpecialtyRow[]>([]);
   const [teachers, setTeachers] = useState<TeacherProfileRow[]>([]);
-  const [books, setBooks] = useState<LibraryBook[]>([]);
+  const [books, setBooks] = useState<LibraryBook[]>(() => readCache<LibraryBook[]>("home-books") || []);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
@@ -203,48 +207,59 @@ function HomePage() {
   };
 
   useEffect(() => {
-    (async () => {
-      const [coursesRes, postsRes, liveRes, specRes, teachersRes, booksRes] = await Promise.all([
-        supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
-          .eq("is_published", true).order("created_at", { ascending: false }).limit(8),
-        supabase.from("posts").select("id,title,excerpt,image_url,published_at")
-          .eq("status", "published").order("published_at", { ascending: false }).limit(12),
-        supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
-          .gte("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(3),
-        supabase.from("tutoring_specialties").select("id,name,slug,description,icon,price_per_hour")
-          .eq("is_active", true).order("sort_order").limit(6),
-        supabase
-          .from("teacher_applications")
-          .select("id,full_name,specialization,teaching_subject,years_experience,bio_short,profile_image_url,badge,students_count,courses_count,rating_avg,rating_count,is_home_visible,display_order,status,city,country,availability,teaching_type,linkedin_url,youtube_url,intro_video_url,bio_full")
-          .eq("status", "accepted")
-          .eq("is_home_visible", true)
-          .order("display_order", { ascending: true }),
-        supabase
-          .from("books")
-          .select("*")
-          .eq("is_published", true)
-          .order("sort_order")
-          .order("created_at", { ascending: false })
-          .limit(12),
-      ]);
-
-      setCourses(coursesRes.data || []);
-      setPosts(postsRes.data || []);
-      setLiveSessions(liveRes.data || []);
-      setSpecialties(specRes.data || []);
-      setTeachers((teachersRes.data as TeacherProfileRow[] | null) || []);
-      setBooks((booksRes.data as LibraryBook[] | null) || []);
-
-      // Fetch current user's enrollments to mark cards correctly
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        const { data: enr } = await supabase
-          .from("enrollments")
-          .select("course_id")
-          .eq("user_id", session.user.id);
-        setEnrolledIds(new Set((enr || []).map((e) => e.course_id)));
-      }
-    })();
+    let mounted = true;
+    // Independent fetches: each section renders as soon as its own data
+    // arrives instead of waiting for the slowest query (teachers/books).
+    supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
+      .eq("is_published", true).order("created_at", { ascending: false }).limit(8)
+      .then(({ data }) => {
+        if (!mounted) return;
+        setCourses(data || []);
+        writeCache("home-courses", data || []);
+        setLoadingCourses(false);
+      });
+    supabase.from("posts").select("id,title,excerpt,image_url,published_at")
+      .eq("status", "published").order("published_at", { ascending: false }).limit(12)
+      .then(({ data }) => {
+        if (!mounted) return;
+        setPosts(data || []);
+        writeCache("home-posts", data || []);
+        setLoadingPosts(false);
+      });
+    supabase.from("live_sessions").select("id,title,description,scheduled_at,duration_minutes,platform,meeting_link")
+      .gte("scheduled_at", new Date().toISOString()).order("scheduled_at", { ascending: true }).limit(3)
+      .then(({ data }) => { if (mounted) setLiveSessions(data || []); });
+    supabase.from("tutoring_specialties").select("id,name,slug,description,icon,price_per_hour")
+      .eq("is_active", true).order("sort_order").limit(6)
+      .then(({ data }) => { if (mounted) setSpecialties(data || []); });
+    supabase
+      .from("teacher_applications")
+      .select("id,full_name,specialization,teaching_subject,years_experience,bio_short,profile_image_url,badge,students_count,courses_count,rating_avg,rating_count,is_home_visible,display_order,status,city,country,availability,teaching_type,linkedin_url,youtube_url,intro_video_url,bio_full")
+      .eq("status", "accepted")
+      .eq("is_home_visible", true)
+      .order("display_order", { ascending: true })
+      .then(({ data }) => { if (mounted) setTeachers((data as TeacherProfileRow[] | null) || []); });
+    supabase
+      .from("books")
+      .select("*")
+      .eq("is_published", true)
+      .order("sort_order")
+      .order("created_at", { ascending: false })
+      .limit(12)
+      .then(({ data }) => {
+        if (!mounted) return;
+        setBooks((data as LibraryBook[] | null) || []);
+        writeCache("home-books", data || []);
+      });
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session || !mounted) return;
+      const { data: enr } = await supabase
+        .from("enrollments")
+        .select("course_id")
+        .eq("user_id", session.user.id);
+      if (mounted) setEnrolledIds(new Set((enr || []).map((e) => e.course_id)));
+    });
+    return () => { mounted = false; };
   }, []);
 
   return (
@@ -383,7 +398,13 @@ function HomePage() {
             </Link>
           </div>
 
-          {courses.length === 0 ? (
+          {loadingCourses ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="جارٍ تحميل الكورسات">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-80 rounded-2xl" />
+              ))}
+            </div>
+          ) : courses.length === 0 ? (
             <div className="bg-card rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
               {t("home.noCourses")}
             </div>
@@ -429,6 +450,15 @@ function HomePage() {
       <Ma3lumLibrarySection books={books} />
 
       {/* Latest Posts */}
+      {loadingPosts && posts.length === 0 ? (
+        <section className="py-16" aria-busy="true" aria-label="جارٍ تحميل المقالات">
+          <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-80 rounded-2xl" />
+            ))}
+          </div>
+        </section>
+      ) : (
       <Ma3lumBlogCarousel
         posts={posts}
         badgeText={t("home.blogBadge")}
@@ -438,6 +468,7 @@ function HomePage() {
         readMoreText={t("home.readMore")}
         locale={locale}
       />
+      )}
 
       {/* Features */}
       <section className="py-14 sm:py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">

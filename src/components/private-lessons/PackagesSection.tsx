@@ -60,6 +60,8 @@ export default function PackagesSection(){
   },[fetchPackages])
 
 
+  if (!loading && !error && packages && packages.length === 0) return null;
+
   return (
     <section className="py-12 lg:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -88,11 +90,7 @@ export default function PackagesSection(){
           </div>
         )}
 
-        {!loading && !error && packages && packages.length === 0 && (
-          <div className="rounded-lg border border-border bg-card p-6 text-center">
-            <p className="text-gray-600">لا توجد باقات متاحة حالياً.</p>
-          </div>
-        )}
+        {/* Empty packages: section hidden below via early return */}
 
         {!loading && !error && packages && packages.length > 0 && (
           <>

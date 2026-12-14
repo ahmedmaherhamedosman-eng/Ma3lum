@@ -4,7 +4,8 @@ import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
 import { toast } from "sonner";
 
 interface FawaterkCheckoutOptions {
-  kind: "course" | "book" | "live_session";
+  kind: "course" | "book" | "live_session" | "package_booking";
+  bookingId?: string;
   courseIds?: string[];
   bookId?: string;
   sessionId?: string;
@@ -25,6 +26,7 @@ export function useFawaterkCheckout() {
           courseIds: options.courseIds,
           bookId: options.bookId,
           sessionId: options.sessionId,
+          bookingId: options.bookingId,
           customerEmail: options.customerEmail,
           successUrl: options.successUrl || `${window.location.origin}/payments/success`,
           cancelUrl: options.cancelUrl || `${window.location.origin}/payments/cancel`,

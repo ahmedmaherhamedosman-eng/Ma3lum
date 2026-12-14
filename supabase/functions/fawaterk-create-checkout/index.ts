@@ -44,14 +44,16 @@ Deno.serve(async (req) => {
       courseIds = [],
       bookId,
       sessionId,
+      bookingId,
       successUrl,
       cancelUrl,
       customerEmail,
     } = body as {
-      kind?: "course" | "book" | "live_session";
+      kind?: "course" | "book" | "live_session" | "package_booking";
       courseIds?: string[];
       bookId?: string;
       sessionId?: string;
+      bookingId?: string;
       successUrl?: string;
       cancelUrl?: string;
       customerEmail?: string;
@@ -76,7 +78,30 @@ Deno.serve(async (req) => {
     let totalAmount = 0;
     let itemCurrency = (Deno.env.get("FAWATERK_CURRENCY") || "").toUpperCase();
 
-    if (kind === "book") {
+    if (kind === "package_booking") {
+      if (!bookingId) return jsonResponse({ error: "bookingId مطلوب" }, 400);
+      const { data: booking, error: bkErr } = await supabaseAdmin
+        .from("private_lesson_bookings")
+        .select("id, user_id, package_id, total_amount, payment_status")
+        .eq("id", bookingId).maybeSingle();
+      if (bkErr || !booking) return jsonResponse({ error: "الحجز غير موجود" }, 404);
+      if (booking.user_id !== user.id) return jsonResponse({ error: "هذا الحجز لا يخص حسابك" }, 403);
+      if (booking.payment_status === "paid") return jsonResponse({ error: "هذا الحجز مدفوع بالفعل" }, 400);
+      const { data: pkg } = await supabaseAdmin
+        .from("private_lesson_packages").select("id, name, price").eq("id", booking.package_id).maybeSingle();
+      totalAmount = Number(booking.total_amount || pkg?.price || 0);
+      if (totalAmount <= 0) return jsonResponse({ error: "قيمة الباقة غير صالحة" }, 400);
+      if (!itemCurrency) itemCurrency = "SAR";
+      cartItems.push({ name: (pkg?.name || "باقة حصص خصوصية").slice(0, 120), price: String(totalAmount), quantity: "1" });
+      paymentRowsToInsert.push({
+        user_id: user.id,
+        private_lesson_booking_id: booking.id,
+        amount: totalAmount,
+        currency: itemCurrency,
+        status: "pending",
+        payment_provider: "fawaterk",
+      });
+    } else if (kind === "book") {
       if (!bookId) return jsonResponse({ error: "bookId مطلوب" }, 400);
       const { data: book, error: bErr } = await supabaseAdmin
         .from("books")
@@ -161,6 +186,7 @@ Deno.serve(async (req) => {
       course_ids: kind === "course" ? paymentRowsToInsert.map((r) => r.course_id) : [],
       book_id: kind === "book" ? bookId : null,
       session_id: kind === "live_session" ? sessionId : null,
+      booking_id: kind === "package_booking" ? bookingId : null,
     };
 
     let invoiceData: { url?: string; invoiceId?: number | string; invoiceKey?: string; intent_key?: string } | undefined;
@@ -275,6 +301,9 @@ Deno.serve(async (req) => {
       const { error: insertErr } = await supabaseAdmin.from("payments").insert(rows);
       if (insertErr) {
         console.error("Failed to insert pending Fawaterk payment rows:", insertErr);
+        const fallback = rows.map(({ private_lesson_booking_id: _omit, ...rest }) => rest);
+        const { error: fbErr } = await supabaseAdmin.from("payments").insert(fallback);
+        if (fbErr) console.error("Fallback payment insert failed:", fbErr);
       }
     }
 

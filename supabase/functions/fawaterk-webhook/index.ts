@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     // Find pending payment rows created by fawaterk-create-checkout
     const { data: pendingRows, error: fetchErr } = await supabaseAdmin
       .from("payments")
-      .select("id, user_id, course_id, book_id, live_session_id, amount, status")
+      .select("*")
       .eq("payment_provider", "fawaterk")
       .in("provider_payment_id", [invoiceKey, invoiceId].filter(Boolean));
 
@@ -180,6 +180,19 @@ Deno.serve(async (req) => {
         .delete()
         .eq("user_id", userId)
         .in("course_id", courseIdsToClear);
+    }
+
+    const payLoadRaw = (payload as Record<string, unknown>).pay_load ?? (payload as Record<string, unknown>).payLoad;
+    let bookingId: string | null = null;
+    try {
+      const parsed = typeof payLoadRaw === "string" ? JSON.parse(payLoadRaw) : payLoadRaw;
+      bookingId = ((parsed as Record<string, unknown> | null)?.booking_id as string | null) ?? null;
+    } catch { /* ignore */ }
+    if (!bookingId) bookingId = ((pendingRows[0] as Record<string, unknown>).private_lesson_booking_id as string | null) ?? null;
+    if (bookingId) {
+      await supabaseAdmin.from("private_lesson_bookings")
+        .update({ payment_status: "paid", booking_status: "confirmed" })
+        .eq("id", bookingId).eq("user_id", userId);
     }
 
     const { error: notifyError } = await supabaseAdmin.from("user_notifications").insert({

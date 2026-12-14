@@ -39,7 +39,8 @@ interface ManualPaymentDialogProps {
   open: boolean;
   onClose: () => void;
   userId: string | null;
-  kind: "course" | "book";
+  kind: "course" | "book" | "package";
+  bookingId?: string;
   courseIds?: string[];
   bookId?: string;
   itemTitle: string;
@@ -65,6 +66,7 @@ export function ManualPaymentDialog({
   kind,
   courseIds = [],
   bookId,
+  bookingId,
   itemTitle,
   amount,
   currency = "SAR",
@@ -165,7 +167,7 @@ export function ManualPaymentDialog({
           reference_number: referenceNumber.trim() || null,
           receipt_path: receiptPath,
           sender_name: senderName.trim() || null,
-          notes: notes.trim() || null,
+          notes: [bookingId ? `[booking:${bookingId}]` : "", notes.trim()].filter(Boolean).join(" ") || null,
           status: "pending",
         });
 

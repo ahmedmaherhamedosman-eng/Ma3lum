@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { CalendarPlus, CheckCircle2, MailCheck, BellRing, ArrowUpRight } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Clock3, MailCheck, BellRing, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -17,6 +17,8 @@ interface BookingResult {
   lesson_time: string | null;
   student_name: string;
   total_amount: number;
+  payment_status: string;
+  booking_status: string;
 }
 
 function PrivateLessonsSuccess() {
@@ -30,7 +32,7 @@ function PrivateLessonsSuccess() {
     const load = async () => {
       const { data } = await supabase
         .from("private_lesson_bookings")
-        .select("id,subject,lesson_date,lesson_time,student_name,total_amount")
+        .select("id,subject,lesson_date,lesson_time,student_name,total_amount,payment_status,booking_status")
         .eq("id", bookingId)
         .maybeSingle();
 
@@ -44,14 +46,15 @@ function PrivateLessonsSuccess() {
     ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`حصة خصوصية - ${booking.subject}`)}&details=${encodeURIComponent("حجز منصة معلوم")}`
     : "#";
 
+  const confirmed = booking?.payment_status === "paid" && booking?.booking_status === "confirmed";
   return (
     <div className="py-16 lg:py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-success/30 bg-success/10 p-8 text-center">
-          <CheckCircle2 className="h-14 w-14 text-success mx-auto mb-4" />
-          <h1 className="text-3xl font-extrabold text-foreground mb-3">تم تأكيد حجزك بنجاح</h1>
+        <div className={`rounded-3xl border p-8 text-center ${confirmed ? "border-success/30 bg-success/10" : "border-[#F28A13]/40 bg-[#F28A13]/10"}`}>
+          {confirmed ? <CheckCircle2 className="h-14 w-14 text-success mx-auto mb-4" /> : <Clock3 className="h-14 w-14 text-[#F28A13] mx-auto mb-4" />}
+          <h1 className="text-3xl font-extrabold text-foreground mb-3">{confirmed ? "تم تأكيد حجزك بنجاح" : "تم استلام طلب الحجز — بانتظار الدفع"}</h1>
           <p className="text-muted-foreground mb-6">
-            تم تسجيل الحجز، وسيصلك تأكيد عبر البريد والإشعارات داخل المنصة.
+            {confirmed ? "تم الدفع وتأكيد الحجز، وسيصلك إشعار داخل المنصة." : "حجزك محفوظ ولن يُؤكَّد إلا بعد نجاح الدفع الإلكتروني أو اعتماد التحويل اليدوي من الإدارة."}
           </p>
 
           {booking && (
@@ -59,6 +62,7 @@ function PrivateLessonsSuccess() {
               <p className="text-sm text-muted-foreground mb-1">الطالب: <strong className="text-foreground">{booking.student_name}</strong></p>
               <p className="text-sm text-muted-foreground mb-1">المادة: <strong className="text-foreground">{booking.subject}</strong></p>
               <p className="text-sm text-muted-foreground mb-1">الموعد: <strong className="text-foreground">{booking.lesson_date || "-"} {booking.lesson_time || ""}</strong></p>
+              <p className="text-sm text-muted-foreground mb-1">حالة الدفع: <strong className="text-foreground">{confirmed ? "مدفوع ومؤكد" : "بانتظار الدفع / المراجعة"}</strong></p>
               <p className="text-sm text-muted-foreground">الإجمالي: <strong className="text-foreground">{booking.total_amount.toFixed(2)} ر.س</strong></p>
             </div>
           )}

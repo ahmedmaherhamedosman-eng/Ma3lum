@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import type { PrivateLessonPackage, PrivateLessonTeacher } from "@/lib/private-lessons";
+import { CreditCard, Landmark, ShieldCheck } from "lucide-react";
+import { ManualPaymentDialog } from "@/components/ManualPaymentDialog";
+import { useFawaterkCheckout } from "@/hooks/useFawaterkCheckout";
 
 export const Route = createFileRoute("/private-lessons/checkout")({
   head: () => ({ meta: [{ title: "تأكيد الحجز — معلوم" }] }),
@@ -24,7 +27,12 @@ function PrivateLessonsCheckout() {
   const [subject, setSubject] = useState("رياضيات");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [coupon, setCoupon] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"fawaterk" | "manual">("fawaterk");
+  const [manualAvailable, setManualAvailable] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [pendingBookingId, setPendingBookingId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const { openCheckout, loading: fawaterkLoading } = useFawaterkCheckout();
   const [isSaving, setIsSaving] = useState(false);
 
   const searchParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
@@ -72,6 +80,10 @@ function PrivateLessonsCheckout() {
           .maybeSingle(),
       ]);
 
+      setUserId(session.user.id);
+      const { data: transferSettings } = await (supabase as any)
+        .from("payment_transfer_settings").select("saudi_iban,stc_pay_number,egypt_account_number,instapay_address").limit(1).maybeSingle();
+      setManualAvailable(Boolean(transferSettings && (transferSettings.saudi_iban || transferSettings.stc_pay_number || transferSettings.egypt_account_number || transferSettings.instapay_address)));
       setStudentName(profileRes.data?.full_name || session.user.email?.split("@")[0] || "");
       setStudentPhone(profileRes.data?.phone || "");
       setEducationLevel(profileRes.data?.education_level || "ثانوي");
@@ -85,11 +97,8 @@ function PrivateLessonsCheckout() {
 
   const priceSummary = useMemo(() => {
     const price = packageRow?.price || 0;
-    const couponDiscount = coupon.trim().toUpperCase() === "MALOOM10" ? price * 0.1 : 0;
-    const subtotal = price - couponDiscount;
-    const total = subtotal;
-    return { price, couponDiscount, total, subtotal };
-  }, [coupon, packageRow?.price]);
+    return { price, total: price, subtotal: price };
+  }, [packageRow?.price]);
 
   const handleConfirm = async () => {
     if (!packageRow) return;
@@ -126,10 +135,10 @@ function PrivateLessonsCheckout() {
         duration_minutes: packageRow.duration_minutes,
         seats_left_snapshot: packageRow.seats_remaining,
         subtotal: Number(priceSummary.subtotal.toFixed(2)),
-        discount_amount: Number(priceSummary.couponDiscount.toFixed(2)),
+        discount_amount: 0,
         tax_amount: 0,
         total_amount: Number(priceSummary.total.toFixed(2)),
-        coupon_code: coupon || null,
+        coupon_code: null,
         payment_status: "pending",
         booking_status: "pending",
       })
@@ -142,21 +151,29 @@ function PrivateLessonsCheckout() {
       return;
     }
 
-    // Simulate successful payment flow for now and trigger post-payment actions.
-    await supabase
-      .from("private_lesson_bookings")
-      .update({ payment_status: "paid", booking_status: "confirmed" })
-      .eq("id", booking.id);
-
+    // Booking stays pending payment until Fawaterk webhook or manual approval.
+    setPendingBookingId(booking.id);
     await supabase.from("user_notifications").insert({
       user_id: session.user.id,
-      title: "تم تأكيد حجز الحصة الخصوصية",
-      message: `تم تأكيد حجزك في باقة ${packageRow.name} يوم ${date} الساعة ${time}.`,
+      title: "تم استلام طلب الحجز — بانتظار الدفع",
+      message: `طلب حجزك في باقة ${packageRow.name} بانتظار إتمام الدفع (${priceSummary.total.toFixed(2)} ر.س).`,
       link: "/dashboard",
     });
-
     setIsSaving(false);
-    navigate({ to: "/private-lessons/success", search: { bookingId: booking.id } });
+    if (paymentMethod === "manual") {
+      setManualOpen(true);
+      return;
+    }
+    await openCheckout({
+      kind: "package_booking",
+      bookingId: booking.id,
+      customerEmail: session.user.email || undefined,
+      successUrl: `${window.location.origin}/private-lessons/success?bookingId=${booking.id}`,
+      cancelUrl: `${window.location.origin}/private-lessons/success?bookingId=${booking.id}`,
+    });
+    // If Fawaterk is not activated yet, openCheckout shows the error and the
+    // booking remains saved as pending payment (never marked paid).
+    toast.info("حجزك محفوظ بانتظار الدفع", { description: "لو تعذّر الدفع الإلكتروني الآن، جرّب التحويل اليدوي أو تواصل مع الإدارة." });
   };
 
   if (loading) {
@@ -206,22 +223,41 @@ function PrivateLessonsCheckout() {
             )}
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="كوبون الخصم">
-              <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="مثال: MALOOM10" dir="ltr" />
-            </Field>
+          <div className="space-y-3">
+            <p className="text-sm font-bold">وسيلة الدفع</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <button type="button" onClick={() => setPaymentMethod("fawaterk")} className={`flex items-center gap-3 rounded-2xl border p-4 text-start transition ${paymentMethod === "fawaterk" ? "border-[#087BC0] bg-[#087BC0]/10 ring-1 ring-[#087BC0]/40" : "border-border hover:bg-muted/50"}`}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#13B9CE] to-[#102F78] text-white shadow-md"><CreditCard className="h-5 w-5" /></span>
+                <span><span className="block font-bold">الدفع الإلكتروني</span><span className="text-xs text-muted-foreground">بطاقة / محفظة عبر فواتيرك</span></span>
+              </button>
+              <button type="button" disabled={!manualAvailable} onClick={() => setPaymentMethod("manual")} className={`flex items-center gap-3 rounded-2xl border p-4 text-start transition disabled:cursor-not-allowed disabled:opacity-50 ${paymentMethod === "manual" ? "border-[#F28A13] bg-[#F28A13]/10 ring-1 ring-[#F28A13]/40" : "border-border hover:bg-muted/50"}`}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F28A13] to-[#087BC0] text-white shadow-md"><Landmark className="h-5 w-5" /></span>
+                <span><span className="block font-bold">تحويل يدوي</span><span className="text-xs text-muted-foreground">{manualAvailable ? "بنك / STC Pay / InstaPay مع رفع الإيصال" : "غير مهيأ حاليًا من الإدارة"}</span></span>
+              </button>
+            </div>
             <div className="rounded-xl border border-border bg-background p-3 text-sm">
-              <p className="flex justify-between"><span>السعر</span><strong>{priceSummary.price.toFixed(2)} ر.س</strong></p>
-              <p className="flex justify-between text-success"><span>الخصم</span><strong>-{priceSummary.couponDiscount.toFixed(2)} ر.س</strong></p>
-              <p className="mt-2 pt-2 border-t border-border flex justify-between text-base font-bold"><span>الإجمالي</span><strong>{priceSummary.total.toFixed(2)} ر.س</strong></p>
+              <p className="flex justify-between"><span>سعر الباقة</span><strong>{priceSummary.price.toFixed(2)} ر.س</strong></p>
+              <p className="mt-2 pt-2 border-t border-border flex justify-between text-base font-bold"><span>الإجمالي المستحق</span><strong>{priceSummary.total.toFixed(2)} ر.س</strong></p>
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-[#087BC0]" /> لن يُؤكَّد الحجز إلا بعد نجاح الدفع أو اعتماد التحويل من الإدارة.</p>
             </div>
           </div>
 
-          <Button onClick={handleConfirm} size="lg" className="w-full" disabled={isSaving}>
-            {isSaving ? "جاري التأكيد..." : "تأكيد الحجز والدفع"}
+          <Button onClick={handleConfirm} size="lg" className="w-full" disabled={isSaving || fawaterkLoading}>
+            {isSaving || fawaterkLoading ? "جاري تجهيز الدفع..." : paymentMethod === "manual" ? "تأكيد الحجز والتحويل" : "تأكيد الحجز والدفع الإلكتروني"}
           </Button>
         </div>
       </div>
+      <ManualPaymentDialog
+        open={manualOpen}
+        onClose={() => { setManualOpen(false); if (pendingBookingId) navigate({ to: "/private-lessons/success", search: { bookingId: pendingBookingId } }); }}
+        userId={userId}
+        kind="package"
+        bookingId={pendingBookingId || undefined}
+        itemTitle={packageRow.name}
+        amount={priceSummary.total}
+        currency="SAR"
+        onSubmitted={() => { if (pendingBookingId) navigate({ to: "/private-lessons/success", search: { bookingId: pendingBookingId } }); }}
+      />
     </div>
   );
 }

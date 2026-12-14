@@ -87,9 +87,8 @@ function PrivateLessonsCheckout() {
     const price = packageRow?.price || 0;
     const couponDiscount = coupon.trim().toUpperCase() === "MALOOM10" ? price * 0.1 : 0;
     const subtotal = price - couponDiscount;
-    const tax = subtotal * 0.15;
-    const total = subtotal + tax;
-    return { price, couponDiscount, tax, total, subtotal };
+    const total = subtotal;
+    return { price, couponDiscount, total, subtotal };
   }, [coupon, packageRow?.price]);
 
   const handleConfirm = async () => {
@@ -128,7 +127,7 @@ function PrivateLessonsCheckout() {
         seats_left_snapshot: packageRow.seats_remaining,
         subtotal: Number(priceSummary.subtotal.toFixed(2)),
         discount_amount: Number(priceSummary.couponDiscount.toFixed(2)),
-        tax_amount: Number(priceSummary.tax.toFixed(2)),
+        tax_amount: 0,
         total_amount: Number(priceSummary.total.toFixed(2)),
         coupon_code: coupon || null,
         payment_status: "pending",
@@ -214,7 +213,6 @@ function PrivateLessonsCheckout() {
             <div className="rounded-xl border border-border bg-background p-3 text-sm">
               <p className="flex justify-between"><span>السعر</span><strong>{priceSummary.price.toFixed(2)} ر.س</strong></p>
               <p className="flex justify-between text-success"><span>الخصم</span><strong>-{priceSummary.couponDiscount.toFixed(2)} ر.س</strong></p>
-              <p className="flex justify-between"><span>الضريبة</span><strong>{priceSummary.tax.toFixed(2)} ر.س</strong></p>
               <p className="mt-2 pt-2 border-t border-border flex justify-between text-base font-bold"><span>الإجمالي</span><strong>{priceSummary.total.toFixed(2)} ر.س</strong></p>
             </div>
           </div>

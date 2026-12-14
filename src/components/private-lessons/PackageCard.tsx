@@ -62,10 +62,11 @@ export default function PackageCard({ pkg }:{pkg:Package}){
     finally{ setLoading(false) }
   }
 
-  const handleWhatsAppBooking = () => {
-    const message = `أريد حجز باقة ${pkg.name}. أود الاستفسار عن التفاصيل والتأكيد على الموعد.`
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
-  }
+  // Native anchor href (not window.open) so popup blockers / PWA shells
+  // cannot swallow the tap; wa.me deep-links into WhatsApp on mobile.
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    `أريد حجز باقة ${pkg.name}. أود الاستفسار عن التفاصيل والتأكيد على الموعد.`,
+  )}`
 
   const { Icon } = theme
   return (
@@ -210,15 +211,16 @@ export default function PackageCard({ pkg }:{pkg:Package}){
             {!loading && <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />}
           </button>
 
-          <button
-            type="button"
-            onClick={handleWhatsAppBooking}
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
             aria-label={`الحجز عبر الواتساب ${pkg.name}`}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400"
+            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13B9CE] dark:text-emerald-400 dark:hover:bg-emerald-500/10"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             استفسر عبر واتساب
-          </button>
+          </a>
         </div>
       </div>
     </article>

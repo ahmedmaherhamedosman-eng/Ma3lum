@@ -9,16 +9,17 @@ interface UseSteppedCarouselOptions {
 
 /**
  * Provides smooth stepped horizontal auto-scrolling (one card per interval)
- * with pause-on-hover/touch and seamless infinite loop wrapping.
+ * with pause-on-hover/touch, viewport visibility gating, and seamless infinite loop wrapping.
  */
 export function useSteppedCarousel({
   shouldLoop,
   cardStep,
-  intervalMs = 2400,
+  intervalMs = 2800,
   resetKey,
 }: UseSteppedCarouselOptions) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(false);
+  const inViewRef = useRef(true);
   const [isPaused, setIsPausedState] = useState(false);
 
   const setPaused = (next: boolean) => {
@@ -47,19 +48,33 @@ export function useSteppedCarousel({
     if (el) {
       el.scrollLeft = 0;
     }
-    if (!shouldLoop) return;
+    if (!shouldLoop || !el) return;
 
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          inViewRef.current = entries[0]?.isIntersecting ?? true;
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(el);
+    }
+
     const timerId = window.setInterval(() => {
-      if (pausedRef.current || document.hidden) return;
+      if (pausedRef.current || !inViewRef.current || document.hidden) return;
       scrollByCard(1);
     }, intervalMs);
 
-    return () => window.clearInterval(timerId);
+    return () => {
+      window.clearInterval(timerId);
+      observer?.disconnect();
+    };
   }, [shouldLoop, cardStep, intervalMs, resetKey]);
 
   return {

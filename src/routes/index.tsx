@@ -254,8 +254,8 @@ function HomePage() {
       <section className="relative isolate overflow-hidden">
         <div className="hero-reference relative min-h-[500px] sm:min-h-[620px] lg:min-h-[720px] flex items-center">
           {/* Decorative background blobs */}
-          <div className="absolute top-0 -start-20 w-96 h-96 bg-warm/15 rounded-full blur-3xl pointer-events-none animate-pulse" />
-          <div className="absolute bottom-0 -end-20 w-[34rem] h-[34rem] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 -start-20 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.16)_0%,transparent_70%)] pointer-events-none" />
+          <div className="absolute bottom-0 -end-20 w-[34rem] h-[34rem] rounded-full bg-[radial-gradient(circle,rgba(36,85,184,0.12)_0%,transparent_70%)] pointer-events-none" />
           <div className="absolute inset-0 opacity-40 bg-dots brand-flight-lines pointer-events-none" />
 
           <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 py-14 sm:py-24 lg:py-32 w-full">
@@ -474,9 +474,9 @@ function HomePage() {
       <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="relative gradient-hero rounded-3xl p-12 md:p-16 text-center overflow-hidden">
-            {/* Decorative elements */}
-            <div className="absolute top-0 -end-20 w-64 h-64 bg-warm/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 -start-20 w-64 h-64 bg-primary-foreground/10 rounded-full blur-3xl pointer-events-none" />
+            {/* Decorative elements (lightweight radial gradients) */}
+            <div className="absolute top-0 -end-20 w-64 h-64 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.22)_0%,transparent_70%)] pointer-events-none" />
+            <div className="absolute bottom-0 -start-20 w-64 h-64 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,transparent_70%)] pointer-events-none" />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.05),transparent_70%)] pointer-events-none" />
 
             <div className="relative">

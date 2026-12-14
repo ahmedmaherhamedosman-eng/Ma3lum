@@ -29,7 +29,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
   const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
     shouldLoop,
     cardStep: 344,
-    intervalMs: 2400,
+    intervalMs: 2800,
     resetKey: courses,
   });
 
@@ -73,7 +73,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
         type="button"
         onClick={() => scrollByCard(1)}
         aria-label="الكورسات التالية"
-        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -81,7 +81,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
         type="button"
         onClick={() => scrollByCard(-1)}
         aria-label="الكورسات السابقة"
-        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
       >
         <ChevronRight className="h-5 w-5" />
       </button>

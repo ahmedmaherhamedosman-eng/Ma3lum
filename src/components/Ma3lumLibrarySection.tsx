@@ -17,7 +17,7 @@ export function Ma3lumLibrarySection({ books }: Ma3lumLibrarySectionProps) {
   const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
     shouldLoop,
     cardStep: 294,
-    intervalMs: 2400,
+    intervalMs: 3200,
     resetKey: books.length,
   });
 
@@ -25,9 +25,9 @@ export function Ma3lumLibrarySection({ books }: Ma3lumLibrarySectionProps) {
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">
-      {/* Subtle decorative accents */}
-      <div className="pointer-events-none absolute -top-24 -start-24 w-72 h-72 rounded-full bg-[#2455B8]/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -end-24 w-72 h-72 rounded-full bg-[#F28B19]/10 blur-3xl" />
+      {/* Subtle decorative accents (lightweight radial gradients, zero blur filter) */}
+      <div className="pointer-events-none absolute -top-24 -start-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(36,85,184,0.12)_0%,transparent_70%)]" />
+      <div className="pointer-events-none absolute -bottom-24 -end-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.12)_0%,transparent_70%)]" />
 
       <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
         {/* Header */}

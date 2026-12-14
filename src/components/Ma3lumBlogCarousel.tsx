@@ -35,7 +35,7 @@ export function Ma3lumBlogCarousel({
   const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
     shouldLoop,
     cardStep: 294,
-    intervalMs: 2400,
+    intervalMs: 3600,
     resetKey: posts.length,
   });
 
@@ -43,8 +43,8 @@ export function Ma3lumBlogCarousel({
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 -end-24 w-72 h-72 rounded-full bg-[#2455B8]/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -start-24 w-72 h-72 rounded-full bg-[#F28B19]/10 blur-3xl" />
+      <div className="pointer-events-none hidden sm:block absolute -top-24 -end-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(36,85,184,0.12)_0%,transparent_70%)]" />
+      <div className="pointer-events-none hidden sm:block absolute -bottom-24 -start-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.12)_0%,transparent_70%)]" />
 
       <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
@@ -95,7 +95,7 @@ export function Ma3lumBlogCarousel({
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label="المقالات التالية"
-              className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+              className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -103,7 +103,7 @@ export function Ma3lumBlogCarousel({
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label="المقالات السابقة"
-              className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+              className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

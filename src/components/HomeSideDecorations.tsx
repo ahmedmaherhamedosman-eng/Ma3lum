@@ -6,7 +6,7 @@ export function HomeSideDecorations() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-y-0 inset-x-0 z-10 hidden overflow-hidden select-none xl:block"
+      className="pointer-events-none fixed inset-y-0 inset-x-0 z-10 hidden overflow-hidden select-none transform-gpu xl:block"
     >
       {/* RIGHT SIDE MARGIN DECORATIONS */}
       <div className="absolute right-3 top-28 flex flex-col items-center gap-24 2xl:right-6">

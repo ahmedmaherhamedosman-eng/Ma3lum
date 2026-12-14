@@ -22,7 +22,7 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
   const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
     shouldLoop,
     cardStep: 334,
-    intervalMs: 2400,
+    intervalMs: 4000,
     resetKey: features.length,
   });
 
@@ -38,7 +38,7 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
         type="button"
         onClick={() => scrollByCard(1)}
         aria-label="الميزة التالية"
-        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+        className="hidden md:flex absolute -end-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -46,7 +46,7 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
         type="button"
         onClick={() => scrollByCard(-1)}
         aria-label="الميزة السابقة"
-        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#17275B] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
+        className="hidden md:flex absolute -start-4 top-1/2 z-20 -translate-y-1/2 h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#17275B] shadow-md transition-transform hover:scale-105 hover:border-[#2455B8]/40 hover:text-[#2455B8] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
@@ -71,12 +71,9 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
               className="w-[285px] sm:w-[310px] shrink-0"
             >
               <article
-                className={`group relative flex h-full min-h-[235px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-800 dark:bg-card ${feature.hoverBorder}`}
+                className={`group relative flex h-full min-h-[235px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-card ${feature.hoverBorder}`}
               >
                 <div className={`absolute inset-x-0 top-0 h-1 ${feature.accentBar}`} />
-                <div
-                  className={`pointer-events-none absolute -top-10 -end-10 h-32 w-32 rounded-full blur-2xl transition-colors duration-300 ${feature.glow}`}
-                />
 
                 <div className="relative mb-5 flex items-center justify-between">
                   <div

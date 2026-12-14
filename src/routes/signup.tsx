@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ARAB_COUNTRIES, getCountryByCode } from "@/lib/arab-countries";
-import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
+import { AuthChipIcon, AuthLayout, GoogleIcon, translateAuthError, type AuthChipTone } from "@/components/AuthLayout";
 import {
   CheckCircle2,
   Eye,
@@ -38,9 +38,9 @@ export const Route = createFileRoute("/signup")({
 });
 
 const accountTypes = [
-  { value: "student", label: "طالب", icon: GraduationCap },
-  { value: "teacher", label: "معلم", icon: Presentation },
-  { value: "parent", label: "ولي أمر", icon: Users },
+  { value: "student", label: "طالب", icon: GraduationCap, tone: "blue" as AuthChipTone },
+  { value: "teacher", label: "معلم", icon: Presentation, tone: "orange" as AuthChipTone },
+  { value: "parent", label: "ولي أمر", icon: Users, tone: "cyan" as AuthChipTone },
 ] as const;
 
 function getPasswordStrength(password: string): { score: number; label: string; color: string } {
@@ -155,7 +155,7 @@ function SignupPage() {
       <div className="min-h-[80vh] flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center bg-card rounded-3xl border border-border p-8 shadow-elegant">
           <div className="mx-auto w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4">
-            <CheckCircle2 className="h-9 w-9 text-emerald-500" />
+            <AuthChipIcon icon={CheckCircle2} tone="emerald" className="h-12 w-12 rounded-2xl" iconClassName="h-7 w-7" />
           </div>
           <h2 className="text-xl font-extrabold text-foreground mb-2">تم إنشاء الحساب بنجاح!</h2>
           <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
@@ -205,7 +205,7 @@ function SignupPage() {
         <div className="space-y-2">
           <Label>نوع الحساب</Label>
           <div className="grid grid-cols-3 gap-2">
-            {accountTypes.map(({ value, label, icon: TypeIcon }) => {
+            {accountTypes.map(({ value, label, icon: TypeIcon, tone }) => {
               const selected = userType === value;
               return (
                 <button
@@ -220,7 +220,7 @@ function SignupPage() {
                   }`}
                 >
                   {selected && <span className="absolute -top-2 -end-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow-md ring-2 ring-white dark:ring-slate-900"><CheckCircle2 className="h-3.5 w-3.5" /></span>}
-                  <TypeIcon className="h-5 w-5" strokeWidth={selected ? 2.6 : 2} />
+                  <AuthChipIcon icon={TypeIcon} tone={tone} className={`h-10 w-10 rounded-xl ${selected ? "ring-2 ring-white/80 scale-105" : ""}`} iconClassName="h-5 w-5" />
                   <span>{label}</span>
                 </button>
               );
@@ -231,7 +231,7 @@ function SignupPage() {
         <div className="space-y-2">
           <Label htmlFor="fullName">الاسم الكامل</Label>
           <div className="relative">
-            <UserIcon className="h-4 w-4 text-muted-foreground absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={UserIcon} tone="violet" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               id="fullName"
               type="text"
@@ -240,7 +240,7 @@ function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               required
               maxLength={100}
-              className="ps-10 h-11 rounded-xl"
+              className="ps-12 h-11 rounded-xl"
             />
           </div>
         </div>
@@ -305,7 +305,7 @@ function SignupPage() {
         <div className="space-y-2">
           <Label htmlFor="email">البريد الإلكتروني</Label>
           <div className="relative">
-            <Mail className="h-4 w-4 text-muted-foreground absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Mail} tone="blue" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               id="email"
               type="email"
@@ -314,7 +314,7 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               dir="ltr"
-              className="text-left ps-3.5 pe-10 h-11 rounded-xl"
+              className="text-left pl-3.5 pr-12 h-11 rounded-xl"
             />
           </div>
         </div>
@@ -326,11 +326,11 @@ function SignupPage() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute left-2 top-1/2 -translate-y-1/2 transition-transform hover:scale-105"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <AuthChipIcon icon={showPassword ? EyeOff : Eye} tone="cyan" />
             </button>
-            <Lock className="h-4 w-4 text-muted-foreground absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Lock} tone="orange" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -339,7 +339,7 @@ function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="text-left ps-10 pe-10 h-11 rounded-xl"
+              className="text-left pl-12 pr-12 h-11 rounded-xl"
               minLength={6}
             />
           </div>
@@ -364,24 +364,24 @@ function SignupPage() {
 
         {userType==="teacher" && (
           <section className="space-y-4 rounded-3xl border-2 border-[#13B9CE]/40 bg-gradient-to-b from-[#102F78]/5 via-[#087BC0]/5 to-[#F28A13]/10 p-4 sm:p-5">
-            <div className="flex items-start gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-lg"><Briefcase className="h-5 w-5"/></div><div><h2 className="font-extrabold text-[#102F78]">بيانات المعلم</h2><p className="text-xs leading-5 text-muted-foreground">تُحفظ كطلب انضمام قيد المراجعة، ولن تُفعّل صلاحيات التدريس قبل اعتماد الإدارة.</p></div><Sparkles className="ms-auto h-5 w-5 text-[#F28A13]"/></div>
+            <div className="flex items-start gap-3"><AuthChipIcon icon={Briefcase} tone="blue" className="h-11 w-11 rounded-2xl" iconClassName="h-5 w-5" /><div><h2 className="font-extrabold text-[#102F78]">بيانات المعلم</h2><p className="text-xs leading-5 text-muted-foreground">تُحفظ كطلب انضمام قيد المراجعة، ولن تُفعّل صلاحيات التدريس قبل اعتماد الإدارة.</p></div><AuthChipIcon icon={Sparkles} tone="orange" className="ms-auto h-9 w-9 rounded-xl" iconClassName="h-5 w-5" /></div>
             <div className="grid sm:grid-cols-2 gap-3">
               {[["specialization","التخصص العلمي *","مثال: فيزياء"],["subjects","المواد التي تدرّسها *","مثال: فيزياء تحصيلي وSAAT"],["levels","المراحل الدراسية *","ابتدائي, متوسط, ثانوي"],["experience","سنوات الخبرة *","5"],["qualification","المؤهل العلمي *","بكالوريوس / ماجستير"],["university","الجامعة *","اسم الجامعة"],["city","المدينة *","الرياض"]].map(([k,label,ph])=>(
                 <div key={k} className="space-y-1.5"><Label>{label}</Label><Input value={(teacher as Record<string,string>)[k]} onChange={e=>setT(k,e.target.value)} placeholder={ph} type={k==="experience"?"number":"text"} min={k==="experience"?0:undefined} className="h-11 rounded-xl bg-white/80"/></div>
               ))}
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-[#087BC0]"/>تاريخ الميلاد *</Label><Input type="date" value={teacher.birthDate} onChange={e=>setT("birthDate",e.target.value)} className="h-11 rounded-xl bg-white/80"/></div>
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={CalendarDays} tone="cyan" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />تاريخ الميلاد *</Label><Input type="date" value={teacher.birthDate} onChange={e=>setT("birthDate",e.target.value)} className="h-11 rounded-xl bg-white/80"/></div>
             </div>
             <div className="space-y-1.5"><Label>نبذة مهنية *</Label><Textarea value={teacher.bio} onChange={e=>setT("bio",e.target.value)} rows={4} placeholder="خبرتك، أسلوبك في التدريس، وأهم إنجازاتك" className="rounded-xl bg-white/80"/></div>
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><ImagePlus className="h-4 w-4 text-[#087BC0]"/>الصورة الشخصية</Label><Input type="file" accept="image/*" onChange={e=>setPhotoFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.photoUrl} onChange={e=>setT("photoUrl",e.target.value)} placeholder="أو رابط الصورة (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
-              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><FileText className="h-4 w-4 text-[#F28A13]"/>السيرة الذاتية CV</Label><Input type="file" accept=".pdf,.doc,.docx" onChange={e=>setCvFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.cvUrl} onChange={e=>setT("cvUrl",e.target.value)} placeholder="أو رابط السيرة الذاتية (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={ImagePlus} tone="violet" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />الصورة الشخصية</Label><Input type="file" accept="image/*" onChange={e=>setPhotoFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.photoUrl} onChange={e=>setT("photoUrl",e.target.value)} placeholder="أو رابط الصورة (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><AuthChipIcon icon={FileText} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />السيرة الذاتية CV</Label><Input type="file" accept=".pdf,.doc,.docx" onChange={e=>setCvFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.cvUrl} onChange={e=>setT("cvUrl",e.target.value)} placeholder="أو رابط السيرة الذاتية (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
             </div>
             <div className="space-y-1.5"><Label>الأوقات المتاحة للتدريس</Label><Input value={teacher.availability} onChange={e=>setT("availability",e.target.value)} placeholder="مثال: الأحد إلى الخميس من 6 إلى 10 مساءً" className="h-11 rounded-xl bg-white/80"/></div>
           </section>
         )}
 
         <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
-          <UserPlus className="h-4 w-4" />
+          <AuthChipIcon icon={UserPlus} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
           {loading ? "جاري إنشاء الحساب..." : userType==="teacher" ? "إنشاء الحساب وإرسال طلب المعلم" : "إنشاء حساب مجاني"}
         </Button>
       </form>

@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
+import { AuthChipIcon, AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
 import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
@@ -170,7 +170,7 @@ function LoginPage() {
         <div className="space-y-2">
           <Label htmlFor="email">البريد الإلكتروني أو اسم المستخدم</Label>
           <div className="relative">
-            <Mail className="h-4 w-4 text-muted-foreground absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Mail} tone="blue" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               id="email"
               type="text"
@@ -180,7 +180,7 @@ function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               dir="ltr"
-              className="text-left ps-3.5 pe-10 h-11 rounded-xl"
+              className="text-left pl-3.5 pr-12 h-11 rounded-xl"
             />
           </div>
         </div>
@@ -197,11 +197,11 @@ function LoginPage() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-              className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute left-2 top-1/2 -translate-y-1/2 transition-transform hover:scale-105"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <AuthChipIcon icon={showPassword ? EyeOff : Eye} tone="cyan" />
             </button>
-            <Lock className="h-4 w-4 text-muted-foreground absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AuthChipIcon icon={Lock} tone="orange" className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -210,14 +210,14 @@ function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="text-left ps-10 pe-10 h-11 rounded-xl"
+              className="text-left pl-12 pr-12 h-11 rounded-xl"
               minLength={6}
             />
           </div>
         </div>
 
         <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
-          <LogIn className="h-4 w-4" />
+          <AuthChipIcon icon={LogIn} tone="orange" className="h-7 w-7 rounded-lg" iconClassName="h-4 w-4" />
           {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
         </Button>
       </form>

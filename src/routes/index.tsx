@@ -172,6 +172,7 @@ function HomePage() {
   const [specialties, setSpecialties] = useState<SpecialtyRow[]>([]);
   const [teachers, setTeachers] = useState<TeacherProfileRow[]>([]);
   const [books, setBooks] = useState<LibraryBook[]>(() => readCache<LibraryBook[]>("home-books") || []);
+  const [loadingBooks, setLoadingBooks] = useState(() => !readCache("home-books"));
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
@@ -250,6 +251,7 @@ function HomePage() {
         if (!mounted) return;
         setBooks((data as LibraryBook[] | null) || []);
         writeCache("home-books", data || []);
+        setLoadingBooks(false);
       });
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session || !mounted) return;
@@ -399,10 +401,29 @@ function HomePage() {
           </div>
 
           {loadingCourses ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="جارٍ تحميل الكورسات">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-80 rounded-2xl" />
-              ))}
+            <div aria-busy="true" aria-label="جارٍ تحميل الكورسات">
+              <div className="mb-6 flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <Skeleton className="h-9 flex-1 rounded-xl" />
+                <Skeleton className="hidden h-9 w-28 rounded-xl sm:block" />
+                <Skeleton className="hidden h-9 w-28 rounded-xl md:block" />
+              </div>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-800 dark:bg-slate-900">
+                    <Skeleton className="h-44 w-full rounded-none" />
+                    <div className="space-y-3 p-4">
+                      <Skeleton className="h-4 w-1/3" />
+                      <Skeleton className="h-5 w-11/12" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-2/3" />
+                      <div className="flex items-center justify-between pt-2">
+                        <Skeleton className="h-9 w-24 rounded-xl" />
+                        <Skeleton className="h-6 w-16" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : courses.length === 0 ? (
             <div className="bg-card rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
@@ -447,15 +468,30 @@ function HomePage() {
       </section>
 
       {/* Ma3lum Library */}
-      <Ma3lumLibrarySection books={books} />
+      <Ma3lumLibrarySection books={books} loading={loadingBooks} />
 
       {/* Latest Posts */}
       {loadingPosts && posts.length === 0 ? (
-        <section className="py-16" aria-busy="true" aria-label="جارٍ تحميل المقالات">
-          <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-80 rounded-2xl" />
-            ))}
+        <section className="relative overflow-hidden py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40" aria-busy="true" aria-label="جارٍ تحميل المقالات">
+          <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 space-y-3">
+              <Skeleton className="h-7 w-40 rounded-full" />
+              <Skeleton className="h-10 w-72 max-w-full" />
+              <Skeleton className="h-5 w-96 max-w-full" />
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-800 dark:bg-slate-900">
+                  <Skeleton className="h-56 w-full rounded-none" />
+                  <div className="space-y-3 p-4">
+                    <Skeleton className="h-5 w-11/12" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       ) : (

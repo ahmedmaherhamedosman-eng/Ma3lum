@@ -114,7 +114,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-slate-900 shadow-[0_4px_24px_rgb(15_23_42_/_0.05)]">
       <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-2 xl:grid xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-3">
           {/* Brand */}
           <Link
             to="/"
@@ -127,7 +127,7 @@ export function Header() {
           {/* Desktop Navigation */}
           <nav
             aria-label={t("nav.menu")}
-            className="hidden lg:flex items-center gap-1 rounded-2xl border border-border/60 bg-muted/40 p-1 xl:justify-self-center"
+            className="hidden lg:flex min-w-0 items-center gap-0.5 rounded-2xl border border-border/60 bg-muted/40 p-1 xl:justify-self-center 2xl:gap-1"
           >
             {primaryLinks.map((link) => {
               const active = location.pathname === link.to;
@@ -135,7 +135,7 @@ export function Header() {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`whitespace-nowrap px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all ${
+                  className={`whitespace-nowrap px-2.5 py-1.5 rounded-xl text-sm font-medium transition-all 2xl:px-3.5 ${
                     active
                       ? "bg-card text-primary shadow-sm font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
@@ -150,7 +150,7 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={`whitespace-nowrap px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-1 ${
+                  className={`whitespace-nowrap px-2.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-1 2xl:px-3.5 ${
                     isMoreActive
                       ? "bg-card text-primary shadow-sm font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
@@ -187,7 +187,7 @@ export function Header() {
           </nav>
 
           {/* Desktop Actions & Account */}
-          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 min-w-0 xl:justify-self-end">
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0 min-w-0 max-w-full xl:justify-self-end 2xl:gap-2">
             {/* Social Links */}
             <div
               className="hidden 2xl:flex items-center gap-1 pe-1"
@@ -208,7 +208,7 @@ export function Header() {
               ))}
             </div>
 
-            <InstallAppButton variant="compact" />
+            <span className="hidden 2xl:inline-flex"><InstallAppButton variant="compact" /></span>
             <LanguageSwitcher />
 
             <DropdownMenu open={searchOpen} onOpenChange={setSearchOpen}>
@@ -281,21 +281,21 @@ export function Header() {
                   <Link to="/admin">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 font-semibold">
                       <ShieldCheck className="h-4 w-4" />
-                      <span>{t("nav.admin")}</span>
+                      <span className="hidden 2xl:inline">{t("nav.admin")}</span>
                     </Button>
                   </Link>
                 ) : isInstructor ? (
                   <Link to="/instructor/students">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 font-semibold">
                       <Presentation className="h-4 w-4" />
-                      <span>لوحة المعلم</span>
+                      <span className="hidden 2xl:inline">لوحة المعلم</span>
                     </Button>
                   </Link>
                 ) : (
                   <Link to="/dashboard">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl">
                       <LayoutDashboard className="h-4 w-4 text-primary" />
-                      <span>{t("nav.dashboard")}</span>
+                      <span className="hidden 2xl:inline">{t("nav.dashboard")}</span>
                     </Button>
                   </Link>
                 )}

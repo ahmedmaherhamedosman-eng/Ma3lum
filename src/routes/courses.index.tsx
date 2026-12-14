@@ -150,10 +150,22 @@ function CoursesIndexPage() {
 
         {loading ? (
           <>
-          <Skeleton className="mb-6 h-14 w-full rounded-2xl" />
+          <div className="mb-6 flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"><Skeleton className="h-9 flex-1 rounded-xl" /><Skeleton className="hidden h-9 w-28 rounded-xl sm:block" /><Skeleton className="hidden h-9 w-28 rounded-xl md:block" /></div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="جارٍ تحميل الكورسات">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
-              <Skeleton key={item} className="h-80 rounded-2xl" />
+              <div key={item} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <Skeleton className="h-44 w-full rounded-none" />
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-5 w-11/12" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <div className="flex items-center justify-between pt-2">
+                    <Skeleton className="h-9 w-24 rounded-xl" />
+                    <Skeleton className="h-6 w-16" />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
           </>

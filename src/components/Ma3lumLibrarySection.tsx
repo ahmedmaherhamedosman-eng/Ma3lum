@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/currency";
 import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
 import type { Tables } from "@/integrations/supabase/types";
@@ -9,9 +10,10 @@ export type LibraryBook = Tables<"books">;
 
 interface Ma3lumLibrarySectionProps {
   books: LibraryBook[];
+  loading?: boolean;
 }
 
-export function Ma3lumLibrarySection({ books }: Ma3lumLibrarySectionProps) {
+export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySectionProps) {
   const shouldLoop = books.length >= 3;
   const items = shouldLoop ? [...books, ...books] : books;
   const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
@@ -21,7 +23,32 @@ export function Ma3lumLibrarySection({ books }: Ma3lumLibrarySectionProps) {
     resetKey: books.length,
   });
 
-  if (books.length === 0) return null;
+  if (books.length === 0) {
+    if (!loading) return null;
+    return (
+      <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden" aria-busy="true" aria-label="جارٍ تحميل المكتبة">
+        <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 space-y-3">
+            <Skeleton className="h-7 w-40 rounded-full" />
+            <Skeleton className="h-10 w-56 max-w-full" />
+            <Skeleton className="h-5 w-96 max-w-full" />
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <Skeleton className="h-56 w-full rounded-none" />
+                <div className="space-y-3 p-4">
+                  <Skeleton className="h-5 w-11/12" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">

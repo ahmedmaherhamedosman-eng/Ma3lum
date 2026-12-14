@@ -60,7 +60,9 @@ export default function PackagesSection(){
   },[fetchPackages])
 
 
-  if (!loading && !error && packages && packages.length === 0) return null;
+  // Render nothing until packages actually exist: no title/skeleton flash
+  // on the homepage when the section turns out to be empty.
+  if (!packages || packages.length === 0) return null;
 
   return (
     <section className="py-12 lg:py-16">

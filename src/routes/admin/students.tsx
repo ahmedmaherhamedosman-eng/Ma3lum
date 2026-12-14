@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Eye, Link2, Pencil, RefreshCw, Search, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPaged } from "@/lib/paged-fetch";
 import { formatPrice } from "@/lib/currency";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -122,16 +123,11 @@ function AdminStudents() {
     const adminIds = new Set((adminRoles || []).map((row) => row.user_id));
     const [profilesRes, enrollRes, paymentsRes, lessonsRes, progressRes, coursesRes, teachersRes, linksRes] =
       await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, user_id, full_name, education_level, user_type, age, phone, country, avatar_url, created_at")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("enrollments")
-          .select("user_id, course_id, progress_percentage, completed, enrolled_at, last_lesson_id, courses(title)"),
-        supabase.from("payments").select("user_id, amount").eq("status", "completed"),
-        supabase.from("lessons").select("id, title"),
-        supabase.from("lesson_progress").select("user_id, last_watched_at"),
+        fetchAllPaged((from, to) => supabase.from("profiles").select("id, user_id, full_name, education_level, user_type, age, phone, country, avatar_url, created_at").order("created_at", { ascending: false }).range(from, to)).then((data) => ({ data })),
+        fetchAllPaged((from, to) => supabase.from("enrollments").select("user_id, course_id, progress_percentage, completed, enrolled_at, last_lesson_id, courses(title)").range(from, to)).then((data) => ({ data })),
+        fetchAllPaged((from, to) => supabase.from("payments").select("user_id, amount").eq("status", "completed").range(from, to)).then((data) => ({ data })),
+        fetchAllPaged((from, to) => supabase.from("lessons").select("id, title").range(from, to)).then((data) => ({ data })),
+        fetchAllPaged((from, to) => supabase.from("lesson_progress").select("user_id, last_watched_at").range(from, to)).then((data) => ({ data })),
         supabase.from("courses").select("id, title").order("title"),
         supabase
           .from("teacher_applications")

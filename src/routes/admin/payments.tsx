@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPrice } from "@/lib/currency";
+import { fetchAllPaged } from "@/lib/paged-fetch";
 import type { TransferSettings } from "@/components/ManualPaymentDialog";
 
 export const Route = createFileRoute("/admin/payments")({
@@ -112,17 +113,17 @@ function AdminPayments() {
 
   const load = async () => {
     setLoading(true);
-    const [{ data: pays }, { data: manualData }, { data: settingsData }] = await Promise.all([
-      supabase.from("payments").select("*").order("created_at", { ascending: false }),
+    const [pays, manualData, { data: settingsData }] = await Promise.all([
+      fetchAllPaged((from, to) => supabase.from("payments").select("*").order("created_at", { ascending: false }).range(from, to)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any).from("manual_payment_requests").select("*").order("created_at", { ascending: false }),
+      fetchAllPaged((from, to) => (supabase as any).from("manual_payment_requests").select("*").order("created_at", { ascending: false }).range(from, to)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase as any).from("payment_transfer_settings").select("*").limit(1).maybeSingle(),
     ]);
 
     if (settingsData) setSettings(settingsData as TransferSettings);
 
-    const manualRows = (manualData as ManualPaymentRequestRow[] | null) || [];
+    const manualRows = (manualData as ManualPaymentRequestRow[]) || [];
     const payRows = pays || [];
 
     const allCourseIds = [

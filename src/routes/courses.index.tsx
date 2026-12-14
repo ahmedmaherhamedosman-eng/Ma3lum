@@ -29,8 +29,9 @@ interface CourseCardRow {
 }
 
 export const Route = createFileRoute("/courses/")({
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { q?: string; all?: boolean } => ({
     q: typeof search.q === "string" ? search.q : undefined,
+    all: search.all === true || search.all === "true" ? true : undefined,
   }),
   head: () => ({
     meta: [
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/courses/")({
 
 function CoursesIndexPage() {
   const { t } = useTranslation();
-  const { q: initialQuery } = Route.useSearch();
+  const { q: initialQuery, all: showAll } = Route.useSearch();
   const [courses, setCourses] = useState<CourseCardRow[]>(() => readCache<CourseCardRow[]>("courses-page") || []);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(() => !readCache("courses-page"));
@@ -55,10 +56,18 @@ function CoursesIndexPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("all");
 
   useEffect(() => {
-    if (initialQuery !== undefined) {
-      setSearchQuery(initialQuery);
+    // "View all" (and plain /courses) must show every published course:
+    // clear any search inherited from the header/URL instead of keeping
+    // a stale query in state when the q param disappears.
+    setSearchQuery(showAll ? "" : initialQuery || "");
+    if (showAll) {
+      setPriceFilter("all");
+      setSelectedCategory("all");
+      setSelectedSubject("all");
+      setSelectedLevel("all");
+      setSelectedLanguage("all");
     }
-  }, [initialQuery]);
+  }, [initialQuery, showAll]);
 
   const countBy = (fn: (c: CourseCardRow) => string) => {
     const m = new Map<string, number>();
@@ -111,8 +120,10 @@ function CoursesIndexPage() {
 
         if (!mounted) return;
 
-        setCourses((coursesRes.data as CourseCardRow[] | null) || []);
-        writeCache("courses-page", coursesRes.data || []);
+        if (!coursesRes.error && coursesRes.data) {
+          setCourses(coursesRes.data as CourseCardRow[]);
+          writeCache("courses-page", coursesRes.data);
+        }
         // Show courses immediately; enrollment marks can arrive after.
         setLoading(false);
 

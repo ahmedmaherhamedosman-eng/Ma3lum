@@ -439,7 +439,7 @@ function HomePage() {
               <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-2">{t("home.featuredCourses")}</h2>
               <p className="text-muted-foreground text-base sm:text-lg">{t("home.featuredSubtitle")}</p>
             </div>
-            <Link to="/courses" className="hidden sm:block">
+            <Link to="/courses" search={{ all: true }} className="hidden sm:block">
               <Button variant="outline" size="lg" className="rounded-xl border-[#0B3B91]/25 text-[#0B3B91] hover:bg-blue-50 dark:text-sky-300 dark:border-sky-400/30">
                 {t("home.viewAll")}
               </Button>
@@ -506,7 +506,7 @@ function HomePage() {
           )}
 
           <div className="sm:hidden mt-8 text-center">
-            <Link to="/courses">
+            <Link to="/courses" search={{ all: true }}>
               <Button variant="outline" size="lg" className="w-full">{t("home.viewAllCourses")}</Button>
             </Link>
           </div>

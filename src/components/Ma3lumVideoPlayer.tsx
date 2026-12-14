@@ -55,6 +55,45 @@ function formatTime(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+
+// The deployed lesson-video-access function may return a wider shape than
+// the repo version ({video_url}, {url}, {embed_url}, or a lessons list).
+// Normalize every known shape; unknown shapes become an error state instead
+// of a black player with no controls.
+function normalizePlaybackPayload(
+  data: Record<string, unknown> | null,
+  lessonId?: string
+): PlaybackPayload {
+  if (!data) return { kind: "empty" };
+  if (typeof data.error === "string" && data.error) throw new Error(data.error);
+  const kind = data.kind as string | undefined;
+  if (kind === "empty") return { kind: "empty" };
+  if (kind === "native" && typeof data.src === "string") return { kind: "native", src: data.src };
+  if (kind === "embed" && typeof data.embedUrl === "string") {
+    return {
+      kind: "embed",
+      provider: (data.provider as "youtube" | "gdrive" | "vimeo") || "gdrive",
+      embedUrl: data.embedUrl,
+    };
+  }
+  let row: Record<string, unknown> = data;
+  const list = (data.lessons || data.data || data.items) as unknown;
+  if (Array.isArray(list)) {
+    const found = list.find(
+      (x) => x && typeof x === "object" && (x as Record<string, unknown>).id === lessonId
+    ) as Record<string, unknown> | undefined;
+    if (!found) return { kind: "empty" };
+    row = found;
+  }
+  const url = [row.video_url, row.url, row.src, row.embed_url, row.embedUrl].find(
+    (v): v is string => typeof v === "string" && v.length > 0
+  );
+  if (!url) return { kind: "empty" };
+  const embed = getVideoEmbedInfo(url);
+  if (embed) return { kind: "embed", provider: embed.provider, embedUrl: embed.embedUrl };
+  return { kind: "native", src: url };
+}
+
 export function Ma3lumVideoPlayer({
   mode,
   lessonId,
@@ -127,20 +166,19 @@ export function Ma3lumVideoPlayer({
         return;
       }
 
-      const { data, error } = await supabase.functions.invoke<PlaybackPayload & { error?: string }>(
+      const { data, error } = await supabase.functions.invoke<Record<string, unknown>>(
         "lesson-video-access",
         {
-          body: { mode, lessonId, courseId },
+          // Send both key styles: the deployed function accepts
+          // lesson_id/course_id, the repo version mode/lessonId/courseId.
+          body: { mode, lessonId, courseId, lesson_id: lessonId, course_id: courseId },
         }
       );
 
       if (error) {
         throw new Error(error.message || "تعذر التحقق من صلاحية مشاهدة الفيديو");
       }
-      if (data && "error" in data && data.error) {
-        throw new Error(data.error);
-      }
-      setPayload(data || { kind: "empty" });
+      setPayload(normalizePlaybackPayload(data, lessonId));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الفيديو");
       setPayload(null);

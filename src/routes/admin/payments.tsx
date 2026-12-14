@@ -28,6 +28,8 @@ interface PaymentRow {
   live_session_id?: string | null;
   course_title?: string;
   user_name?: string;
+  provider_payment_id?: string | null;
+  duplicate_count?: number;
 }
 
 interface CourseTitleRow {
@@ -74,6 +76,9 @@ const METHOD_LABELS: Record<string, string> = {
   egypt_bank: "تحويل بنكي مصري",
   instapay: "InstaPay مصر",
 };
+
+const isTestPayment = (p: { stripe_session_id?: string | null }) =>
+  !!p.stripe_session_id?.startsWith("cs_test_");
 
 const statusColor: Record<string, string> = {
   completed: "bg-success/10 text-success",
@@ -147,7 +152,7 @@ function AdminPayments() {
       allCourseIds.length ? supabase.from("courses").select("id, title").in("id", allCourseIds) : Promise.resolve({ data: [] as CourseTitleRow[] }),
       allBookIds.length ? supabase.from("books").select("id, title").in("id", allBookIds) : Promise.resolve({ data: [] as CourseTitleRow[] }),
       sessionIds.length ? supabase.from("live_sessions").select("id, title").in("id", sessionIds) : Promise.resolve({ data: [] as SessionTitleRow[] }),
-      userIds.length ? supabase.from("profiles").select("user_id, full_name, email, phone").in("user_id", userIds) : Promise.resolve({ data: [] as ProfileNameRow[] }),
+      userIds.length ? supabase.from("profiles").select("user_id, full_name, phone").in("user_id", userIds) : Promise.resolve({ data: [] as ProfileNameRow[] }),
     ]);
 
     const courseMap = Object.fromEntries((((coursesRes.data as CourseTitleRow[] | null) || []).map((c) => [c.id, c.title])));
@@ -155,8 +160,23 @@ function AdminPayments() {
     const sessionMap = Object.fromEntries((((sessionsRes.data as SessionTitleRow[] | null) || []).map((c) => [c.id, c.title])));
     const profileMap = Object.fromEntries((((profilesRes.data as ProfileNameRow[] | null) || []).map((p) => [p.user_id, p])));
 
+    // Dedupe display: retries created several rows with the same provider id.
+    const seenProviderIds = new Map<string, number>();
+    payRows.forEach((p) => {
+      const key = p.stripe_session_id || p.provider_payment_id;
+      if (key) seenProviderIds.set(key, (seenProviderIds.get(key) || 0) + 1);
+    });
+    const shownProviderIds = new Set<string>();
+    const dedupedPayRows = payRows.filter((p) => {
+      const key = p.stripe_session_id || p.provider_payment_id;
+      if (!key) return true;
+      if (shownProviderIds.has(key)) return false;
+      shownProviderIds.add(key);
+      return true;
+    });
+
     setPayments(
-      payRows.map((p) => ({
+      dedupedPayRows.map((p) => ({
         ...p,
         course_title: p.course_id
           ? courseMap[p.course_id] || "—"
@@ -164,6 +184,7 @@ function AdminPayments() {
             ? `🎥 ${sessionMap[p.live_session_id] || "حصة مباشرة"}`
             : "—",
         user_name: profileMap[p.user_id]?.full_name || "—",
+        duplicate_count: seenProviderIds.get(p.stripe_session_id || p.provider_payment_id || "") || 1,
       }))
     );
 
@@ -177,7 +198,7 @@ function AdminPayments() {
         return {
           ...m,
           user_name: prof?.full_name || m.sender_name || "طالب",
-          user_contact: [prof?.email, prof?.phone].filter(Boolean).join(" • "),
+          user_contact: prof?.phone || "",
           item_label: label,
         };
       })
@@ -281,9 +302,12 @@ function AdminPayments() {
     return matchStatus && matchSearch;
   });
 
+  const realCompleted = payments.filter((p) => p.status === "completed" && !isTestPayment(p));
+  const testCompleted = payments.filter((p) => p.status === "completed" && isTestPayment(p));
   const stats = {
-    total: payments.filter((p) => p.status === "completed").reduce((s, p) => s + Number(p.amount), 0),
-    completed: payments.filter((p) => p.status === "completed").length,
+    total: realCompleted.reduce((s, p) => s + Number(p.amount), 0),
+    completed: realCompleted.length,
+    testCompleted: testCompleted.length,
     failed: payments.filter((p) => p.status === "failed").length,
     pending: payments.filter((p) => p.status === "pending").length,
   };
@@ -294,7 +318,7 @@ function AdminPayments() {
     d.setDate(d.getDate() - (29 - i));
     return { date: d, total: 0 };
   });
-  payments.filter((p) => p.status === "completed").forEach((p) => {
+  realCompleted.forEach((p) => {
     const d = new Date(p.created_at);
     const dayIndex = last30Days.findIndex((x) => x.date.toDateString() === d.toDateString());
     if (dayIndex >= 0) last30Days[dayIndex].total += Number(p.amount);
@@ -529,11 +553,11 @@ function AdminPayments() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="bg-card rounded-xl border border-border p-4">
-          <div className="text-xs text-muted-foreground mb-1">الإيرادات</div>
+          <div className="text-xs text-muted-foreground mb-1">الإيرادات الحقيقية (بدون عمليات الاختبار)</div>
           <div className="text-2xl font-bold text-success">{formatPrice(stats.total)}</div>
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
-          <div className="text-xs text-muted-foreground mb-1">عمليات ناجحة</div>
+          <div className="text-xs text-muted-foreground mb-1">عمليات ناجحة حقيقية{stats.testCompleted > 0 ? ` (+${stats.testCompleted} اختبار)` : ""}</div>
           <div className="text-2xl font-bold text-foreground">{stats.completed}</div>
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
@@ -555,11 +579,11 @@ function AdminPayments() {
               key={i}
               className="flex-1 bg-primary/20 hover:bg-primary/40 rounded-t transition-colors relative group"
               style={{ height: `${(d.total / maxRevenue) * 100}%`, minHeight: d.total > 0 ? "4px" : "1px" }}
-              title={`${d.date.toLocaleDateString("ar-EG")}: $${d.total.toFixed(2)}`}
+              title={`${d.date.toLocaleDateString("ar-EG")}: ${d.total.toFixed(2)} ر.س`}
             >
               {d.total > 0 && (
                 <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] opacity-0 group-hover:opacity-100 bg-foreground text-background px-1 rounded whitespace-nowrap">
-                  ${d.total.toFixed(0)}
+                  {d.total.toFixed(0)} ر.س
                 </span>
               )}
             </div>
@@ -617,6 +641,12 @@ function AdminPayments() {
                       <span className={`text-xs px-2 py-1 rounded-full ${statusColor[p.status] || "bg-muted"}`}>
                         {statusLabel[p.status] || p.status}
                       </span>
+                      {isTestPayment(p) && (
+                        <span className="ms-1 text-xs px-2 py-1 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300">اختبار</span>
+                      )}
+                      {(p.duplicate_count || 1) > 1 && (
+                        <span className="ms-1 text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground" title="سجلات مكررة لنفس العملية">×{p.duplicate_count}</span>
+                      )}
                     </td>
                     <td className="p-3 text-muted-foreground hidden md:table-cell">
                       {new Date(p.created_at).toLocaleDateString("ar-EG", { dateStyle: "short" })}

@@ -98,6 +98,7 @@ interface RecentPaymentRow {
   currency: string;
   status: string;
   created_at: string;
+  stripe_session_id?: string | null;
 }
 
 function AdminDashboard() {
@@ -175,14 +176,14 @@ function AdminDashboard() {
     ] = await Promise.all([
       studentsQuery,
       supabase.from("courses").select("*", { count: "exact", head: true }),
-      supabase.from("lessons").select("id", { count: "exact", head: true }),
+      supabase.from("lessons").select("id", { count: "exact", head: true }).eq("is_published", true),
       supabase.from("posts").select("*", { count: "exact", head: true }),
       supabase.from("certificates").select("*", { count: "exact", head: true }),
-      supabase.from("payments").select("amount").eq("status", "completed"),
-      supabase.from("payments").select("amount").eq("status", "completed").gte("created_at", monthStart),
+      supabase.from("payments").select("amount, stripe_session_id").eq("status", "completed"),
+      supabase.from("payments").select("amount, stripe_session_id").eq("status", "completed").gte("created_at", monthStart),
       supabase.from("lesson_progress").select("user_id").gte("last_watched_at", weekAgo),
       supabase.from("enrollments").select("progress_percentage, course_id"),
-      supabase.from("payments").select("course_id").eq("status", "completed"),
+      supabase.from("payments").select("course_id, stripe_session_id").eq("status", "completed"),
       supabase
         .from("courses")
         .select("id, title, rating_avg, rating_count")
@@ -203,13 +204,14 @@ function AdminDashboard() {
         .limit(5),
       supabase
         .from("payments")
-        .select("id, amount, currency, status, created_at")
+        .select("id, amount, currency, status, created_at, stripe_session_id")
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
 
-    const revenue = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
-    const revenueThisMonth = monthPayments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+    const isTest = (p: { stripe_session_id?: string | null }) => !!p.stripe_session_id?.startsWith("cs_test_");
+    const revenue = payments?.filter((p) => !isTest(p)).reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+    const revenueThisMonth = monthPayments?.filter((p) => !isTest(p)).reduce((sum, p) => sum + Number(p.amount), 0) || 0;
     const activeThisWeek = new Set(((weekProgress as WeekProgressRow[] | null) || []).map((p) => p.user_id)).size;
 
     const enrollList = (enrollments as EnrollmentRow[] | null) || [];
@@ -220,7 +222,7 @@ function AdminDashboard() {
 
     // Top selling: count payments per course_id
     const sellMap: Record<string, number> = {};
-    ((enrollPayments as CoursePaymentRow[] | null) || []).forEach((p) => {
+    ((enrollPayments as (CoursePaymentRow & { stripe_session_id?: string | null })[] | null) || []).filter((p) => !isTest(p)).forEach((p) => {
       if (!p.course_id) return;
       sellMap[p.course_id] = (sellMap[p.course_id] || 0) + 1;
     });
@@ -577,7 +579,7 @@ function AdminDashboard() {
                         : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                     }`}
                   >
-                    {p.status === "completed" ? "مكتمل" : p.status === "failed" ? "فشل" : "قيد المعالجة"}
+                    {p.stripe_session_id?.startsWith("cs_test_") ? "اختبار" : p.status === "completed" ? "مكتمل" : p.status === "failed" ? "فشل" : "قيد المعالجة"}
                   </span>
                 </li>
               ))}

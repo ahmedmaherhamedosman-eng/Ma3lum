@@ -111,8 +111,21 @@ export function ManualPaymentDialog({
     }
   };
 
+  const configuredMethods = (Object.keys(METHOD_META) as TransferMethod[]).filter((key) => {
+    if (!settings) return false;
+    if (key === "saudi_bank") return !!settings.saudi_iban;
+    if (key === "stc_pay") return !!settings.stc_pay_number;
+    if (key === "egypt_bank") return !!settings.egypt_account_number;
+    return !!settings.instapay_address;
+  });
+  const manualTransferAvailable = configuredMethods.length > 0;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!manualTransferAvailable || !configuredMethods.includes(method)) {
+      toast.error("التحويل اليدوي غير متاح حاليًا لعدم إدخال بيانات الحسابات");
+      return;
+    }
     if (!userId) {
       toast.error("يرجى تسجيل الدخول أولاً");
       return;
@@ -269,11 +282,17 @@ export function ManualPaymentDialog({
               </span>
             </div>
 
+            {!loadingSettings && !manualTransferAvailable && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                التحويل اليدوي غير متاح حاليًا: لم تُدخل بيانات الحسابات البنكية أو المحافظ بعد. استخدم بوابة الدفع الإلكتروني أو تواصل مع الإدارة.
+              </div>
+            )}
+
             {/* Method Selector */}
             <div className="space-y-1.5">
               <Label className="text-xs font-bold">اختر وسيلة التحويل</Label>
               <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(METHOD_META) as TransferMethod[]).map((key) => {
+                {configuredMethods.map((key) => {
                   const meta = METHOD_META[key];
                   const Icon = meta.icon;
                   const active = method === key;
@@ -352,7 +371,7 @@ export function ManualPaymentDialog({
 
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || loadingSettings || !manualTransferAvailable}
               className="w-full h-11 rounded-xl bg-[#17275B] hover:bg-[#2455B8] text-white font-bold gap-2"
             >
               {submitting ? (

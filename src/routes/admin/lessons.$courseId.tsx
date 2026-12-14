@@ -96,8 +96,14 @@ function AdminLessons() {
     if (lessonsData && lessonsData.length > 0) {
       setLessons(lessonsData);
     } else {
-      const { data: direct } = await supabase.from("lessons").select("*").eq("course_id", courseId).order("sort_order");
-      setLessons(direct || []);
+      // lessons.video_url is revoked for client roles (paywall); selecting *
+      // fails entirely and showed 0 lessons per chapter. List safe columns.
+      const { data: direct } = await supabase
+        .from("lessons")
+        .select("id, title, description, content, sort_order, lesson_type, is_published, is_preview, chapter_id")
+        .eq("course_id", courseId)
+        .order("sort_order");
+      setLessons(((direct || []) as Lesson[]).map((l) => ({ ...l, video_url: l.video_url ?? null })));
     }
     setChapters(chaptersData || []);
     setLoading(false);
@@ -171,9 +177,8 @@ function AdminLessons() {
 
   const handleSave = async () => {
     if (!form.title.trim()) return;
-    const payload = {
+    const payload: Record<string, unknown> = {
       title: form.title,
-      video_url: form.video_url || null,
       description: form.description || null,
       content: form.content || null,
       sort_order: form.sort_order,
@@ -182,6 +187,10 @@ function AdminLessons() {
       is_preview: form.is_preview,
       chapter_id: form.chapter_id || null,
     };
+    // Only write video_url when the admin actually entered one; on edit the
+    // current value may be hidden by the paywall and must not be wiped.
+    if (form.video_url.trim()) payload.video_url = form.video_url.trim();
+    else if (!editingId) payload.video_url = null;
     if (editingId) {
       await supabase.from("lessons").update(payload).eq("id", editingId);
     } else {

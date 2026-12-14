@@ -98,23 +98,82 @@ export default function PackagesSection(){
           <>
             <PackagesGrid packages={packages} />
 
-            <div className="mt-10 rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50 p-6 shadow-sm dark:border-emerald-800 dark:from-emerald-950/40 dark:to-green-950/40">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-foreground">حجز حصة من خلال التواصل على الواتساب</h3>
-                  <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                    إذا كنت تفضل حجز حصة مباشرة أو تريد الاستفسار عن الباقات يناسبك، تواصل معنا على الواتساب وسنساعدك في اختيار الموعد المناسب.
-                  </p>
+            <div className="relative mt-10 overflow-hidden rounded-[2rem] shadow-[0_24px_60px_-18px_rgba(16,47,120,0.55)] ring-1 ring-white/20" style={{ background: 'linear-gradient(120deg,#102F78 0%,#087BC0 55%,#13B9CE 100%)' }}>
+              {/* Decorative brand layer (static, no animation) */}
+              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 320">
+                <defs>
+                  <radialGradient id="wa-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#25D366" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#25D366" stopOpacity="0" />
+                  </radialGradient>
+                  <pattern id="wa-dots" width="26" height="26" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r="2" fill="#ffffff" opacity="0.16" />
+                  </pattern>
+                </defs>
+                <rect width="1200" height="320" fill="url(#wa-dots)" />
+                <circle cx="1080" cy="40" r="260" fill="url(#wa-glow)" />
+                <circle cx="90" cy="300" r="200" fill="#F28A13" opacity="0.14" />
+                <circle cx="1050" cy="60" r="120" fill="none" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="2" />
+                <circle cx="1050" cy="60" r="78" fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="2" />
+                <path d="M0 268 C 220 218, 420 312, 640 268 S 1020 218, 1200 258 L1200 320 L0 320 Z" fill="#ffffff" opacity="0.08" />
+                <path d="M0 292 C 260 248, 480 326, 720 288 S 1040 252, 1200 282 L1200 320 L0 320 Z" fill="#25D366" opacity="0.16" />
+              </svg>
+
+              <div className="relative flex flex-col items-center gap-6 p-6 text-center sm:p-8 lg:flex-row lg:text-start">
+                {/* Glossy 3D WhatsApp icon chip */}
+                <div className="relative shrink-0">
+                  <div className="absolute -inset-3 rounded-[2rem] bg-[#25D366]/30 blur-xl" aria-hidden="true" />
+                  <div className="relative flex h-24 w-24 items-center justify-center rounded-[1.75rem] shadow-[0_18px_36px_-10px_rgba(18,140,126,0.8)] ring-1 ring-white/40" style={{ background: 'linear-gradient(145deg,#5BE584 0%,#25D366 45%,#128C7E 100%)' }}>
+                    <div className="absolute inset-x-3 top-2 h-8 rounded-full bg-white/35 blur-[6px]" aria-hidden="true" />
+                    <svg viewBox="0 0 32 32" className="relative h-14 w-14 drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)]" fill="#ffffff" aria-hidden="true">
+                      <path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.4 7.1L4.6 29l7.2-1.9c1.3.7 2.7 1 4.2 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.9 16.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/>
+                    </svg>
+                    <span className="absolute -end-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#F28A13] text-xs font-extrabold text-white shadow-lg ring-2 ring-white">1</span>
+                  </div>
                 </div>
 
-                <a
-                  href="https://wa.me/201060990370?text=أريد%20حجز%20حصة%20خصوصية%20في%20منصة%20معلوم"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700"
-                >
-                  تواصل عبر واتساب
-                </a>
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
+                    <span className="h-2 w-2 rounded-full bg-[#25D366] shadow-[0_0_0_4px_rgba(37,211,102,0.25)]" />
+                    متاحون للرد على رسائلك
+                  </span>
+                  <h3 className="mt-3 text-2xl font-extrabold leading-snug text-white sm:text-3xl">حجز حصة من خلال التواصل على الواتساب</h3>
+                  <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-white/85 lg:mx-0">
+                    إذا كنت تفضل حجز حصة مباشرة أو تريد الاستفسار عن الباقة التي تناسبك، تواصل معنا على الواتساب وسنساعدك في اختيار الموعد المناسب.
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2 lg:justify-start">
+                    {['رد سريع', 'اختيار الموعد المناسب', 'استفسار عن الباقات'].map((chip) => (
+                      <span key={chip} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
+                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#5BE584]" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 1 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z" clipRule="evenodd"/></svg>
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-col items-center gap-3">
+                  {/* Chat bubble preview */}
+                  <div className="relative hidden max-w-[220px] rounded-2xl rounded-bl-md bg-white px-4 py-3 text-start shadow-xl lg:block" aria-hidden="true">
+                    <p className="text-[13px] font-semibold leading-6 text-[#102F78]">أهلًا بك في معلوم 👋<br/>تحب تحجز حصتك إمتى؟</p>
+                    <span className="mt-1 flex items-center justify-end gap-1 text-[10px] font-medium text-gray-400">
+                      الآن
+                      <svg viewBox="0 0 18 12" className="h-3 w-4 text-[#13B9CE]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m1 6 3.5 3.5L11 3"/><path d="m7 9.5 1 1L14.5 4"/></svg>
+                    </span>
+                  </div>
+                  <a
+                    href="https://wa.me/201060990370?text=أريد%20حجز%20حصة%20خصوصية%20في%20منصة%20معلوم"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="تواصل عبر واتساب لحجز حصة خصوصية"
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-base font-extrabold text-white shadow-[0_16px_34px_-10px_rgba(18,140,126,0.9)] ring-1 ring-white/40 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-10px_rgba(18,140,126,1)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/60"
+                    style={{ background: 'linear-gradient(135deg,#2BE070 0%,#25D366 45%,#128C7E 100%)' }}
+                  >
+                    <svg viewBox="0 0 32 32" className="h-6 w-6 transition group-hover:scale-110" fill="currentColor" aria-hidden="true">
+                      <path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.4 7.1L4.6 29l7.2-1.9c1.3.7 2.7 1 4.2 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.9 16.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/>
+                    </svg>
+                    تواصل عبر واتساب
+                  </a>
+                </div>
               </div>
             </div>
           </>

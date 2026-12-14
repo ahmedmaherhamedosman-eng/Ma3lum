@@ -14,6 +14,7 @@ import { Ma3lumCoursesCarousel } from "@/components/Ma3lumCoursesCarousel";
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 
 import { HomeSideDecorations } from "@/components/HomeSideDecorations";
+import { SectionDecor } from "@/components/HomeDecor";
 import type { LibraryBook } from "@/components/Ma3lumLibrarySection";
 
 const Ma3lumFeaturesCarousel = lazy(() => import("@/components/Ma3lumFeaturesCarousel").then(m => ({ default: m.Ma3lumFeaturesCarousel })));
@@ -309,7 +310,7 @@ function HomePage() {
   }, []);
 
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-hidden bg-[linear-gradient(180deg,#eef6ff_0%,#ffffff_22%,#fff7ec_48%,#eef9fb_72%,#ffffff_100%)] dark:bg-none">
       <HomeSideDecorations />
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
@@ -427,7 +428,8 @@ function HomePage() {
       <DeferredSection minHeight={420}><Suspense fallback={null}><PrivateLessonsSection /></Suspense></DeferredSection>
 
       {/* Featured Courses */}
-      <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-50/70 via-white to-background dark:from-slate-900/50 dark:via-background dark:to-background">
+      <section className="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-sky-100/80 via-cyan-50/50 to-background dark:from-slate-900/50 dark:via-background dark:to-background">
+        <SectionDecor variant="dots" />
         <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
             <div className="border-s-4 border-[#0B3B91] ps-4">
@@ -551,7 +553,8 @@ function HomePage() {
       )}
 
       {/* Features */}
-      <section className="py-14 sm:py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30">
+      <section className="relative overflow-hidden py-14 sm:py-20 lg:py-28 bg-gradient-to-b from-orange-50/70 via-background to-cyan-50/60 dark:from-background dark:to-muted/30">
+        <SectionDecor variant="rings" />
         <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10 sm:mb-16">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-1.5 mb-4">
@@ -582,7 +585,8 @@ function HomePage() {
       <DeferredSection minHeight={480}><Suspense fallback={null}><EliteTeachersSection teachers={teachers} /></Suspense></DeferredSection>
 
       {/* CTA */}
-      <section className="py-20 lg:py-28 bg-gradient-to-b from-background to-muted/30 [content-visibility:auto] [contain-intrinsic-size:auto_520px]">
+      <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-cyan-50/70 to-orange-50/60 dark:from-background dark:to-muted/30 [content-visibility:auto] [contain-intrinsic-size:auto_520px]">
+        <SectionDecor variant="wave" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="relative gradient-hero rounded-3xl p-12 md:p-16 text-center overflow-hidden">
             {/* Decorative elements (lightweight radial gradients) */}

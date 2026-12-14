@@ -1,3 +1,4 @@
+import { SectionDecor } from "@/components/HomeDecor";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, FileText, Newspaper, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,8 @@ export function Ma3lumBlogCarousel({
   if (posts.length === 0) return null;
 
   return (
-    <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">
+    <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-cyan-50/80 via-[#eef6ff] to-background dark:via-slate-900/40 overflow-hidden">
+      <SectionDecor variant="wave" />
       <div className="pointer-events-none hidden sm:block absolute -top-24 -end-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(36,85,184,0.12)_0%,transparent_70%)]" />
       <div className="pointer-events-none hidden sm:block absolute -bottom-24 -start-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.12)_0%,transparent_70%)]" />
 

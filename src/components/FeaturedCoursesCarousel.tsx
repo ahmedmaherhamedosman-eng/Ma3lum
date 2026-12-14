@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
 
@@ -29,42 +29,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
   const shouldLoop = courses.length >= 3;
   const items = shouldLoop ? [...courses, ...courses] : courses;
 
-  useEffect(() => {
-    if (!shouldLoop) return;
-    const el = scrollerRef.current;
-    if (!el) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    let rafId = 0;
-    let inView = true;
-    const observer = typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver((e) => { inView = e[0]?.isIntersecting ?? true; }, { threshold: 0.1 })
-      : null;
-    observer?.observe(el);
-    let lastTime = performance.now();
-    const speedPxPerSec = 38;
-
-    const step = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (!pausedRef.current && inView && !document.hidden && el.scrollWidth > el.clientWidth) {
-        const halfWidth = el.scrollWidth / 2;
-        el.scrollLeft += speedPxPerSec * dt;
-        if (el.scrollLeft >= halfWidth) {
-          el.scrollLeft -= halfWidth;
-        }
-      }
-      rafId = window.requestAnimationFrame(step);
-    };
-
-    rafId = window.requestAnimationFrame(step);
-    return () => { window.cancelAnimationFrame(rafId); observer?.disconnect(); };
-  }, [shouldLoop, courses.length]);
+  // Manual only: no auto-movement (Ahmed, 2026-12-14).
 
   const setPaused = (next: boolean) => {
     pausedRef.current = next;

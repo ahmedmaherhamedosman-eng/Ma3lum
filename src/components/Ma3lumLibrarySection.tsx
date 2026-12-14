@@ -1,3 +1,4 @@
+import { SectionDecor } from "@/components/HomeDecor";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,8 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
   if (books.length === 0) {
     if (!loading) return null;
     return (
-      <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden" aria-busy="true" aria-label="جارٍ تحميل المكتبة">
+      <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-orange-50/80 via-[#fff7ec] to-background dark:via-slate-900/40 overflow-hidden" aria-busy="true" aria-label="جارٍ تحميل المكتبة">
+        <SectionDecor variant="rings" />
         <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
           <div className="mb-10 space-y-3">
             <Skeleton className="h-7 w-40 rounded-full" />
@@ -52,7 +54,8 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
   }
 
   return (
-    <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">
+    <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-orange-50/80 via-[#fff7ec] to-background dark:via-slate-900/40 overflow-hidden">
+      <SectionDecor variant="rings" />
       {/* Subtle decorative accents (lightweight radial gradients, zero blur filter) */}
       <div className="pointer-events-none absolute -top-24 -start-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(36,85,184,0.12)_0%,transparent_70%)]" />
       <div className="pointer-events-none absolute -bottom-24 -end-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(242,139,25,0.12)_0%,transparent_70%)]" />

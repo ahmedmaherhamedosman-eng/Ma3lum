@@ -1,7 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
 import { memo, useState } from "react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { StarRating } from "@/components/StarRating";
 import { getCourseSubjectTheme, resolveCourseCoverUrl, type CourseSubjectKey } from "@/lib/courseSubject";
 import { formatPrice } from "@/lib/currency";
@@ -69,7 +67,7 @@ export const CourseCard = memo(function CourseCard({
   priority = false,
 }: CourseCardProps) {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const { t, lang } = useTranslation();
   const priceLabel = typeof price === "number" ? formatPrice(price, currency) : String(price);
 
@@ -83,101 +81,11 @@ export const CourseCard = memo(function CourseCard({
     window.location.href = `/courses/${courseId}`;
   };
 
-  const goToFirstLesson = async (): Promise<{ ok: boolean; reason?: string }> => {
-    if (!courseId) {
-      console.error("[CourseCard] goToFirstLesson: courseId مفقود");
-      return { ok: false, reason: "معرّف الكورس غير متوفر" };
-    }
-    console.log("[CourseCard] جاري جلب أول درس للكورس:", courseId);
-    const { data: firstLesson, error } = await supabase
-      .from("lessons")
-      .select("id, title, is_published, sort_order")
-      .eq("course_id", courseId)
-      .eq("is_published", true)
-      .order("sort_order")
-      .limit(1)
-      .maybeSingle();
-
-    if (error) {
-      console.error("[CourseCard] فشل استعلام الدروس:", error);
-      return { ok: false, reason: `خطأ في قاعدة البيانات: ${error.message}` };
-    }
-
-    if (!firstLesson?.id) {
-      console.warn("[CourseCard] لم يتم العثور على أي درس منشور لهذا الكورس:", courseId);
-      return { ok: false, reason: "لا توجد دروس منشورة في هذا الكورس بعد" };
-    }
-
-    console.log("[CourseCard] الانتقال للدرس:", firstLesson);
-    window.location.href = `/courses/${courseId}/lessons/${firstLesson.id}`;
-    return { ok: true };
-  };
-
-  const handleStart = async (e?: React.MouseEvent) => {
+  const handleStart = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (!courseId) {
-      navigate({ to: "/courses" });
-      return;
-    }
-    setLoading(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      // Not free + not logged in → send to login
-      if (!session) {
-        toast.info("يجب تسجيل الدخول لشراء الكورس");
-        navigate({ to: "/login" });
-        return;
-      }
-
-      // Logged in → check actual enrollment status from DB (don't trust the prop)
-      let alreadyEnrolled = false;
-      if (session) {
-        const { data: existing, error: enrollCheckErr } = await supabase
-          .from("enrollments")
-          .select("id")
-          .eq("user_id", session.user.id)
-          .eq("course_id", courseId)
-          .maybeSingle();
-        if (enrollCheckErr) {
-          console.error("[CourseCard] فشل التحقق من التسجيل:", enrollCheckErr);
-        }
-        alreadyEnrolled = !!existing;
-
-        if (false && !alreadyEnrolled && isFree) {
-          const { error: enrollErr } = await supabase
-            .from("enrollments")
-            .insert({ user_id: session.user.id, course_id: courseId });
-          if (enrollErr) {
-            console.error("[CourseCard] فشل التسجيل في الكورس المجاني:", enrollErr);
-            toast.error("تعذّر تسجيلك في الكورس", { description: enrollErr.message });
-          } else {
-            alreadyEnrolled = true;
-          }
-        }
-      }
-
-      // Anyone with access (enrolled OR free preview) → go straight to first lesson
-      if (alreadyEnrolled) {
-        const result = await goToFirstLesson();
-        if (result.ok) return;
-        // فشل الانتقال للدرس — أظهر السبب وانتقل لصفحة الكورس
-        toast.error("تعذّر فتح الدرس", {
-          description: result.reason ?? "سبب غير معروف — راجع الـ Console",
-        });
-        console.warn("[CourseCard] الانتقال لصفحة الكورس بدلاً من الدرس. السبب:", result.reason);
-      }
-
-      // Fallback to course details
-      goToCourse();
-    } catch (err: unknown) {
-      console.error("[CourseCard] handleStart error:", err);
-      const message = err instanceof Error ? err.message : "خطأ غير متوقع";
-      toast.error("حصل خطأ — جرّب تاني", { description: message });
-      goToCourse();
-    } finally {
-      setLoading(false);
-    }
+    // Phase 2 (Ahmed): cards always open the course page, never a lesson.
+    if (!courseId) { navigate({ to: "/courses" }); return; }
+    goToCourse();
   };
 
   const ctaLabel = loading

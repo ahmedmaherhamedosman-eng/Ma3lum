@@ -1,117 +1,115 @@
--- Full paywall (Ahmed, 2026-12-14): visitors see course page + intro video
--- only. Lessons (video_url, description, content, attachments) are for
--- enrolled students and admin/instructor roles. No free/preview lessons.
-
--- RLS policies reference has_role(); anon/authenticated need EXECUTE or
--- PostgREST returns "permission denied for function has_role".
+-- Full paywall, synced with live Supabase adaptations (2026-12-14).
+-- Visitors: course page + intro video only. No free/preview lessons.
 grant execute on function public.has_role(uuid, public.app_role) to anon, authenticated;
-
--- No preview lessons anymore.
 update public.lessons set is_preview = false where is_preview = true;
 
--- Access helper: enrolled, admin, or instructor.
-create or replace function public.can_access_course(_course_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
+-- Video sources moved out of lessons; RLS blocks anon/authenticated entirely.
+create table if not exists public.lesson_video_sources (
+  lesson_id uuid primary key references public.lessons(id) on delete cascade,
+  video_url text,
+  created_at timestamptz not null default now()
+);
+insert into public.lesson_video_sources (lesson_id, video_url)
+  select id, video_url from public.lessons where video_url is not null
+  on conflict (lesson_id) do update set video_url = excluded.video_url;
+alter table public.lesson_video_sources enable row level security;
+revoke all on public.lesson_video_sources from anon, authenticated;
+
+create or replace function public.user_has_course_access(_course_id uuid)
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select auth.uid() is not null and (
     public.has_role(auth.uid(), 'admin'::public.app_role)
     or public.has_role(auth.uid(), 'instructor'::public.app_role)
-    or exists (
-      select 1 from public.enrollments e
-      where e.user_id = auth.uid() and e.course_id = _course_id
-    )
-  );
+    or exists (select 1 from public.enrollments e
+               where e.user_id = auth.uid() and e.course_id = _course_id));
 $$;
-revoke all on function public.can_access_course(uuid) from public, anon;
-grant execute on function public.can_access_course(uuid) to authenticated;
+revoke all on function public.user_has_course_access(uuid) from public, anon;
+grant execute on function public.user_has_course_access(uuid) to authenticated;
 
--- Lesson body for entitled users only (description/content never via table).
-create or replace function public.get_lesson_content(_lesson_id uuid)
-returns table (description text, content text)
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select l.description, l.content
-  from public.lessons l
-  where l.id = _lesson_id
-    and (l.is_published = true or public.has_role(auth.uid(), 'admin'::public.app_role))
-    and public.can_access_course(l.course_id);
-$$;
-revoke all on function public.get_lesson_content(uuid) from public, anon;
-grant execute on function public.get_lesson_content(uuid) to authenticated;
-
--- Admin lesson management needs full rows (incl. video_url).
-create or replace function public.admin_list_lessons(_course_id uuid)
-returns setof public.lessons
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select l.* from public.lessons l
-  where l.course_id = _course_id
-    and public.has_role(auth.uid(), 'admin'::public.app_role)
-  order by l.sort_order, l.created_at, l.id;
-$$;
-revoke all on function public.admin_list_lessons(uuid) from public, anon;
-grant execute on function public.admin_list_lessons(uuid) to authenticated;
-
--- Column-level lockdown: curriculum metadata is public, body/video are not.
+-- Public curriculum metadata only (no video_url/description/content).
 revoke select on public.lessons from anon, authenticated;
 grant select (id, course_id, chapter_id, title, sort_order, lesson_type,
               duration_minutes, is_published, is_preview, created_at, updated_at)
   on public.lessons to anon, authenticated;
+create or replace view public.lessons_public as
+  select id, course_id, chapter_id, title, sort_order, lesson_type,
+         duration_minutes, is_published, is_preview, created_at, updated_at
+  from public.lessons where is_published = true;
+grant select on public.lessons_public to anon, authenticated;
 
--- Curriculum titles only for published lessons of published courses.
-drop policy if exists "Published lessons visible to all" on public.lessons;
-create policy "Published lesson titles visible to all"
-  on public.lessons for select to anon, authenticated
-  using (
-    is_published = true
-    and exists (
-      select 1 from public.courses c
-      where c.id = lessons.course_id and c.is_published = true
-    )
-  );
+-- Enrollments: no direct client insert/update/delete (paywall bypass).
+revoke insert, update, delete on public.enrollments from anon, authenticated;
 
--- Attachments: entitled users only.
-revoke select on public.lesson_resources from anon;
-drop policy if exists "Resources viewable for enrolled or free or admin" on public.lesson_resources;
-drop policy if exists "Resources viewable for enrolled or preview or admin" on public.lesson_resources;
-drop policy if exists "Resources viewable for enrolled or free or admin or preview" on public.lesson_resources;
-drop policy if exists "Lesson resources for entitled users" on public.lesson_resources;
-create policy "Lesson resources for entitled users"
-  on public.lesson_resources for select to authenticated
-  using (
-    exists (
-      select 1 from public.lessons l
-      where l.id = lesson_resources.lesson_id
-        and public.can_access_course(l.course_id)
-    )
-  );
+-- Legitimate free-course enrollment (paid/manual go via service-role webhooks/admin RPC).
+create or replace function public.enroll_free_course(_course_id uuid)
+returns table (id uuid, progress_percentage numeric)
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
+  if not exists (select 1 from public.courses c where c.id = _course_id
+                 and c.is_published = true and (c.is_free = true or coalesce(c.price,0) = 0)) then
+    raise exception 'COURSE_NOT_FREE';
+  end if;
+  insert into public.enrollments (user_id, course_id) values (auth.uid(), _course_id)
+  on conflict (user_id, course_id) do nothing;
+  return query select e.id, e.progress_percentage from public.enrollments e
+    where e.user_id = auth.uid() and e.course_id = _course_id;
+end $$;
+revoke all on function public.enroll_free_course(uuid) from public, anon;
+grant execute on function public.enroll_free_course(uuid) to authenticated;
 
--- Storage lesson-videos: drop preview/free read paths.
-drop policy if exists "Read lesson videos if enrolled or preview" on storage.objects;
-drop policy if exists "Read public preview lesson videos" on storage.objects;
-drop policy if exists "Read lesson videos if entitled" on storage.objects;
-create policy "Read lesson videos if entitled"
-  on storage.objects for select to authenticated
-  using (
-    bucket_id = 'lesson-videos'
-    and exists (
-      select 1 from public.lessons l
-      where (
-        l.video_url = storage.objects.name
-        or position('/lesson-videos/' || storage.objects.name in l.video_url) > 0
-      )
-      and public.can_access_course(l.course_id)
-    )
-  );
+create or replace function public.admin_enroll_student(_user_id uuid, _course_id uuid)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.has_role(auth.uid(), 'admin'::public.app_role) then raise exception 'FORBIDDEN'; end if;
+  insert into public.enrollments (user_id, course_id) values (_user_id, _course_id)
+  on conflict (user_id, course_id) do nothing;
+end $$;
+revoke all on function public.admin_enroll_student(uuid, uuid) from public, anon;
+grant execute on function public.admin_enroll_student(uuid, uuid) to authenticated;
+
+create or replace function public.admin_unenroll_student(_enrollment_id uuid)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.has_role(auth.uid(), 'admin'::public.app_role) then raise exception 'FORBIDDEN'; end if;
+  delete from public.enrollments where id = _enrollment_id;
+end $$;
+revoke all on function public.admin_unenroll_student(uuid) from public, anon;
+grant execute on function public.admin_unenroll_student(uuid) to authenticated;
+
+create or replace function public.set_last_lesson(_course_id uuid, _lesson_id uuid)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public.user_has_course_access(_course_id) then raise exception 'FORBIDDEN'; end if;
+  update public.enrollments set last_lesson_id = _lesson_id
+   where user_id = auth.uid() and course_id = _course_id;
+end $$;
+revoke all on function public.set_last_lesson(uuid, uuid) from public, anon;
+grant execute on function public.set_last_lesson(uuid, uuid) to authenticated;
+
+create or replace function public.update_lesson_progress(
+  _lesson_id uuid, _watched_seconds int default null, _completed boolean default null)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare _course_id uuid;
+begin
+  select course_id into _course_id from public.lessons where id = _lesson_id and is_published = true;
+  if _course_id is null or not public.user_has_course_access(_course_id) then
+    raise exception 'FORBIDDEN';
+  end if;
+  insert into public.lesson_progress (user_id, lesson_id, course_id, watched_seconds, completed, last_watched_at)
+  values (auth.uid(), _lesson_id, _course_id, coalesce(_watched_seconds,0), coalesce(_completed,false), now())
+  on conflict (user_id, lesson_id) do update set
+    watched_seconds = coalesce(_watched_seconds, public.lesson_progress.watched_seconds),
+    completed = coalesce(_completed, public.lesson_progress.completed),
+    last_watched_at = now();
+  update public.enrollments e set progress_percentage = coalesce((
+    select round(100.0 * count(*) filter (where lp.completed) / nullif(count(l.id),0), 2)
+    from public.lessons l
+    left join public.lesson_progress lp on lp.lesson_id = l.id and lp.user_id = auth.uid()
+    where l.course_id = _course_id and l.is_published = true), 0)
+  where e.user_id = auth.uid() and e.course_id = _course_id;
+end $$;
+revoke all on function public.update_lesson_progress(uuid, int, boolean) from public, anon;
+grant execute on function public.update_lesson_progress(uuid, int, boolean) to authenticated;
 
 notify pgrst, 'reload schema';

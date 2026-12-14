@@ -95,9 +95,12 @@ function CartPage() {
     try {
       // 1. Enroll free items immediately
       if (freeItems.length > 0) {
-        const enrollments = freeItems.map((i) => ({ user_id: userId, course_id: i.course_id }));
-        const { error } = await supabase.from("enrollments").insert(enrollments);
-        if (error && !error.message.includes("duplicate")) {
+        let error: { message: string } | null = null;
+        for (const i of freeItems) {
+          const { error: rpcError } = await supabase.rpc("enroll_free_course", { _course_id: i.course_id });
+          if (rpcError) { error = rpcError; break; }
+        }
+        if (error) {
           toast.error("تعذر تسجيل الكورسات المجانية", { description: error.message });
           return;
         }

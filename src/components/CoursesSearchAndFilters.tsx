@@ -9,7 +9,10 @@ interface CoursesSearchAndFiltersProps {
   onPriceFilterChange: (value: PriceFilter) => void;
   selectedCategory: string;
   onCategoryChange: (value: string) => void;
-  categories: string[];
+  categories: ({ value: string; count: number } | string)[];
+  subjects?: { value: string; count: number }[]; selectedSubject?: string; onSubjectChange?: (v: string) => void;
+  levels?: { value: string; count: number }[]; selectedLevel?: string; onLevelChange?: (v: string) => void;
+  languages?: { value: string; count: number }[]; selectedLanguage?: string; onLanguageChange?: (v: string) => void;
   totalCount: number;
   filteredCount: number;
   onReset: () => void;
@@ -22,13 +25,15 @@ export function CoursesSearchAndFilters({
   onPriceFilterChange,
   selectedCategory,
   onCategoryChange,
-  categories,
+  categories, subjects = [], selectedSubject = "all", onSubjectChange = () => {},
+  levels = [], selectedLevel = "all", onLevelChange = () => {},
+  languages = [], selectedLanguage = "all", onLanguageChange = () => {},
   totalCount,
   filteredCount,
   onReset,
 }: CoursesSearchAndFiltersProps) {
   const hasActiveFilters =
-    searchQuery.trim() !== "" || priceFilter !== "all" || selectedCategory !== "all";
+    searchQuery.trim() !== "" || priceFilter !== "all" || selectedCategory !== "all" || selectedSubject !== "all" || selectedLevel !== "all" || selectedLanguage !== "all";
 
   return (
     <div className="mb-8 space-y-4 rounded-2xl border border-blue-200/70 bg-white/90 p-4 shadow-xs backdrop-blur-sm dark:border-blue-500/20 dark:bg-slate-900/80 sm:p-5">
@@ -104,7 +109,7 @@ export function CoursesSearchAndFilters({
             جميع المواد
           </button>
 
-          {categories.map((cat) => {
+          {categories.map((c) => { const cat = typeof c === "string" ? c : c.value; const count = typeof c === "string" ? null : c.count;
             const active = selectedCategory === cat;
             return (
               <button
@@ -117,12 +122,25 @@ export function CoursesSearchAndFilters({
                     : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 }`}
               >
-                {cat}
+                {cat}{count !== null ? ` (${count})` : ""}
               </button>
             );
           })}
         </div>
 
+        {([
+          { label: "المادة:", options: subjects, value: selectedSubject, onChange: onSubjectChange },
+          { label: "المستوى:", options: levels, value: selectedLevel, onChange: onLevelChange },
+          { label: "اللغة:", options: languages, value: selectedLanguage, onChange: onLanguageChange },
+        ] as const).filter((g) => g.options.length > 1).map((g) => (
+          <div key={g.label} className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{g.label}</span>
+            <button type="button" onClick={() => g.onChange("all")} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === "all" ? "bg-[#0B3B91] text-white" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>الكل</button>
+            {g.options.map(({ value, count }) => (
+              <button key={value} type="button" onClick={() => g.onChange(g.value === value ? "all" : value)} className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${g.value === value ? "bg-[#0B3B91] text-white" : "border border-blue-200/80 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`}>{value} ({count})</button>
+            ))}
+          </div>
+        ))}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
             عرض <strong className="text-foreground">{filteredCount}</strong> من{" "}

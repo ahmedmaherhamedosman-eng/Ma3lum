@@ -24,7 +24,7 @@ function CategoriesIndex() {
     (async () => {
       const [{ data: cats }, { data: links }] = await Promise.all([
         supabase.from("categories").select("*").order("sort_order"),
-        supabase.from("course_categories").select("category_id"),
+        supabase.from("course_categories").select("category_id, courses!inner(is_published)").eq("courses.is_published", true),
       ]);
       setItems(cats || []);
       const map: Record<string, number> = {};
@@ -52,7 +52,7 @@ function CategoriesIndex() {
           <p className="text-center text-muted-foreground">لا توجد تصنيفات بعد.</p>
         ) : (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {items.map((c) => (
+            {items.filter((c) => (counts[c.id] || 0) > 0).map((c) => (
               <Link
                 key={c.id}
                 to="/categories/$slug"

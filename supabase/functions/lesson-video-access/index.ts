@@ -249,7 +249,7 @@ serve(async (req) => {
       if (!lessonId) return json({ error: "Missing lessonId" }, 400);
       const { data: lessonRow } = await supabaseAdmin
         .from("lessons")
-        .select("id, course_id, is_published, is_preview, video_url")
+        .select("id, course_id, is_published, is_preview")
         .eq("id", lessonId)
         .maybeSingle();
 
@@ -293,10 +293,12 @@ serve(async (req) => {
           targetType: "lesson",
           reason: userId ? "User not enrolled in paid course" : "Unauthenticated access attempt",
         });
-        return json({ error: "يجب الاشتراك في الكورس أولاً لمشاهدة هذا الدرس" }, 403);
+        return json({ error: userId ? "يجب الاشتراك في الكورس أولاً لمشاهدة هذا الدرس" : "AUTH_REQUIRED", code: userId ? "NOT_ENROLLED" : "AUTH_REQUIRED" }, 403);
       }
 
-      rawVideoUrl = lessonRow.video_url;
+      const { data: sourceRow } = await supabaseAdmin
+        .from("lesson_video_sources").select("video_url").eq("lesson_id", lessonId).maybeSingle();
+      rawVideoUrl = sourceRow?.video_url ?? null;
     }
 
     if (!rawVideoUrl) {

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { readCache, writeCache } from "@/lib/swr-cache";
+import { getCourseSubjectTheme } from "@/lib/courseSubject";
 
 interface CourseCardRow {
   id: string;
@@ -24,6 +25,7 @@ interface CourseCardRow {
   image_url: string | null;
   rating_avg: number | null;
   rating_count: number | null;
+  language: string | null;
 }
 
 export const Route = createFileRoute("/courses/")({
@@ -48,6 +50,9 @@ function CoursesIndexPage() {
   const [searchQuery, setSearchQuery] = useState(initialQuery || "");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedSubject, setSelectedSubject] = useState("all");
+  const [selectedLevel, setSelectedLevel] = useState("all");
+  const [selectedLanguage, setSelectedLanguage] = useState("all");
 
   useEffect(() => {
     if (initialQuery !== undefined) {
@@ -55,34 +60,39 @@ function CoursesIndexPage() {
     }
   }, [initialQuery]);
 
-  const categories = useMemo(
-    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
-    [courses]
-  );
+  const countBy = (fn: (c: CourseCardRow) => string) => {
+    const m = new Map<string, number>();
+    courses.forEach((c) => { const k = fn(c); if (k) m.set(k, (m.get(k) || 0) + 1); });
+    return Array.from(m, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count);
+  };
+  const categories = useMemo(() => countBy((c) => c.category), [courses]);
+  const subjects = useMemo(() => countBy((c) => getCourseSubjectTheme(c.title, c.category).badgeText), [courses]);
+  const levels = useMemo(() => countBy((c) => c.level), [courses]);
+  const languages = useMemo(() => countBy((c) => c.language || ""), [courses]);
 
   const filteredCourses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const norm = (v: string) => v.toLowerCase().replace(/[ً-ٰٟ]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+    const q = norm(searchQuery);
     return courses.filter((c) => {
-      const matchQuery =
-        !q ||
-        c.title.toLowerCase().includes(q) ||
-        (c.description || "").toLowerCase().includes(q) ||
-        c.instructor.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q);
+      const hay = norm([c.title, c.description || "", c.instructor, c.category, c.level, c.language || "", getCourseSubjectTheme(c.title, c.category).badgeText].join(" "));
+      const matchQuery = !q || q.split(/\s+/).every((w) => hay.includes(w));
       const isFreeCourse = c.is_free || c.price === 0;
       const matchPrice =
         priceFilter === "all" ||
         (priceFilter === "free" && isFreeCourse) ||
         (priceFilter === "paid" && !isFreeCourse);
       const matchCat = selectedCategory === "all" || c.category === selectedCategory;
-      return matchQuery && matchPrice && matchCat;
+      const matchSubject = selectedSubject === "all" || getCourseSubjectTheme(c.title, c.category).badgeText === selectedSubject;
+      const matchLevel = selectedLevel === "all" || c.level === selectedLevel;
+      const matchLang = selectedLanguage === "all" || (c.language || "") === selectedLanguage;
+      return matchQuery && matchPrice && matchCat && matchSubject && matchLevel && matchLang;
     });
-  }, [courses, searchQuery, priceFilter, selectedCategory]);
+  }, [courses, searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLevel, selectedLanguage]);
 
   const resetFilters = () => {
     setSearchQuery("");
     setPriceFilter("all");
-    setSelectedCategory("all");
+    setSelectedCategory("all"); setSelectedSubject("all"); setSelectedLevel("all"); setSelectedLanguage("all");
   };
 
   useEffect(() => {
@@ -93,7 +103,7 @@ function CoursesIndexPage() {
         const [coursesRes, sessionRes] = await Promise.all([
           supabase
             .from("courses")
-            .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count")
+            .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count,language")
             .eq("is_published", true)
             .order("created_at", { ascending: false }),
           supabase.auth.getSession(),
@@ -186,6 +196,9 @@ function CoursesIndexPage() {
               selectedCategory={selectedCategory}
               onCategoryChange={setSelectedCategory}
               categories={categories}
+              subjects={subjects} selectedSubject={selectedSubject} onSubjectChange={setSelectedSubject}
+              levels={levels} selectedLevel={selectedLevel} onLevelChange={setSelectedLevel}
+              languages={languages} selectedLanguage={selectedLanguage} onLanguageChange={setSelectedLanguage}
               totalCount={courses.length}
               filteredCount={filteredCourses.length}
               onReset={resetFilters}

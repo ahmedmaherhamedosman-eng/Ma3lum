@@ -302,11 +302,9 @@ function CourseDetailPage() {
         .eq("course_id", courseId)
         .maybeSingle();
       if (!existing) {
-        const { data: created, error: enrollErr } = await supabase
-          .from("enrollments")
-          .insert({ user_id: uid, course_id: courseId })
-          .select("id, progress_percentage")
-          .single();
+        const { data: createdRows, error: enrollErr } = await supabase
+          .rpc("enroll_free_course", { _course_id: courseId });
+        const created = Array.isArray(createdRows) ? createdRows[0] : createdRows;
         if (enrollErr) {
           console.error("[courses/$courseId] enroll error:", enrollErr);
           toast.error("تعذر تسجيلك في الكورس", { description: enrollErr.message });

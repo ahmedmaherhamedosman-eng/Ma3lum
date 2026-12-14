@@ -261,11 +261,7 @@ function LessonViewerPage() {
         }
 
         if (isEnrolledLocal) {
-          await supabase
-            .from("enrollments")
-            .update({ last_lesson_id: lessonId })
-            .eq("user_id", uid)
-            .eq("course_id", courseId);
+          await supabase.rpc("set_last_lesson", { _course_id: courseId, _lesson_id: lessonId });
         }
 
         if (loadedCourseQuizzes.length > 0) {
@@ -321,16 +317,9 @@ function LessonViewerPage() {
   const handleSaveWatchedSeconds = useCallback(
     async (seconds: number) => {
       if (!userId || seconds < 5) return;
-      await supabase.from("lesson_progress").upsert(
-        {
-          user_id: userId,
-          lesson_id: lessonId,
-          course_id: courseId,
-          watched_seconds: seconds,
-          last_watched_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,lesson_id" }
-      );
+      await supabase.rpc("update_lesson_progress", {
+        _lesson_id: lessonId, _watched_seconds: Math.floor(seconds), _completed: null,
+      });
     },
     [userId, lessonId, courseId]
   );
@@ -385,16 +374,9 @@ function LessonViewerPage() {
         return false;
       }
     } else {
-      const { error } = await supabase.from("lesson_progress").upsert(
-        {
-          user_id: userId,
-          lesson_id: lessonId,
-          course_id: courseId,
-          completed: false,
-          last_watched_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,lesson_id" }
-      );
+      const { error } = await supabase.rpc("update_lesson_progress", {
+        _lesson_id: lessonId, _watched_seconds: null, _completed: false,
+      });
       if (error) {
         console.error("[courses/$courseId/lessons/$lessonId] unmark complete error:", error);
         return false;

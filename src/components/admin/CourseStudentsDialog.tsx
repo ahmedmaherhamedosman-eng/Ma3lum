@@ -142,10 +142,7 @@ export function CourseStudentsDialog({
     }
     setRemovingId(student.enrollmentId);
     try {
-      const { error } = await supabase
-        .from("enrollments")
-        .delete()
-        .eq("id", student.enrollmentId);
+      const { error } = await supabase.rpc("admin_unenroll_student", { _enrollment_id: student.enrollmentId });
 
       if (error) {
         toast.error("تعذر إلغاء اشتراك الطالب", { description: error.message });

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
 
 export interface FeatureCarouselItem {
   icon: ComponentType<{ className?: string }>;
@@ -16,66 +17,14 @@ interface Ma3lumFeaturesCarouselProps {
 }
 
 export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps) {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const pausedRef = useRef(false);
-  const [isPaused, setIsPaused] = useState(false);
-
   const shouldLoop = features.length >= 3;
   const items = shouldLoop ? [...features, ...features] : features;
-
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (el) {
-      el.scrollLeft = 0;
-    }
-    if (!shouldLoop || !el) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    const speedPxPerSec = 34;
-
-    const step = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (!pausedRef.current && el.scrollWidth > el.clientWidth) {
-        const halfWidth = el.scrollWidth / 2;
-        el.scrollLeft += speedPxPerSec * dt;
-        if (el.scrollLeft >= halfWidth) {
-          el.scrollLeft -= halfWidth;
-        }
-      }
-      rafId = window.requestAnimationFrame(step);
-    };
-
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [shouldLoop, features.length]);
-
-  const setPaused = (next: boolean) => {
-    pausedRef.current = next;
-    setIsPaused(next);
-  };
-
-  const scrollByCard = (direction: -1 | 1) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const cardStep = 330;
-    if (shouldLoop) {
-      const halfWidth = el.scrollWidth / 2;
-      if (direction === -1 && el.scrollLeft < cardStep) {
-        el.scrollLeft += halfWidth;
-      } else if (direction === 1 && el.scrollLeft + cardStep >= halfWidth) {
-        el.scrollLeft -= halfWidth;
-      }
-    }
-    el.scrollBy({ left: direction * cardStep, behavior: "smooth" });
-  };
+  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
+    shouldLoop,
+    cardStep: 334,
+    intervalMs: 2400,
+    resetKey: features.length,
+  });
 
   return (
     <div

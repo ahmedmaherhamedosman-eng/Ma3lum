@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, FileText, Newspaper, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
 
 export interface BlogCarouselPost {
   id: string;
@@ -30,66 +30,16 @@ export function Ma3lumBlogCarousel({
   readMoreText,
   locale,
 }: Ma3lumBlogCarouselProps) {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const pausedRef = useRef(false);
-  const [isPaused, setIsPaused] = useState(false);
-
   const shouldLoop = posts.length >= 3;
   const items = shouldLoop ? [...posts, ...posts] : posts;
-
-  useEffect(() => {
-    if (!shouldLoop) return;
-    const el = scrollerRef.current;
-    if (!el) return;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    const speedPxPerSec = 36;
-
-    const step = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (!pausedRef.current && el.scrollWidth > el.clientWidth) {
-        const halfWidth = el.scrollWidth / 2;
-        el.scrollLeft += speedPxPerSec * dt;
-        if (el.scrollLeft >= halfWidth) {
-          el.scrollLeft -= halfWidth;
-        }
-      }
-      rafId = window.requestAnimationFrame(step);
-    };
-
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [shouldLoop, posts.length]);
+  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
+    shouldLoop,
+    cardStep: 294,
+    intervalMs: 2400,
+    resetKey: posts.length,
+  });
 
   if (posts.length === 0) return null;
-
-  const setPaused = (next: boolean) => {
-    pausedRef.current = next;
-    setIsPaused(next);
-  };
-
-  const scrollByCard = (direction: -1 | 1) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const cardStep = 290;
-    if (shouldLoop) {
-      const halfWidth = el.scrollWidth / 2;
-      if (direction === -1 && el.scrollLeft < cardStep) {
-        el.scrollLeft += halfWidth;
-      } else if (direction === 1 && el.scrollLeft + cardStep >= halfWidth) {
-        el.scrollLeft -= halfWidth;
-      }
-    }
-    el.scrollBy({ left: direction * cardStep, behavior: "smooth" });
-  };
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-background via-[#F5F7FB]/80 to-background dark:via-slate-900/40 overflow-hidden">

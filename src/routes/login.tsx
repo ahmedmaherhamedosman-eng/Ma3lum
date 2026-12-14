@@ -34,6 +34,15 @@ async function isProfileComplete(userId: string): Promise<boolean> {
   return !!(data && data.full_name && data.age && data.phone && data.country);
 }
 
+
+async function syncTeacherApplication(user: { id:string; email?:string; user_metadata?:Record<string,unknown> }) {
+  const meta=user.user_metadata||{}; const t=meta.teacher_application as Record<string,string>|undefined;
+  if(!t||meta.user_type!=="teacher"||!user.email) return;
+  const { data: existing }=await supabase.from("teacher_applications").select("id").eq("email",user.email).limit(1);
+  if(existing?.length) return;
+  await supabase.from("teacher_applications").insert({ full_name:String(meta.full_name||""), email:user.email, phone:String(meta.phone||""), country:t.country||String(meta.country||""), city:t.city||"", education_level:t.qualification||"", university:t.university||"", specialization:t.specialization||"", teaching_subject:t.subjects||"", grade_levels:(t.levels||"").split(",").map(x=>x.trim()).filter(Boolean), years_experience:Number(t.experience)||0, bio_short:t.bio||null, bio_full:t.bio||null, profile_image_url:t.photoUrl||null, resume_url:t.cvUrl||null, availability:t.availability||null, birth_date:t.birthDate||null, status:"pending", terms_accepted:true } as never);
+}
+
 function LoginPage() {
   const navigate = useNavigate();
   const router = useRouter();
@@ -67,6 +76,7 @@ function LoginPage() {
 
       if (!mounted || !user) return;
 
+      await syncTeacherApplication(user);
       if (!(await isProfileComplete(user.id))) {
         navigate({ to: "/complete-profile" });
         return;
@@ -100,6 +110,7 @@ function LoginPage() {
       return;
     }
 
+    if (data.user) await syncTeacherApplication(data.user);
     if (data.user && !(await isProfileComplete(data.user.id))) {
       navigate({ to: "/complete-profile" });
       return;

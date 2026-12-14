@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { ARAB_COUNTRIES, getCountryByCode } from "@/lib/arab-countries";
 import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
 import {
@@ -19,6 +20,11 @@ import {
   User as UserIcon,
   UserPlus,
   Users,
+  Briefcase,
+  CalendarDays,
+  FileText,
+  ImagePlus,
+  Sparkles,
 } from "lucide-react";
 
 export const Route = createFileRoute("/signup")({
@@ -60,6 +66,10 @@ function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [teacher, setTeacher] = useState({ specialization:"", subjects:"", levels:"", experience:"", qualification:"", university:"", city:"", birthDate:"", bio:"", photoUrl:"", cvUrl:"", availability:"" });
+  const [photoFile, setPhotoFile] = useState<File|null>(null);
+  const [cvFile, setCvFile] = useState<File|null>(null);
+  const setT=(k:string,v:string)=>setTeacher(t=>({...t,[k]:v}));
 
   const country = useMemo(() => getCountryByCode(countryCode)!, [countryCode]);
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -83,12 +93,13 @@ function SignupPage() {
       return;
     }
 
+    if (userType==="teacher" && (!teacher.specialization.trim()||!teacher.subjects.trim()||!teacher.levels.trim()||!teacher.experience||!teacher.qualification.trim()||!teacher.university.trim()||!teacher.city.trim()||!teacher.birthDate||teacher.bio.trim().length<20)) { setError("أكمل بيانات المعلم الأساسية: التخصص والمواد والمراحل والخبرة والمؤهل والجامعة والمدينة وتاريخ الميلاد ونبذة لا تقل عن 20 حرفًا"); return; }
     const fullPhone = `${country.dialCode}${cleanPhone.replace(/^0+/, "")}`;
     const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
 
     setLoading(true);
 
-    const { error: signUpError } = await supabase.auth.signUp({
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -98,6 +109,7 @@ function SignupPage() {
           age,
           phone: fullPhone,
           country: country.code,
+          ...(userType==="teacher" ? { teacher_application: { ...teacher, country: country.name } } : {}),
         },
         emailRedirectTo: origin,
       },
@@ -109,6 +121,15 @@ function SignupPage() {
       return;
     }
 
+    if (userType==="teacher" && signUpData.session) {
+      try {
+        const upload=async(file:File,folder:string)=>{ const path=`${folder}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"-")}`; const {error}=await supabase.storage.from("teacher-applications").upload(path,file); if(error) throw error; return supabase.storage.from("teacher-applications").getPublicUrl(path).data.publicUrl; };
+        const photoUrl=photoFile?await upload(photoFile,"profile-images"):teacher.photoUrl||null;
+        const cvUrl=cvFile?await upload(cvFile,"resumes"):teacher.cvUrl||null;
+        const { error: appError } = await supabase.from("teacher_applications").insert({ full_name:fullName, email, phone:fullPhone, country:country.name, city:teacher.city, education_level:teacher.qualification, university:teacher.university, specialization:teacher.specialization, teaching_subject:teacher.subjects, grade_levels:teacher.levels.split(",").map(x=>x.trim()).filter(Boolean), years_experience:Number(teacher.experience)||0, bio_short:teacher.bio, bio_full:teacher.bio, profile_image_url:photoUrl, resume_url:cvUrl, availability:teacher.availability||null, birth_date:teacher.birthDate, status:"pending", terms_accepted:true } as never);
+        if(appError) throw appError;
+      } catch { /* metadata retained; login sync retries submission */ }
+    }
     setSuccess(true);
     setLoading(false);
   };
@@ -138,7 +159,7 @@ function SignupPage() {
           </div>
           <h2 className="text-xl font-extrabold text-foreground mb-2">تم إنشاء الحساب بنجاح!</h2>
           <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-            تم إرسال رابط تأكيد إلى بريدك الإلكتروني (<span dir="ltr" className="font-medium text-foreground">{email}</span>). افتح الرابط لتفعيل حسابك.
+            {userType==="teacher" ? "تم استلام بياناتك كمعلم وستُرسل للمراجعة بعد تأكيد بريدك وتسجيل الدخول. " : ""}تم إرسال رابط تأكيد إلى بريدك الإلكتروني (<span dir="ltr" className="font-medium text-foreground">{email}</span>). افتح الرابط لتفعيل حسابك.
           </p>
           <Link to="/login" search={{ redirect: undefined }}>
             <Button variant="hero" size="lg" className="w-full rounded-xl">
@@ -339,9 +360,27 @@ function SignupPage() {
           )}
         </div>
 
+        {userType==="teacher" && (
+          <section className="space-y-4 rounded-3xl border-2 border-[#13B9CE]/40 bg-gradient-to-b from-[#102F78]/5 via-[#087BC0]/5 to-[#F28A13]/10 p-4 sm:p-5">
+            <div className="flex items-start gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white shadow-lg"><Briefcase className="h-5 w-5"/></div><div><h2 className="font-extrabold text-[#102F78]">بيانات المعلم</h2><p className="text-xs leading-5 text-muted-foreground">تُحفظ كطلب انضمام قيد المراجعة، ولن تُفعّل صلاحيات التدريس قبل اعتماد الإدارة.</p></div><Sparkles className="ms-auto h-5 w-5 text-[#F28A13]"/></div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {[["specialization","التخصص العلمي *","مثال: فيزياء"],["subjects","المواد التي تدرّسها *","مثال: فيزياء تحصيلي وSAAT"],["levels","المراحل الدراسية *","ابتدائي, متوسط, ثانوي"],["experience","سنوات الخبرة *","5"],["qualification","المؤهل العلمي *","بكالوريوس / ماجستير"],["university","الجامعة *","اسم الجامعة"],["city","المدينة *","الرياض"]].map(([k,label,ph])=>(
+                <div key={k} className="space-y-1.5"><Label>{label}</Label><Input value={(teacher as Record<string,string>)[k]} onChange={e=>setT(k,e.target.value)} placeholder={ph} type={k==="experience"?"number":"text"} min={k==="experience"?0:undefined} className="h-11 rounded-xl bg-white/80"/></div>
+              ))}
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-[#087BC0]"/>تاريخ الميلاد *</Label><Input type="date" value={teacher.birthDate} onChange={e=>setT("birthDate",e.target.value)} className="h-11 rounded-xl bg-white/80"/></div>
+            </div>
+            <div className="space-y-1.5"><Label>نبذة مهنية *</Label><Textarea value={teacher.bio} onChange={e=>setT("bio",e.target.value)} rows={4} placeholder="خبرتك، أسلوبك في التدريس، وأهم إنجازاتك" className="rounded-xl bg-white/80"/></div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><ImagePlus className="h-4 w-4 text-[#087BC0]"/>الصورة الشخصية</Label><Input type="file" accept="image/*" onChange={e=>setPhotoFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.photoUrl} onChange={e=>setT("photoUrl",e.target.value)} placeholder="أو رابط الصورة (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
+              <div className="space-y-1.5"><Label className="flex items-center gap-1.5"><FileText className="h-4 w-4 text-[#F28A13]"/>السيرة الذاتية CV</Label><Input type="file" accept=".pdf,.doc,.docx" onChange={e=>setCvFile(e.target.files?.[0]||null)} className="h-11 rounded-xl bg-white/80"/><Input value={teacher.cvUrl} onChange={e=>setT("cvUrl",e.target.value)} placeholder="أو رابط السيرة الذاتية (Drive)" dir="ltr" className="h-10 rounded-xl bg-white/80 text-left"/></div>
+            </div>
+            <div className="space-y-1.5"><Label>الأوقات المتاحة للتدريس</Label><Input value={teacher.availability} onChange={e=>setT("availability",e.target.value)} placeholder="مثال: الأحد إلى الخميس من 6 إلى 10 مساءً" className="h-11 rounded-xl bg-white/80"/></div>
+          </section>
+        )}
+
         <Button type="submit" variant="hero" size="lg" className="w-full h-11 rounded-xl gap-2" disabled={loading}>
           <UserPlus className="h-4 w-4" />
-          {loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب"}
+          {loading ? "جاري إنشاء الحساب..." : userType==="teacher" ? "إنشاء الحساب وإرسال طلب المعلم" : "إنشاء حساب مجاني"}
         </Button>
       </form>
 

@@ -74,7 +74,7 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-[calc(100vh-4.5rem)] bg-muted/25 py-8 sm:py-12 px-4 flex items-center">
+    <div className="min-h-[calc(100vh-4.5rem)] bg-[radial-gradient(circle_at_top_right,rgba(19,185,206,.18),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(242,138,19,.16),transparent_35%),linear-gradient(135deg,#eef6ff,#ffffff_55%,#fff7ed)] py-8 sm:py-12 px-4 flex items-center">
       <div className="mx-auto w-full max-w-5xl grid lg:grid-cols-12 gap-6 items-stretch">
         {/* Form Card */}
         <div className="lg:col-span-7 bg-card rounded-3xl border border-border/80 p-6 sm:p-10 shadow-elegant">
@@ -83,7 +83,7 @@ export function AuthLayout({
               <BrandLogo size="md" subtitle="منصة تعليمية عربية" />
             </Link>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">{title}</h1>
-            <p className="text-sm text-muted-foreground mt-1.5">{subtitle}</p>
+            <p className="text-sm text-muted-foreground mt-1.5">{subtitle}</p><div className="mt-3 h-1.5 w-28 rounded-full bg-gradient-to-l from-[#102F78] via-[#13B9CE] to-[#F28A13]"/><p className="mt-2 text-xs font-bold text-[#087BC0]">معلوم • اكتشف • طوّر • تواصل</p>
           </div>
           {children}
         </div>

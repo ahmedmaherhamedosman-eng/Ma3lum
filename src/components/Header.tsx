@@ -37,7 +37,6 @@ import { useCart } from "@/hooks/useCart";
 import { BrandLogo } from "@/components/BrandLogo";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTranslation } from "@/lib/i18n";
-import { useSocialLinks } from "@/lib/social-links";
 
 // Primary nav (always visible on desktop)
 const primaryLinks = [
@@ -65,7 +64,6 @@ export function Header() {
   const { isAdmin } = useAdmin();
   const { isInstructor } = useInstructor();
   const { count: cartCount } = useCart();
-  const socialLinks = useSocialLinks();
   const { t } = useTranslation();
   // Chat + bell each open realtime/polling subscriptions, so mount only
   // the instance matching the viewport instead of desktop+mobile copies.
@@ -123,8 +121,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-slate-900 shadow-[0_4px_24px_rgb(15_23_42_/_0.05)]">
-      <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-2 xl:grid xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-3">
+      <div className="mx-auto w-full max-w-[120rem] px-3 sm:px-5 lg:px-6 2xl:px-8">
+        <div className="flex h-16 sm:h-[4.5rem] items-center justify-between gap-2 xl:grid xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-2 2xl:gap-3">
           {/* Brand */}
           <Link
             to="/"
@@ -137,7 +135,7 @@ export function Header() {
           {/* Desktop Navigation */}
           <nav
             aria-label={t("nav.menu")}
-            className="hidden lg:flex min-w-0 items-center gap-0.5 rounded-2xl border border-border/60 bg-muted/40 p-1 xl:justify-self-center 2xl:gap-1"
+            className="hidden lg:flex min-w-0 items-center justify-center gap-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/40 p-1 xl:justify-self-center 2xl:gap-1"
           >
             {primaryLinks.map((link) => {
               const active = location.pathname === link.to;
@@ -145,7 +143,7 @@ export function Header() {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`whitespace-nowrap px-2.5 py-1.5 rounded-xl text-sm font-medium transition-all 2xl:px-3.5 ${
+                  className={`whitespace-nowrap px-2 py-1.5 rounded-xl text-[13px] 2xl:text-sm font-medium transition-all 2xl:px-3.5 ${
                     active
                       ? "bg-card text-primary shadow-sm font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
@@ -160,7 +158,7 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={`whitespace-nowrap px-2.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-1 2xl:px-3.5 ${
+                  className={`whitespace-nowrap px-2 py-1.5 rounded-xl text-[13px] 2xl:text-sm font-medium transition-all flex items-center gap-1 2xl:px-3.5 ${
                     isMoreActive
                       ? "bg-card text-primary shadow-sm font-semibold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/70"
@@ -197,28 +195,8 @@ export function Header() {
           </nav>
 
           {/* Desktop Actions & Account */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0 min-w-0 max-w-full xl:justify-self-end 2xl:gap-2">
-            {/* Social Links */}
-            <div
-              className="hidden 2xl:flex items-center gap-1 pe-1"
-              aria-label="صفحاتنا على مواقع التواصل الاجتماعي"
-            >
-              {socialLinks.map(({ label, href, icon: Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={label}
-                  title={label}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg transition-all hover:scale-110 hover:bg-muted/80"
-                >
-                  <Icon className="h-5 w-5" />
-                </a>
-              ))}
-            </div>
-
-            <span className="hidden 2xl:inline-flex"><InstallAppButton variant="compact" /></span>
+          <div className="hidden lg:flex items-center gap-1 shrink-0 min-w-0 max-w-full xl:justify-self-end 2xl:gap-2">
+            <span className="hidden min-[1700px]:inline-flex"><InstallAppButton variant="compact" /></span>
             <LanguageSwitcher />
 
             <DropdownMenu open={searchOpen} onOpenChange={setSearchOpen}>
@@ -295,21 +273,21 @@ export function Header() {
                   <Link to="/admin">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 font-semibold">
                       <ShieldCheck className="h-4 w-4" />
-                      <span className="hidden 2xl:inline">{t("nav.admin")}</span>
+                      <span className="hidden min-[1700px]:inline">{t("nav.admin")}</span>
                     </Button>
                   </Link>
                 ) : isInstructor ? (
                   <Link to="/instructor/students">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 font-semibold">
                       <Presentation className="h-4 w-4" />
-                      <span className="hidden 2xl:inline">لوحة المعلم</span>
+                      <span className="hidden min-[1700px]:inline">لوحة المعلم</span>
                     </Button>
                   </Link>
                 ) : (
                   <Link to="/dashboard">
                     <Button variant="ghost" size="sm" className="gap-1.5 rounded-xl">
                       <LayoutDashboard className="h-4 w-4 text-primary" />
-                      <span className="hidden 2xl:inline">{t("nav.dashboard")}</span>
+                      <span className="hidden min-[1700px]:inline">{t("nav.dashboard")}</span>
                     </Button>
                   </Link>
                 )}
@@ -590,24 +568,9 @@ export function Header() {
               {/* Install App CTA */}
               <InstallAppButton variant="full" />
 
-              {/* Language + Social + Auth */}
+              {/* Language + Auth (social links live in the footer only) */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
                 <LanguageSwitcher showLabel />
-                <div className="flex items-center gap-1.5" aria-label="صفحاتنا على مواقع التواصل الاجتماعي">
-                  {socialLinks.map(({ label, href, icon: Icon }) => (
-                    <a
-                      key={label}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={label}
-                      title={label}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/60 transition-all active:scale-95 hover:bg-muted"
-                    >
-                      <Icon className="h-5 w-5" />
-                    </a>
-                  ))}
-                </div>
               </div>
 
               {!user && (

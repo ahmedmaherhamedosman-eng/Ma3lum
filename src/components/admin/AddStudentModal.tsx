@@ -74,6 +74,9 @@ export function AddStudentModal({ open, onClose, onCreated, approvedTeachers }: 
     }
 
     setSaving(true);
+    // Refresh an expired admin session first so the function does not 401.
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) await supabase.auth.refreshSession().catch(() => null);
     const { data, error } = await supabase.functions.invoke("admin-create-student", {
       body: {
         full_name: fullName.trim(),
@@ -89,8 +92,17 @@ export function AddStudentModal({ open, onClose, onCreated, approvedTeachers }: 
     });
 
     if (error || !data?.success) {
+      // supabase-js hides the function body behind a generic non-2xx message;
+      // read the real Arabic reason from error.context.
+      let reason = data?.error as string | undefined;
+      if (!reason && error && "context" in error) {
+        try {
+          const body = await (error as { context: Response }).context.clone().json();
+          reason = body?.error;
+        } catch { /* keep fallback */ }
+      }
       toast.error("تعذّر إنشاء حساب الطالب", {
-        description: data?.error || error?.message || "تحقق من البيانات وحاول مرة أخرى",
+        description: reason || "تحقق من البيانات وحاول مرة أخرى",
       });
       setSaving(false);
       return;
@@ -211,11 +223,17 @@ export function AddStudentModal({ open, onClose, onCreated, approvedTeachers }: 
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">المرحلة الدراسية</Label>
-                <Input
+                <select
                   value={educationLevel}
                   onChange={(e) => setEducationLevel(e.target.value)}
-                  placeholder="مثال: الصف الثالث الثانوي"
-                />
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="">اختر المرحلة</option>
+                  <option value="ابتدائي">ابتدائي</option>
+                  <option value="إعدادي">إعدادي / متوسط</option>
+                  <option value="ثانوي">ثانوي</option>
+                  <option value="جامعة">جامعة</option>
+                </select>
               </div>
 
               <div className="space-y-1.5">

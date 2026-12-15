@@ -90,7 +90,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                         <span className="flex-1 min-w-0 text-sm text-foreground break-words leading-snug">{l.title}</span>
                         {l.is_preview && !canAccess && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-success/15 text-success px-2 py-0.5 rounded-full shrink-0">
-                            <Eye size={10} /> معاينة مجانية
+                            <Eye size={10} /> مفتوح مجانًا
                           </span>
                         )}
                         {l.duration_minutes && (

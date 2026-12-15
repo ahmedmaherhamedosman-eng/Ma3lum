@@ -433,6 +433,12 @@ function CourseDetailPage() {
   const isEnrolled = !!enrollment;
   const canAccessLessons = isEnrolled || isAdmin; // Full paywall: intro video only for visitors
   const totalLessons = chapters.reduce((a, c) => a + c.lessons.length, 0) + uncategorized.length;
+  // A free course whose every lesson is preview-open is watchable by visitors
+  // with no account (e.g. Digital Transformation); start goes straight in.
+  const allLessonsOpen =
+    isFree &&
+    totalLessons > 0 &&
+    [...uncategorized, ...chapters.flatMap((c) => c.lessons)].every((l) => l.is_preview);
   const finalExam = htmlQuizzes.find((quiz) => quiz.course_id === courseId && quiz.lesson_id === null);
   const otherHtmlQuizzes = htmlQuizzes.filter((quiz) => quiz.lesson_id !== null);
   const allLessonsCompleted = allLessonIds.length > 0 &&
@@ -599,8 +605,24 @@ function CourseDetailPage() {
                   )}
                 </>
               ) : isFree ? (
-                <Button variant="hero" size="lg" className="w-full" onClick={handleEnrollFree} disabled={enrolling}>
-                  {enrolling ? "جاري التسجيل..." : "ابدأ الآن مجاناً 🎉"}
+                <Button
+                  variant="hero"
+                  size="lg"
+                  className="w-full"
+                  onClick={
+                    allLessonsOpen && firstLessonId
+                      ? () => {
+                          window.location.href = `/courses/${courseId}/lessons/${firstLessonId}`;
+                        }
+                      : handleEnrollFree
+                  }
+                  disabled={enrolling}
+                >
+                  {allLessonsOpen
+                    ? "ابدأ المشاهدة مجانًا من غير حساب ▶"
+                    : enrolling
+                      ? "جاري التسجيل..."
+                      : "ابدأ الآن مجاناً 🎉"}
                 </Button>
               ) : (
                 <div className="space-y-2.5">
@@ -872,10 +894,16 @@ function CourseDetailPage() {
                 variant="hero"
                 size="default"
                 className="rounded-xl px-5 font-bold"
-                onClick={handleEnrollFree}
+                onClick={
+                  allLessonsOpen && firstLessonId
+                    ? () => {
+                        window.location.href = `/courses/${courseId}/lessons/${firstLessonId}`;
+                      }
+                    : handleEnrollFree
+                }
                 disabled={enrolling}
               >
-                {enrolling ? "جاري التسجيل..." : "ابدأ مجاناً 🎉"}
+                {allLessonsOpen ? "شاهد مجانًا ▶" : enrolling ? "جاري التسجيل..." : "ابدأ مجاناً 🎉"}
               </Button>
             ) : (
               <Button

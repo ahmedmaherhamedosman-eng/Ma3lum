@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import {
   ArrowLeft,
@@ -28,13 +28,126 @@ import {
   SITE_URL,
 } from "@/lib/blog";
 
+interface PostSeo {
+  id: string;
+  title: string;
+  excerpt: string | null;
+  image_url: string | null;
+  published_at: string | null;
+  created_at: string;
+  slug: string | null;
+}
+
+const BLOG_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const Route = createFileRoute("/blog/$postId")({
-  head: () => ({
-    meta: [
-      { title: "مقال — معلوم" },
-      { name: "description", content: "اقرأ المقال على منصة معلوم" },
-    ],
-  }),
+  loader: async ({ params }): Promise<{ post: PostSeo | null }> => {
+    try {
+      const columns =
+        "id, title, excerpt, image_url, published_at, created_at";
+      if (BLOG_UUID_RE.test(params.postId)) {
+        const { data } = await supabase
+          .from("posts")
+          .select(columns)
+          .eq("id", params.postId)
+          .eq("status", "published")
+          .single();
+        if (!data) return { post: null };
+        const slug = parseBlogMeta(data.excerpt).slug || null;
+        // Old UUID links permanently move to the readable slug URL.
+        if (slug && slug !== params.postId) {
+          throw redirect({
+            to: "/blog/$postId",
+            params: { postId: slug },
+            replace: true,
+          });
+        }
+        return { post: { ...(data as Omit<PostSeo, "slug">), slug } };
+      }
+      const { data: rows } = await supabase
+        .from("posts")
+        .select(columns)
+        .eq("status", "published");
+      const match = (rows || []).find(
+        (row) => parseBlogMeta(row.excerpt).slug === params.postId,
+      );
+      if (!match) return { post: null };
+      return {
+        post: {
+          ...(match as Omit<PostSeo, "slug">),
+          slug: params.postId,
+        },
+      };
+    } catch (error) {
+      // Re-throw redirects; swallow data errors so the page still renders.
+      if (error && typeof error === "object" && "to" in error) throw error;
+      return { post: null };
+    }
+  },
+  head: ({ loaderData, params }) => {
+    const post = loaderData?.post;
+    if (!post) {
+      return {
+        meta: [
+          { title: "مقال — معلوم التعليمية" },
+          { name: "description", content: "اقرأ المقال على منصة معلوم التعليمية" },
+        ],
+      };
+    }
+    const meta = parseBlogMeta(post.excerpt);
+    const canonical = `${SITE_URL}/blog/${post.slug || params.postId}`;
+    const title = `${meta.meta_title || post.title} — معلوم التعليمية`;
+    const description = (
+      meta.meta_description ||
+      stripBlogMeta(post.excerpt) ||
+      `${post.title} — اقرأ المقال على منصة معلوم التعليمية`
+    )
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 160);
+    const image = post.image_url || `${SITE_URL}/logo.png`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+        { property: "og:url", content: canonical },
+        { property: "og:image", content: image },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: image },
+      ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: post.title,
+            description,
+            image,
+            datePublished: post.published_at || post.created_at,
+            author: { "@type": "Organization", name: "معلوم التعليمية" },
+            publisher: {
+              "@type": "Organization",
+              name: "معلوم التعليمية",
+              logo: {
+                "@type": "ImageObject",
+                url: `${SITE_URL}/logo.png`,
+              },
+            },
+            mainEntityOfPage: canonical,
+          }),
+        },
+      ],
+    };
+  },
   component: BlogPostPage,
 });
 
@@ -278,8 +391,8 @@ function BlogPostPage() {
     [post, meta],
   );
   const canonical = useMemo(
-    () => `${SITE_URL}/blog/${post?.id || postId}`,
-    [post?.id, postId],
+    () => `${SITE_URL}/blog/${meta.slug || post?.id || postId}`,
+    [meta.slug, post?.id, postId],
   );
   const relatedSorted = useMemo(() => {
     if (related.length === 0) return [];
@@ -297,7 +410,7 @@ function BlogPostPage() {
       meta.description ||
       stripBlogMeta(post.excerpt) ||
       `${post.title} — اقرأ المقال على منصة معلوم`;
-    document.title = `${post.title} — معلوم`;
+    document.title = `${post.title} — معلوم التعليمية`;
 
     setMetaTag("name", "description", description);
     setMetaTag("property", "og:title", post.title);
@@ -644,7 +757,9 @@ function BlogPostPage() {
                   <Link
                     key={row.id}
                     to="/blog/$postId"
-                    params={{ postId: row.id }}
+                    params={{
+                      postId: parseBlogMeta(row.excerpt).slug || row.id,
+                    }}
                     className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
                   >
                     <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#17275B] to-[#2455B8]">

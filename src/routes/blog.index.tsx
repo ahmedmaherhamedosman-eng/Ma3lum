@@ -10,9 +10,9 @@ import { readCache, writeCache } from "@/lib/swr-cache";
 export const Route = createFileRoute("/blog/")({
   head: () => ({
     meta: [
-      { title: "المدونة — معلوم" },
+      { title: "المدونة — معلوم التعليمية" },
       { name: "description", content: "مقالات ونصائح تعليمية من فريق منصة معلوم" },
-      { property: "og:title", content: "المدونة — معلوم" },
+      { property: "og:title", content: "المدونة — معلوم التعليمية" },
       { property: "og:description", content: "مقالات ونصائح تعليمية من فريق منصة معلوم" },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://ma3lum.vercel.app/blog" },
@@ -164,7 +164,7 @@ function BlogPage() {
                 <Link
                   key={post.id}
                   to="/blog/$postId"
-                  params={{ postId: post.id }}
+                  params={{ postId: meta.slug || post.id }}
                   className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
                 >
                   <div className="relative h-52 overflow-hidden bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8]">

@@ -28,6 +28,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TeachWithUsRouteImport } from './routes/teach-with-us'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TutoringRouteImport } from './routes/tutoring'
@@ -170,6 +171,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeachWithUsRoute = TeachWithUsRouteImport.update({
@@ -435,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/teach-with-us': typeof TeachWithUsRoute
   '/terms': typeof TermsRoute
   '/tutoring': typeof TutoringRoute
@@ -503,6 +510,7 @@ export interface FileRoutesByTo {
   '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/teach-with-us': typeof TeachWithUsRoute
   '/terms': typeof TermsRoute
   '/tutoring': typeof TutoringRoute
@@ -572,6 +580,7 @@ export interface FileRoutesById {
   '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/teach-with-us': typeof TeachWithUsRoute
   '/terms': typeof TermsRoute
   '/tutoring': typeof TutoringRoute
@@ -643,6 +652,7 @@ export interface FileRouteTypes {
     | '/refund'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/teach-with-us'
     | '/terms'
     | '/tutoring'
@@ -711,6 +721,7 @@ export interface FileRouteTypes {
     | '/refund'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/teach-with-us'
     | '/terms'
     | '/tutoring'
@@ -779,6 +790,7 @@ export interface FileRouteTypes {
     | '/refund'
     | '/reset-password'
     | '/signup'
+    | '/sitemap.xml'
     | '/teach-with-us'
     | '/terms'
     | '/tutoring'
@@ -849,6 +861,7 @@ export interface RootRouteChildren {
   RefundRoute: typeof RefundRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TeachWithUsRoute: typeof TeachWithUsRoute
   TermsRoute: typeof TermsRoute
   TutoringRoute: typeof TutoringRoute
@@ -1002,6 +1015,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teach-with-us': {
@@ -1461,6 +1481,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundRoute: RefundRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TeachWithUsRoute: TeachWithUsRoute,
   TermsRoute: TermsRoute,
   TutoringRoute: TutoringRoute,

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight, FileText, Newspaper, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
-import { stripBlogMeta, thumbUrl } from "@/lib/blog";
+import { parseBlogMeta, stripBlogMeta, thumbUrl } from "@/lib/blog";
 
 export interface BlogCarouselPost {
   id: string;
@@ -171,7 +171,7 @@ function BlogShowcaseCard({
   return (
     <Link
       to="/blog/$postId"
-      params={{ postId: post.id }}
+      params={{ postId: parseBlogMeta(post.excerpt).slug || post.id }}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl rounded-s-md border border-slate-200/90 dark:border-slate-800 border-s-[6px] border-s-[#17275B] bg-white dark:bg-slate-900 shadow-md transition-transform duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#17275B]/15"
     >
       {/* Post Cover */}

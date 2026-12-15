@@ -35,9 +35,22 @@ export const Route = createFileRoute("/courses/")({
   }),
   head: () => ({
     meta: [
-      { title: "كل الكورسات — معلوم" },
-      { name: "description", content: "استكشف كل كورسات منصة معلوم التعليمية في مختلف المجالات والتخصصات." },
+      { title: "كورسات التحصيلي وSAAT — معلوم التعليمية" },
+      {
+        name: "description",
+        content:
+          "كورسات التحصيلي وSAAT في الأحياء والكيمياء والفيزياء والرياضيات على منصة معلوم التعليمية، شرح من الصفر مع اختبارات وتدريبات.",
+      },
+      { property: "og:title", content: "كورسات التحصيلي وSAAT — معلوم التعليمية" },
+      {
+        property: "og:description",
+        content:
+          "كورسات التحصيلي وSAAT في الأحياء والكيمياء والفيزياء والرياضيات، شرح من الصفر مع اختبارات وتدريبات.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://ma3lum.vercel.app/courses" },
     ],
+    links: [{ rel: "canonical", href: "https://ma3lum.vercel.app/courses" }],
   }),
   component: CoursesIndexPage,
 });

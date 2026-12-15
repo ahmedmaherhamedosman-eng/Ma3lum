@@ -19,13 +19,106 @@ import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
 import { Award, CheckCircle2, LockKeyhole, Trophy } from "lucide-react";
 
+interface CourseSeo {
+  id: string;
+  title: string;
+  description: string | null;
+  image_url: string | null;
+  price: number;
+  is_free: boolean;
+  lessons_count: number;
+}
+
+function seoDescription(course: CourseSeo): string {
+  const raw = (course.description || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const fallback = `${course.title} على منصة معلوم التعليمية — شرح من الصفر مع اختبارات وتدريبات.`;
+  const text = raw || fallback;
+  return text.length > 160 ? `${text.slice(0, 157).trim()}…` : text;
+}
+
 export const Route = createFileRoute("/courses/$courseId/")({
-  head: () => ({
-    meta: [
-      { title: "تفاصيل الكورس — معلوم" },
-      { name: "description", content: "شاهد تفاصيل الكورس والدروس على منصة معلوم" },
-    ],
-  }),
+  loader: async ({ params }): Promise<{ course: CourseSeo | null }> => {
+    try {
+      const { data } = await supabase
+        .from("courses")
+        .select("id, title, description, image_url, price, is_free, lessons_count")
+        .eq("id", params.courseId)
+        .eq("is_published", true)
+        .single();
+      return { course: (data as CourseSeo | null) || null };
+    } catch {
+      return { course: null };
+    }
+  },
+  head: ({ loaderData, params }) => {
+    const course = loaderData?.course;
+    if (!course) {
+      return {
+        meta: [
+          { title: "تفاصيل الكورس — معلوم التعليمية" },
+          {
+            name: "description",
+            content: "شاهد تفاصيل الكورس والدروس على منصة معلوم التعليمية",
+          },
+        ],
+      };
+    }
+    const canonical = `https://ma3lum.vercel.app/courses/${params.courseId}`;
+    const title = `${course.title} — معلوم التعليمية`;
+    const description = seoDescription(course);
+    const image = course.image_url || "https://ma3lum.vercel.app/logo.png";
+    const price = course.is_free ? 0 : Number(Number(course.price || 0).toFixed(2));
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: canonical },
+        { property: "og:image", content: image },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: image },
+      ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Course",
+            name: course.title,
+            description,
+            url: canonical,
+            image,
+            inLanguage: "ar",
+            provider: {
+              "@type": "EducationalOrganization",
+              name: "معلوم التعليمية",
+              alternateName: ["معلوم", "Ma3lum"],
+              url: "https://ma3lum.vercel.app/",
+            },
+            hasCourseInstance: {
+              "@type": "CourseInstance",
+              courseMode: "online",
+            },
+            offers: {
+              "@type": "Offer",
+              price,
+              priceCurrency: "SAR",
+              availability: "https://schema.org/InStock",
+              url: canonical,
+            },
+          }),
+        },
+      ],
+    };
+  },
   component: CourseDetailPage,
 });
 

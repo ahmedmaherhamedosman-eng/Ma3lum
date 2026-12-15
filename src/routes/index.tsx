@@ -85,8 +85,8 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "EducationalOrganization",
-          name: "معلوم",
-          alternateName: "Ma3lum",
+          name: "معلوم التعليمية",
+          alternateName: ["معلوم", "Ma3lum"],
           url: "https://ma3lum.vercel.app/",
           logo: "https://ma3lum.vercel.app/logo.png",
           description: "منصة تعليمية عربية تقدم الكورسات والدروس والاختبارات التفاعلية للطلاب.",

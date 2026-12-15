@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "معلوم — منصة تعليمية عربية متكاملة",
-  "short_name": "معلوم",
+  "name": "معلوم التعليمية — منصة تعليمية عربية متكاملة",
+  "short_name": "معلوم التعليمية",
   "description": "منصة معلوم التعليمية للطلاب العرب. كورسات في العلوم والرياضيات واللغات والبرمجة.",
   "start_url": "/",
   "scope": "/",
@@ -18,30 +18,32 @@
       "name": "الكورسات",
       "short_name": "الكورسات",
       "url": "/courses",
-      "icons": [{ "src": "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192", "sizes": "192x192" }]
+      "icons": [{ "src": "/logo.png", "sizes": "768x768", "type": "image/png" }]
     },
     {
       "name": "الاختبارات",
       "short_name": "الاختبارات",
       "url": "/quizzes",
-      "icons": [{ "src": "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192", "sizes": "192x192" }]
+      "icons": [{ "src": "/logo.png", "sizes": "768x768", "type": "image/png" }]
     },
     {
       "name": "لوحة التحكم",
       "short_name": "لوحتي",
       "url": "/dashboard",
-      "icons": [{ "src": "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192", "sizes": "192x192" }]
+      "icons": [{ "src": "/logo.png", "sizes": "768x768", "type": "image/png" }]
     }
   ],
   "icons": [
     {
-      "src": "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w192",
-      "sizes": "192x192",
+      "src": "/logo.png",
+      "sizes": "768x768",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w512",
-      "sizes": "512x512",
+      "src": "/logo.png",
+      "sizes": "768x768",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

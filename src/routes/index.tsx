@@ -13,7 +13,6 @@ import { Ma3lumCoursesCarousel } from "@/components/Ma3lumCoursesCarousel";
 
 import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 
-import { HomeSideDecorations } from "@/components/HomeSideDecorations";
 import { SectionDecor } from "@/components/HomeDecor";
 import type { LibraryBook } from "@/components/Ma3lumLibrarySection";
 
@@ -311,7 +310,6 @@ function HomePage() {
 
   return (
     <div className="relative overflow-hidden bg-[linear-gradient(180deg,#eef6ff_0%,#ffffff_22%,#fff7ec_48%,#eef9fb_72%,#ffffff_100%)] dark:bg-none">
-      <HomeSideDecorations />
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
         <div className="hero-reference relative min-h-[500px] sm:min-h-[620px] lg:min-h-[720px] flex items-center">

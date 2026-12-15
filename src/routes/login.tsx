@@ -26,6 +26,14 @@ export const Route = createFileRoute("/login")({
 });
 
 async function isProfileComplete(userId: string): Promise<boolean> {
+  // Admin/instructor accounts are never trapped in complete-profile.
+  const { data: roleRow } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .in("role", ["admin", "instructor"])
+    .limit(1);
+  if (roleRow && roleRow.length > 0) return true;
   const { data } = await supabase
     .from("profiles")
     .select("full_name, age, phone, country")
@@ -67,8 +75,15 @@ function LoginPage() {
 
     void checkExistingSession();
 
+    // Google OAuth returns to /login with a code; the session may land
+    // after the first getSession() check, so listen for it too.
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted && session?.user) void checkExistingSession();
+    });
+
     return () => {
       mounted = false;
+      authListener.subscription.unsubscribe();
     };
   }, [navigate, goToRedirect]);
 

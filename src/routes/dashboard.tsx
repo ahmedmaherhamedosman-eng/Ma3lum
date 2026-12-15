@@ -40,6 +40,7 @@ export const Route = createFileRoute("/dashboard")({
     ],
   }),
   beforeLoad: async () => {
+    if (typeof window === "undefined") return; // session is in localStorage; server guard would loop to /login
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
   },

@@ -111,6 +111,9 @@ function LessonViewerPage() {
   const [autoCompleted, setAutoCompleted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  const [courseIsFree, setCourseIsFree] = useState(false);
+  const enrollPromiseRef = useRef<Promise<boolean> | null>(null);
+  const progressErrorToastRef = useRef(false);
   const [activeTab, setActiveTab] = useState("content");
   const [commentsCount, setCommentsCount] = useState(0);
   // html_content is fetched lazily only when a code quiz is opened.
@@ -197,6 +200,9 @@ function LessonViewerPage() {
         !!loadedLesson?.is_preview && (!!courseRes.data?.is_free || courseRes.data?.price === 0);
       setIsAdmin(isAdminLocal);
       setIsEnrolled(isEnrolledLocal);
+      setCourseIsFree(!!courseRes.data?.is_free || courseRes.data?.price === 0);
+      enrollPromiseRef.current = null;
+      progressErrorToastRef.current = false;
 
       if (isAdminLocal) {
         const { data: adminLessons } = await supabase
@@ -316,14 +322,51 @@ function LessonViewerPage() {
     }
   }, [openQuizId, activeSidebarQuizId, courseQuizzes]);
 
+  // Progress RPCs require an enrollment row. Free/open courses and
+  // admin/instructor viewing used to skip enrollment, so every progress
+  // save was rejected (FORBIDDEN / "Course enrollment required") and
+  // lesson_progress stayed empty. Enroll first, once, then save.
+  const ensureEnrollment = useCallback(async (): Promise<boolean> => {
+    if (!userId) return false;
+    if (isEnrolled) return true;
+    if (!courseIsFree && !isAdmin) return false;
+    if (!enrollPromiseRef.current) {
+      enrollPromiseRef.current = (async () => {
+        const { error } = isAdmin
+          ? await supabase.rpc("admin_enroll_student", { _user_id: userId, _course_id: courseId })
+          : await supabase.rpc("enroll_free_course", { _course_id: courseId });
+        if (error) {
+          console.error("[lesson] auto-enroll for progress failed:", error);
+          enrollPromiseRef.current = null;
+          return false;
+        }
+        setIsEnrolled(true);
+        return true;
+      })();
+    }
+    return enrollPromiseRef.current;
+  }, [userId, isEnrolled, courseIsFree, isAdmin, courseId]);
+
   const handleSaveWatchedSeconds = useCallback(
     async (seconds: number) => {
       if (!userId || seconds < 5) return;
-      await supabase.rpc("update_lesson_progress", {
+      if (!(await ensureEnrollment())) {
+        if (!progressErrorToastRef.current) {
+          progressErrorToastRef.current = true;
+          toast.error("تعذر حفظ تقدمك", { description: "سجّل في الكورس أولًا لحفظ التقدم" });
+        }
+        return;
+      }
+      const { error } = await supabase.rpc("update_lesson_progress", {
         _lesson_id: lessonId, _watched_seconds: Math.floor(seconds), _completed: null,
       });
+      if (error && !progressErrorToastRef.current) {
+        progressErrorToastRef.current = true;
+        console.error("[lesson] save watched seconds failed:", error);
+        toast.error("تعذر حفظ تقدمك", { description: error.message });
+      }
     },
-    [userId, lessonId, courseId]
+    [userId, lessonId, ensureEnrollment]
   );
 
   const lessonQuizzes = useMemo(
@@ -366,6 +409,7 @@ function LessonViewerPage() {
 
   const markCompleteCore = useCallback(async (markAs: boolean) => {
     if (!userId) return false;
+    if (!(await ensureEnrollment())) return false;
     if (markAs) {
       const { error } = await supabase.rpc("mark_lesson_complete", {
         _course_id: courseId,
@@ -420,7 +464,7 @@ function LessonViewerPage() {
       }
     }
     return true;
-  }, [courseId, lessonId, navigate, userId]);
+  }, [courseId, lessonId, navigate, userId, ensureEnrollment]);
 
   const handleMarkComplete = async () => {
     if (!userId) {
@@ -793,7 +837,12 @@ function LessonViewerPage() {
               onEnded={async () => {
                 if (userId && lessonQuizzes.length === 0 && !autoCompleted && !completedIds.has(lessonId)) {
                   setAutoCompleted(true);
-                  await markCompleteCore(true);
+                  const ok = await markCompleteCore(true);
+                  if (!ok) {
+                    setAutoCompleted(false);
+                    toast.error("تعذر حفظ إكمال الدرس", { description: "اضغط «تعليم كمكتمل» للمحاولة مرة أخرى" });
+                    return;
+                  }
                   toast.success("✓ درس مكتمل — جاري الانتقال للدرس التالي...");
                 }
                 if (lessonQuizzes.length > 0) return;

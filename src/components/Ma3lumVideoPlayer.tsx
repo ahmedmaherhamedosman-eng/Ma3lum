@@ -192,6 +192,48 @@ export function Ma3lumVideoPlayer({
     void resolvePlayback();
   }, [resolvePlayback]);
 
+  // Embedded players (Google Drive / YouTube / Vimeo iframes) never report
+  // playback position or "ended" to the page, so progress used to never
+  // save for Drive lessons. While the embed is active and the tab is
+  // visible, accumulate watch time and report it periodically; the lesson
+  // page persists it via update_lesson_progress. This is an approximation
+  // (pausing inside the iframe is not observable), but it keeps
+  // watched_seconds / last_watched_at / resume moving instead of frozen.
+  const embedWatchedRef = useRef(0);
+  const onProgressRef = useRef(onProgressSeconds);
+  onProgressRef.current = onProgressSeconds;
+  useEffect(() => {
+    if (!embedActivated || payload?.kind !== "embed") return;
+    embedWatchedRef.current = Math.max(embedWatchedRef.current, resumeSeconds || 0);
+    let sinceReport = 0;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      embedWatchedRef.current += 5;
+      sinceReport += 5;
+      if (sinceReport >= 15) {
+        sinceReport = 0;
+        onProgressRef.current?.(Math.floor(embedWatchedRef.current));
+      }
+    }, 5000);
+    const flush = () => {
+      if (embedWatchedRef.current >= 5) {
+        onProgressRef.current?.(Math.floor(embedWatchedRef.current));
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedActivated, payload?.kind, lessonId]);
+
   const scheduleHideControls = useCallback(() => {
     if (hideControlsTimerRef.current) {
       window.clearTimeout(hideControlsTimerRef.current);

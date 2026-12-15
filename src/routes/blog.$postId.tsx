@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, isRedirect } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import {
   ArrowLeft,
@@ -81,7 +81,7 @@ export const Route = createFileRoute("/blog/$postId")({
       };
     } catch (error) {
       // Re-throw redirects; swallow data errors so the page still renders.
-      if (error && typeof error === "object" && "to" in error) throw error;
+      if (isRedirect(error)) throw error;
       return { post: null };
     }
   },

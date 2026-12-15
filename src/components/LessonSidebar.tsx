@@ -360,7 +360,7 @@ const Section = memo(function Section({
         <ul className="space-y-1 p-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
           {lessons.map((l, idx) => {
             const active = l.id === currentLessonId && !activeQuizId;
-            const locked = !canAccess; // Full paywall
+            const locked = !canAccess && !l.is_preview; // Preview lessons open to visitors
             const lessonQuizzes = quizzes.filter((q) => q.lesson_id === l.id);
 
             const lessonRowClasses = active
@@ -387,7 +387,7 @@ const Section = memo(function Section({
                 <span className="text-[11px] font-bold text-muted-foreground/80 tabular-nums shrink-0">
                   {sectionNumber}.{idx + 1}
                 </span>
-                <span className="flex-1 truncate">{l.title}</span>
+                <span className="flex-1 min-w-0 break-words leading-snug">{l.title}</span>
                 {false && (
                   <Eye size={12} className="text-emerald-600 shrink-0" aria-label="معاينة مجانية" />
                 )}

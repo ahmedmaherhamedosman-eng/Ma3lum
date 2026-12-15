@@ -637,14 +637,18 @@ function CourseDetailPage() {
                     <span>{durationLabel} من المحتوى</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="text-base">🏆</span>
-                  <span>شهادة إتمام معتمدة</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="text-base">♾️</span>
-                  <span>وصول مدى الحياة</span>
-                </div>
+                {course.certificate_requirement !== "none" && (
+                  <>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span className="text-base">🏆</span>
+                      <span>شهادة إتمام معتمدة</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span className="text-base">♾️</span>
+                      <span>وصول مدى الحياة</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="text-base">📱</span>
                   <span>متاح على جميع الأجهزة</span>
@@ -725,7 +729,7 @@ function CourseDetailPage() {
                   </section>
                 )}
 
-                {!canAccessLessons && totalLessons > 0 && (
+                {!canAccessLessons && [...uncategorized, ...chapters.flatMap((c) => c.lessons)].some((l) => !l.is_preview) && (
                   <p className="text-center text-xs text-muted-foreground">🔒 سجّل في الكورس لمشاهدة كل الدروس</p>
                 )}
               </div>
@@ -740,7 +744,7 @@ function CourseDetailPage() {
                 <TabsList className="w-full justify-start bg-secondary/50 p-1 rounded-xl h-auto flex-wrap">
                   <TabsTrigger
                     value="description"
-                    className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
+                    className="rounded-lg font-bold text-foreground/80 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                   >
                     الوصف
                   </TabsTrigger>
@@ -761,7 +765,7 @@ function CourseDetailPage() {
                 </TabsList>
 
                 <TabsContent value="description" className="mt-6">
-                  <p className="text-foreground/90 leading-relaxed whitespace-pre-line">
+                  <p className="text-foreground leading-relaxed whitespace-pre-line">
                     {course.description?.trim() || "لا يوجد وصف متاح لهذا الكورس بعد."}
                   </p>
                 </TabsContent>

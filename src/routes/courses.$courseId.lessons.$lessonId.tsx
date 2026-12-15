@@ -189,10 +189,12 @@ function LessonViewerPage() {
       setUserId(uid);
       setStudentLabel(session?.user.email || null);
 
-      // Full paywall: only enrolled students and admin/instructor.
-      // No free-course or preview-lesson bypass; visitors see intro only.
+      // Full paywall for paid lessons: enrolled students and admin/instructor.
+      // A preview lesson in a free course is open to visitors.
       let isAdminLocal = !!(adminRes?.data && adminRes.data.length > 0);
       let isEnrolledLocal = !!enrollRes?.data;
+      const isFreePreviewLesson =
+        !!loadedLesson?.is_preview && (!!courseRes.data?.is_free || courseRes.data?.price === 0);
       setIsAdmin(isAdminLocal);
       setIsEnrolled(isEnrolledLocal);
 
@@ -207,7 +209,7 @@ function LessonViewerPage() {
         if (adminLessons) setAllLessons(adminLessons as Lesson[]);
       }
 
-      if (!isAdminLocal && !isEnrolledLocal) {
+      if (!isAdminLocal && !isEnrolledLocal && !isFreePreviewLesson) {
         setAccessDenied(true);
         setLoading(false);
         return;

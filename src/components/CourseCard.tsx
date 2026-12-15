@@ -105,7 +105,7 @@ export const CourseCard = memo(function CourseCard({
         type="button"
         onClick={handleStart}
         disabled={loading}
-        className="relative h-48 w-full cursor-pointer overflow-hidden bg-[#072462] text-start disabled:opacity-70 sm:h-52"
+        className="relative aspect-[16/9] w-full cursor-pointer overflow-hidden bg-[#072462] text-start disabled:opacity-70"
         aria-label={`فتح كورس ${title}`}
       >
         <img
@@ -139,7 +139,7 @@ export const CourseCard = memo(function CourseCard({
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#0B3B91]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-              {isFree ? "محتوى متميز" : priceLabel}
+              {isFree ? "مجاني" : priceLabel}
             </span>
           )}
 
@@ -170,7 +170,7 @@ export const CourseCard = memo(function CourseCard({
         {/* Centered Orange Course Pill */}
         <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center">
           <span className="rounded-full bg-gradient-to-l from-amber-500 to-orange-500 px-4 py-0.5 text-[11px] font-extrabold text-white shadow-md ring-2 ring-white dark:ring-slate-900">
-            {isFree ? "دورة" : priceLabel}
+            {isFree ? "مجاني" : priceLabel}
           </span>
         </div>
       </button>

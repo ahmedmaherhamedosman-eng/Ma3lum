@@ -284,7 +284,9 @@ serve(async (req) => {
         isEnrolled = !!enrollRow;
       }
 
-      if (!isAdmin && !isEnrolled) {
+      const isFreePreview =
+        !!lessonRow.is_preview && (!!courseRow?.is_free || courseRow?.price === 0);
+      if (!isAdmin && !isEnrolled && !isFreePreview) {
         await logUnauthorized({
           req,
           userId,

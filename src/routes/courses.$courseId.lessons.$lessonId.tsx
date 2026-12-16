@@ -1122,8 +1122,8 @@ function LessonViewerPage() {
           )}
 
           {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
-            <TabsList className="w-full justify-start bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 h-auto flex-wrap gap-1.5 rounded-2xl shadow-sm">
+          <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="mb-4">
+            <TabsList dir="rtl" className="w-full justify-start bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 h-auto flex-wrap gap-1.5 rounded-2xl shadow-sm">
               <TabsTrigger
                 value="content"
                 className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"

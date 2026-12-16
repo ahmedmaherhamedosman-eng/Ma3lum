@@ -299,7 +299,7 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
   };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5 mb-6">
+    <div dir="rtl" className="bg-card rounded-xl border border-border p-5 mb-6 text-right">
       <h3 className="font-bold text-foreground mb-4 flex items-center gap-2">
         <MessageCircle size={18} /> التعليقات والنقاش
         <span className="text-sm font-normal text-muted-foreground">
@@ -347,9 +347,9 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
 
       {/* Comments list */}
       {loading ? (
-        <p className="text-sm text-muted-foreground text-center py-6">جارٍ التحميل...</p>
+        <p dir="rtl" className="text-sm text-muted-foreground text-center py-6">جارٍ التحميل...</p>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-6">
+        <p dir="rtl" className="text-sm text-muted-foreground text-center py-6">
           لا توجد تعليقات بعد. كن أول من يعلق!
         </p>
       ) : (

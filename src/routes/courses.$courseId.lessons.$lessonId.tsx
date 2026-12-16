@@ -42,6 +42,15 @@ import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
 import { getGoogleDriveDownloadUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
 
+// Arabic summaries/content must read right-to-left; English stays LTR.
+// Direction follows the predominant script of the text itself.
+function textDirection(text: string | null | undefined): "rtl" | "ltr" {
+  if (!text) return "ltr";
+  const arabic = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  return arabic > latin ? "rtl" : "ltr";
+}
+
 export const Route = createFileRoute("/courses/$courseId/lessons/$lessonId")({
   head: () => ({
     meta: [
@@ -925,7 +934,10 @@ function LessonViewerPage() {
                 <span className="w-8 h-8 rounded-lg bg-[#F28B19]/15 text-[#F28B19] flex items-center justify-center shrink-0 mt-0.5">
                   <Lightbulb size={17} />
                 </span>
-                <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-line">
+                <p
+                  dir={textDirection(lesson.description)}
+                  className={`text-sm text-foreground/85 leading-relaxed whitespace-pre-line flex-1 ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
+                >
                   {lesson.description}
                 </p>
               </div>
@@ -1163,7 +1175,10 @@ function LessonViewerPage() {
             <TabsContent value="content" className="mt-4">
               <article className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 md:p-8 shadow-sm">
                 {lesson.content ? (
-                  <div className="prose prose-sm md:prose-base max-w-none">
+                  <div
+                    dir={textDirection(lesson.content)}
+                    className={`prose prose-sm md:prose-base max-w-none ${textDirection(lesson.content) === "rtl" ? "text-right" : "text-left"}`}
+                  >
                     <p className="whitespace-pre-line text-foreground/90 leading-loose">
                       {lesson.content}
                     </p>
@@ -1186,7 +1201,10 @@ function LessonViewerPage() {
                       <BookOpen size={16} className="text-[#2455B8]" />
                       ملخص الدرس
                     </h3>
-                    <p className="text-foreground/80 leading-relaxed whitespace-pre-line">
+                    <p
+                      dir={textDirection(lesson.description)}
+                      className={`text-foreground/80 leading-relaxed whitespace-pre-line ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
+                    >
                       {lesson.description}
                     </p>
                   </div>

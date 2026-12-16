@@ -41,15 +41,8 @@ import { LessonComments } from "@/components/LessonComments";
 import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
 import { getGoogleDriveDownloadUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
+import { textDirection } from "@/lib/textDirection";
 
-// Arabic summaries/content must read right-to-left; English stays LTR.
-// Direction follows the predominant script of the text itself.
-function textDirection(text: string | null | undefined): "rtl" | "ltr" {
-  if (!text) return "ltr";
-  const arabic = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
-  const latin = (text.match(/[A-Za-z]/g) || []).length;
-  return arabic > latin ? "rtl" : "ltr";
-}
 
 export const Route = createFileRoute("/courses/$courseId/lessons/$lessonId")({
   head: () => ({

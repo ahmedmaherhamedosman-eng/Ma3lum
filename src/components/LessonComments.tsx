@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { MessageCircle, Reply, Trash2, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { textDirection } from "@/lib/textDirection";
 
 interface CommentRow {
   id: string;
@@ -218,7 +219,10 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
                 )}
                 <span className="text-xs text-muted-foreground">{timeAgo(c.created_at)}</span>
               </div>
-              <p className="text-sm text-foreground/90 whitespace-pre-line leading-relaxed">
+              <p
+                dir={textDirection(c.content)}
+                className={`text-sm text-foreground/90 whitespace-pre-line leading-relaxed ${textDirection(c.content) === "rtl" ? "text-right" : "text-left"}`}
+              >
                 {c.content}
               </p>
               <div className="flex items-center gap-2 mt-2">
@@ -255,7 +259,8 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
                     placeholder={isAdmin ? "اكتب رد المدرّس..." : "اكتب ردك..."}
                     rows={2}
                     maxLength={2000}
-                    className="text-sm"
+                    dir={replyContent ? textDirection(replyContent) : "rtl"}
+                    className={`text-sm ${!replyContent || textDirection(replyContent) === "rtl" ? "text-right" : "text-left"}`}
                   />
                   <div className="flex gap-2">
                     <Button
@@ -311,6 +316,8 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
             placeholder={isAdmin ? "اكتب تعليق المدرّس..." : "شاركنا سؤالك أو ملاحظتك على الدرس..."}
             rows={3}
             maxLength={2000}
+            dir={newContent ? textDirection(newContent) : "rtl"}
+            className={!newContent || textDirection(newContent) === "rtl" ? "text-right" : "text-left"}
           />
           <div className="flex justify-between items-center">
             <span className="text-xs text-muted-foreground">{newContent.length}/2000</span>

@@ -221,7 +221,7 @@ export function LessonComments({ lessonId, courseId, userId, isAdmin, isEnrolled
               </div>
               <p
                 dir={textDirection(c.content)}
-                className={`text-sm text-foreground/90 whitespace-pre-line leading-relaxed ${textDirection(c.content) === "rtl" ? "text-right" : "text-left"}`}
+                className={`text-sm text-foreground/90 whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] ${textDirection(c.content) === "rtl" ? "text-right" : "text-left"}`}
               >
                 {c.content}
               </p>

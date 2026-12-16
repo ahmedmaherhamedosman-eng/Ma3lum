@@ -929,7 +929,7 @@ function LessonViewerPage() {
                 </span>
                 <p
                   dir={textDirection(lesson.description)}
-                  className={`text-sm text-foreground/85 leading-relaxed whitespace-pre-line flex-1 ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
+                  className={`text-sm text-foreground/85 leading-relaxed whitespace-pre-line flex-1 min-w-0 [overflow-wrap:anywhere] ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
                 >
                   {lesson.description}
                 </p>
@@ -1123,24 +1123,24 @@ function LessonViewerPage() {
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="mb-4">
-            <TabsList dir="rtl" className="w-full justify-start bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 h-auto flex-wrap gap-1.5 rounded-2xl shadow-sm">
+            <TabsList dir="rtl" className="grid w-full grid-cols-2 justify-start gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm h-auto dark:border-slate-800 dark:bg-slate-900 sm:flex sm:flex-wrap">
               <TabsTrigger
                 value="content"
-                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] w-full min-w-0 justify-center rounded-xl gap-1.5 px-2 py-2 font-bold transition-all sm:w-auto sm:px-4"
               >
                 <PlayCircle size={14} />
                 محتوى الدرس
               </TabsTrigger>
               <TabsTrigger
                 value="overview"
-                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] w-full min-w-0 justify-center rounded-xl gap-1.5 px-2 py-2 font-bold transition-all sm:w-auto sm:px-4"
               >
                 <FileText size={14} />
                 الملخص
               </TabsTrigger>
               <TabsTrigger
                 value="resources"
-                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] w-full min-w-0 justify-center rounded-xl gap-1.5 px-2 py-2 font-bold transition-all sm:w-auto sm:px-4"
               >
                 <Download size={14} />
                 الملفات والمرفقات
@@ -1152,7 +1152,7 @@ function LessonViewerPage() {
               </TabsTrigger>
               <TabsTrigger
                 value="discussion"
-                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] rounded-xl gap-1.5 px-4 py-2 font-bold transition-all"
+                className="data-[state=active]:bg-[#17275B] data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:border-b-2 data-[state=active]:border-[#F28B19] w-full min-w-0 justify-center rounded-xl gap-1.5 px-2 py-2 font-bold transition-all sm:w-auto sm:px-4"
               >
                 <MessageCircle size={14} />
                 الأسئلة والمناقشات
@@ -1172,7 +1172,7 @@ function LessonViewerPage() {
                     dir={textDirection(lesson.content)}
                     className={`prose prose-sm md:prose-base max-w-none ${textDirection(lesson.content) === "rtl" ? "text-right" : "text-left"}`}
                   >
-                    <p className="whitespace-pre-line text-foreground/90 leading-loose">
+                    <p className="whitespace-pre-line text-foreground/90 leading-loose [overflow-wrap:anywhere]">
                       {lesson.content}
                     </p>
                   </div>
@@ -1196,7 +1196,7 @@ function LessonViewerPage() {
                     </h3>
                     <p
                       dir={textDirection(lesson.description)}
-                      className={`text-foreground/80 leading-relaxed whitespace-pre-line ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
+                      className={`text-foreground/80 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] ${textDirection(lesson.description) === "rtl" ? "text-right" : "text-left"}`}
                     >
                       {lesson.description}
                     </p>

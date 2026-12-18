@@ -4,14 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CourseCard } from "@/components/CourseCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-
-interface CourseCategoryLink {
-  course_id: string;
-}
-
-interface EnrollmentCourseRow {
-  course_id: string;
-}
+import { getCourseTaxonomy, SLUG_CATEGORIES } from "@/lib/courseSubject";
 
 interface CourseCardRow {
   id: string;
@@ -31,12 +24,15 @@ interface CourseCardRow {
 }
 
 export const Route = createFileRoute("/categories/$slug")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `تصنيف ${params.slug} — معلوم` },
-      { name: "description", content: `كورسات في تصنيف ${params.slug} على منصة معلوم` },
-    ],
-  }),
+  head: ({ params }) => {
+    const name = SLUG_CATEGORIES[params.slug] || "الكورسات";
+    return {
+      meta: [
+        { title: `كورسات ${name} — معلوم التعليمية` },
+        { name: "description", content: `كورسات ${name} على منصة معلوم التعليمية، شرح من الصفر مع اختبارات وتدريبات.` },
+      ],
+    };
+  },
   component: CategoryPage,
   notFoundComponent: () => (
     <div className="py-20 text-center">
@@ -48,7 +44,7 @@ export const Route = createFileRoute("/categories/$slug")({
 
 function CategoryPage() {
   const { slug } = Route.useParams();
-  const [category, setCategory] = useState<{ id: string; name: string } | null>(null);
+  const categoryName = SLUG_CATEGORIES[slug] || null;
   const [courses, setCourses] = useState<CourseCardRow[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -56,35 +52,21 @@ function CategoryPage() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const { data: cat } = await supabase
-        .from("categories")
-        .select("id, name")
-        .eq("slug", slug)
-        .maybeSingle();
-
-      if (!cat) {
+      if (!categoryName) {
         setLoading(false);
         return;
       }
-      setCategory(cat);
-
-      const { data: links } = await supabase
-        .from("course_categories")
-        .select("course_id")
-        .eq("category_id", cat.id);
-      const courseIds = ((links as CourseCategoryLink[] | null) || []).map((l) => l.course_id);
-
-      if (courseIds.length === 0) {
-        setCourses([]);
-      } else {
-        const { data } = await supabase
-          .from("courses")
-          .select("*")
-          .in("id", courseIds)
-          .eq("is_published", true)
-          .order("created_at", { ascending: false });
-        setCourses((data as CourseCardRow[] | null) || []);
-      }
+      // Same taxonomy source as /courses: filter published courses by their
+      // canonical category so counts always match the filters page.
+      const { data } = await supabase
+        .from("courses")
+        .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      const rows = ((data as CourseCardRow[] | null) || []).filter(
+        (c) => getCourseTaxonomy(c).category === categoryName,
+      );
+      setCourses(rows);
 
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
@@ -92,15 +74,14 @@ function CategoryPage() {
           .from("enrollments")
           .select("course_id")
           .eq("user_id", session.user.id);
-        setEnrolledIds(new Set(((enr as EnrollmentCourseRow[] | null) || []).map((e) => e.course_id)));
+        setEnrolledIds(new Set(((enr as { course_id: string }[] | null) || []).map((e) => e.course_id)));
       }
-
       setLoading(false);
     };
     load();
-  }, [slug]);
+  }, [slug, categoryName]);
 
-  if (!loading && !category) {
+  if (!loading && !categoryName) {
     return (
       <div className="py-20 text-center px-4">
         <h1 className="text-2xl font-bold text-foreground mb-3">التصنيف غير موجود</h1>
@@ -116,7 +97,7 @@ function CategoryPage() {
         <div className="text-center mb-10">
           <p className="text-sm text-muted-foreground mb-2">تصنيف</p>
           <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">
-            {loading ? <Skeleton className="h-10 w-48 mx-auto" /> : category?.name}
+            {loading ? <Skeleton className="h-10 w-48 mx-auto" /> : categoryName}
           </h1>
           {!loading && (
             <p className="text-muted-foreground mt-3">{courses.length} كورس متاح</p>
@@ -134,25 +115,28 @@ function CategoryPage() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {courses.map((c) => (
-              <CourseCard
-                key={c.id}
-                courseId={c.id}
-                title={c.title}
-                description={c.description || ""}
-                instructor={c.instructor}
-                category={c.category}
-                level={c.level}
-                students={c.students_count}
-                lessons={c.lessons_count}
-                price={c.is_free || c.price === 0 ? "مجاني" : c.price}
-                currency={c.currency ?? undefined}
-                image={c.image_url || ""}
-                rating={Number(c.rating_avg) || 0}
-                ratingCount={c.rating_count || 0}
-                isEnrolled={enrolledIds.has(c.id)}
-              />
-            ))}
+            {courses.map((c) => {
+              const tax = getCourseTaxonomy(c);
+              return (
+                <CourseCard
+                  key={c.id}
+                  courseId={c.id}
+                  title={c.title}
+                  description={c.description || ""}
+                  instructor={c.instructor}
+                  category={tax.category}
+                  level={tax.level}
+                  students={c.students_count}
+                  lessons={c.lessons_count}
+                  price={c.is_free || c.price === 0 ? "مجاني" : c.price}
+                  currency={c.currency ?? undefined}
+                  image={c.image_url || ""}
+                  rating={Number(c.rating_avg) || 0}
+                  ratingCount={c.rating_count || 0}
+                  isEnrolled={enrolledIds.has(c.id)}
+                />
+              );
+            })}
           </div>
         )}
       </div>

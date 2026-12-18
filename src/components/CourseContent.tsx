@@ -93,7 +93,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                             <Eye size={10} /> مفتوح مجانًا
                           </span>
                         )}
-                        {l.duration_minutes && (
+                        {(l.duration_minutes ?? 0) > 0 && (
                           <span className="text-xs text-muted-foreground">{l.duration_minutes} د</span>
                         )}
                       </div>

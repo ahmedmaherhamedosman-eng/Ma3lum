@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
 import { useSteppedCarousel } from "@/hooks/useSteppedCarousel";
+import { getCourseTaxonomy } from "@/lib/courseSubject";
 
 export interface CarouselCourseItem {
   id: string;
@@ -24,14 +25,8 @@ interface Ma3lumCoursesCarouselProps {
 }
 
 export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCarouselProps) {
-  const shouldLoop = courses.length >= 3;
-  const items = shouldLoop ? [...courses, ...courses] : courses;
-  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
-    shouldLoop,
-    cardStep: 344,
-    intervalMs: 2800,
-    resetKey: courses,
-  });
+  const items = courses;
+  const { scrollerRef, scrollByCard } = useSteppedCarousel({ cardStep: 344 });
 
   const renderCard = (course: CarouselCourseItem, key: string) => (
     <CourseCard
@@ -40,8 +35,8 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
       title={course.title}
       description={course.description || ""}
       instructor={course.instructor}
-      category={course.category}
-      level={course.level}
+      category={getCourseTaxonomy(course).category}
+      level={getCourseTaxonomy(course).level}
       students={course.students_count}
       lessons={course.lessons_count}
       price={course.price === 0 ? "مجاني" : course.price}
@@ -53,7 +48,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
     />
   );
 
-  if (!shouldLoop) {
+  if (courses.length < 3) {
     return (
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl">
         {courses.map((course) => renderCard(course, course.id))}
@@ -64,10 +59,6 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
   return (
     <div
       className="group/courses relative"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
     >
       <button
         type="button"
@@ -94,7 +85,7 @@ export function Ma3lumCoursesCarousel({ courses, enrolledIds }: Ma3lumCoursesCar
         dir="ltr"
         className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="أبرز الكورسات"
-        data-paused={isPaused ? "true" : "false"}
+       
       >
         {items.map((course, idx) => (
           <div

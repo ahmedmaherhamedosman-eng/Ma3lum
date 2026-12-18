@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
 
@@ -23,35 +23,20 @@ interface FeaturedCoursesCarouselProps {
 
 export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCoursesCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const pausedRef = useRef(false);
-  const [isPaused, setIsPaused] = useState(false);
 
-  const shouldLoop = courses.length >= 3;
-  const items = shouldLoop ? [...courses, ...courses] : courses;
+  const items = courses;
 
   // Manual only: no auto-movement (Ahmed, 2026-12-14).
 
-  const setPaused = (next: boolean) => {
-    pausedRef.current = next;
-    setIsPaused(next);
-  };
 
   const scrollByCard = (direction: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
     const cardStep = 330;
-    if (shouldLoop) {
-      const halfWidth = el.scrollWidth / 2;
-      if (direction === -1 && el.scrollLeft < cardStep) {
-        el.scrollLeft += halfWidth;
-      } else if (direction === 1 && el.scrollLeft + cardStep >= halfWidth) {
-        el.scrollLeft -= halfWidth;
-      }
-    }
     el.scrollBy({ left: direction * cardStep, behavior: "smooth" });
   };
 
-  if (!shouldLoop) {
+  if (courses.length < 3) {
     return (
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map((course) => (
@@ -78,10 +63,6 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
   return (
     <div
       className="group/carousel relative"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
     >
       {/* Navigation Arrows */}
       <button
@@ -111,7 +92,7 @@ export function FeaturedCoursesCarousel({ courses, enrolledIds }: FeaturedCourse
         dir="ltr"
         className="flex gap-6 carousel-scroller overflow-x-auto py-3 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="دوراتنا المميزة"
-        data-paused={isPaused ? "true" : "false"}
+       
       >
         {items.map((course, idx) => (
           <div

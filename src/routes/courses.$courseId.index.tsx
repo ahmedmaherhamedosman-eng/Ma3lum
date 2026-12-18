@@ -14,6 +14,7 @@ import { RatingDistribution } from "@/components/RatingDistribution";
 import { ReviewsList, type ReviewItem } from "@/components/ReviewsList";
 import { ReviewForm } from "@/components/ReviewForm";
 import { SimilarCourses } from "@/components/SimilarCourses";
+import { getCourseTaxonomy } from "@/lib/courseSubject";
 import { formatPrice } from "@/lib/currency";
 import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
@@ -579,13 +580,11 @@ function CourseDetailPage() {
 
               <div className="flex flex-wrap gap-2 mb-4">
                 <span className="text-xs font-semibold bg-primary/10 text-primary px-3 py-1.5 rounded-full">
-                  {course.category}
+                  {getCourseTaxonomy(course).category}
                 </span>
-                {course.level && (
-                  <span className="text-xs font-semibold bg-accent/15 text-warm-foreground px-3 py-1.5 rounded-full">
-                    {course.level}
-                  </span>
-                )}
+                <span className="text-xs font-semibold bg-accent/15 text-warm-foreground px-3 py-1.5 rounded-full">
+                  {getCourseTaxonomy(course).level}
+                </span>
                 {isAdmin && (
                   <span className="text-xs font-semibold bg-success/15 text-success px-3 py-1.5 rounded-full">
                     مدير
@@ -596,17 +595,21 @@ function CourseDetailPage() {
               <h1 className="text-3xl md:text-4xl font-extrabold text-foreground mb-4 leading-tight">{course.title}</h1>
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground mb-4">
-                <StarRating
-                  value={Number(course.rating_avg) || 0}
-                  size="sm"
-                  readOnly
-                  showValue
-                  count={course.rating_count}
-                />
-                <span className="flex items-center gap-1.5">
-                  <span className="text-base">👥</span>
-                  {course.students_count.toLocaleString("ar-EG")} طالب
-                </span>
+                {Number(course.rating_avg) > 0 && course.rating_count > 0 && (
+                  <StarRating
+                    value={Number(course.rating_avg)}
+                    size="sm"
+                    readOnly
+                    showValue
+                    count={course.rating_count}
+                  />
+                )}
+                {course.students_count > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-base">👥</span>
+                    {course.students_count.toLocaleString("ar-EG")} طالب
+                  </span>
+                )}
                 <span className="flex items-center gap-1.5">
                   <span className="text-base">📚</span>
                   {totalLessons} درس
@@ -625,7 +628,7 @@ function CourseDetailPage() {
                 </div>
                 <div>
                   <p className="text-[11px] text-muted-foreground">المدرّس</p>
-                  <p className="text-sm font-semibold text-foreground">{course.instructor || "معلوم"}</p>
+                  <p className="text-sm font-semibold text-foreground">{course.instructor || "معلوم التعليمية"}</p>
                 </div>
               </div>
             </div>
@@ -780,7 +783,7 @@ function CourseDetailPage() {
                   </span>
                 </div>
 
-                <div className="lg:max-h-[440px] lg:overflow-y-auto lg:pe-1">
+                <div className="lg:max-h-[520px] lg:overflow-y-auto lg:pe-1 pb-2">
                   <CourseContent
                     courseId={courseId}
                     chapters={[
@@ -936,7 +939,7 @@ function CourseDetailPage() {
             </div>
           </div>
 
-          <SimilarCourses courseId={courseId} categoryIds={categoryIds} />
+          <SimilarCourses courseId={courseId} categoryIds={categoryIds} title={course.title} category={course.category} />
         </div>
       </div>
 

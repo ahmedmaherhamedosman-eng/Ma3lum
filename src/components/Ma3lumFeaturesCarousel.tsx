@@ -17,22 +17,12 @@ interface Ma3lumFeaturesCarouselProps {
 }
 
 export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps) {
-  const shouldLoop = features.length >= 3;
-  const items = shouldLoop ? [...features, ...features] : features;
-  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
-    shouldLoop,
-    cardStep: 334,
-    intervalMs: 4000,
-    resetKey: features.length,
-  });
+  const items = features;
+  const { scrollerRef, scrollByCard } = useSteppedCarousel({ cardStep: 334 });
 
   return (
     <div
       className="group/features relative"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
     >
       <button
         type="button"
@@ -59,7 +49,7 @@ export function Ma3lumFeaturesCarousel({ features }: Ma3lumFeaturesCarouselProps
         dir="ltr"
         className="flex items-stretch gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="مميزات منصة معلوم"
-        data-paused={isPaused ? "true" : "false"}
+       
       >
         {items.map((feature, idx) => {
           const Icon = feature.icon;

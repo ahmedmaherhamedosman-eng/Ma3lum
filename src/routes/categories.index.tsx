@@ -1,38 +1,62 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { Atom, BookOpenCheck, Calculator, Languages, MonitorSmartphone, Sparkles } from "lucide-react";
+import { getCourseTaxonomy } from "@/lib/courseSubject";
 
 export const Route = createFileRoute("/categories/")({
   head: () => ({
     meta: [
-      { title: "تصنيفات الكورسات — معلوم" },
-      { name: "description", content: "تصفح كل تصنيفات الكورسات على منصة معلوم: برمجة، رياضيات، علوم، لغات والمزيد." },
+      { title: "تصنيفات الكورسات — معلوم التعليمية" },
+      {
+        name: "description",
+        content: "تصفح تصنيفات كورسات معلوم التعليمية: علوم ورياضيات ولغات ولغة عربية وتطوير ذاتي، كورسات التحصيلي وSAAT بشرح من الصفر.",
+      },
     ],
   }),
   component: CategoriesIndex,
 });
 
-type Category = Tables<"categories">;
+const CATEGORY_ICONS: Record<string, typeof Atom> = {
+  "علوم": Atom,
+  "رياضيات": Calculator,
+  "لغات": Languages,
+  "لغة عربية": BookOpenCheck,
+  "تطوير ذاتي": MonitorSmartphone,
+};
+
+interface CategoryItem {
+  name: string;
+  slug: string;
+  count: number;
+}
 
 function CategoriesIndex() {
-  const [items, setItems] = useState<Category[]>([]);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [items, setItems] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const [{ data: cats, error: catsError }, { data: links, error: linksError }] = await Promise.all([
-        supabase.from("categories").select("*").order("sort_order"),
-        supabase.from("course_categories").select("category_id, courses!inner(is_published)").eq("courses.is_published", true),
-      ]);
-      const err = catsError || linksError;
-      if (err) { console.error(err); setLoadError("تعذر تحميل التصنيفات، حاول تحديث الصفحة."); }
-      setItems(cats || []);
-      const map: Record<string, number> = {};
-      (links || []).forEach((r) => { map[r.category_id] = (map[r.category_id] || 0) + 1; });
-      setCounts(map);
+      // One source of truth: derive categories from the published courses
+      // themselves (same taxonomy as /courses filters), not the join table.
+      const { data, error } = await supabase
+        .from("courses")
+        .select("title,category,level")
+        .eq("is_published", true);
+      if (error) {
+        console.error(error);
+        setLoadError("تعذر تحميل التصنيفات، حاول تحديث الصفحة.");
+      } else {
+        const map = new Map<string, CategoryItem>();
+        (data || []).forEach((c) => {
+          const tax = getCourseTaxonomy(c);
+          const cur = map.get(tax.category) || { name: tax.category, slug: tax.categorySlug, count: 0 };
+          cur.count += 1;
+          map.set(tax.category, cur);
+        });
+        setItems(Array.from(map.values()).sort((a, b) => b.count - a.count));
+      }
       setLoading(false);
     })();
   }, []);
@@ -57,24 +81,27 @@ function CategoriesIndex() {
           <p className="text-center text-muted-foreground">لا توجد تصنيفات بعد.</p>
         ) : (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {items.filter((c) => (counts[c.id] || 0) > 0).map((c) => (
-              <Link
-                key={c.id}
-                to="/categories/$slug"
-                params={{ slug: c.slug }}
-                className="group p-6 rounded-2xl border border-border bg-card hover:border-primary hover:shadow-lg transition-all"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
-                    {c.icon || "📁"}
+            {items.map((c) => {
+              const Icon = CATEGORY_ICONS[c.name] || Sparkles;
+              return (
+                <Link
+                  key={c.slug}
+                  to="/categories/$slug"
+                  params={{ slug: c.slug }}
+                  className="group p-6 rounded-2xl border border-border bg-card hover:border-primary hover:shadow-lg transition-all"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 shrink-0 rounded-2xl bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white flex items-center justify-center shadow-md ring-2 ring-[#F28A13]/50 group-hover:scale-110 transition-transform">
+                      <Icon className="h-7 w-7" />
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors">{c.name}</h2>
+                      <p className="text-xs text-muted-foreground">{c.count} كورس</p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors">{c.name}</h2>
-                    <p className="text-xs text-muted-foreground">{counts[c.id] || 0} كورس</p>
-                  </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

@@ -16,14 +16,8 @@ interface Ma3lumLibrarySectionProps {
 }
 
 export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySectionProps) {
-  const shouldLoop = books.length >= 3;
-  const items = shouldLoop ? [...books, ...books] : books;
-  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
-    shouldLoop,
-    cardStep: 294,
-    intervalMs: 3200,
-    resetKey: books.length,
-  });
+  const items = books;
+  const { scrollerRef, scrollByCard } = useSteppedCarousel({ cardStep: 294 });
 
   if (books.length === 0) {
     if (!loading) return null;
@@ -88,7 +82,7 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
         </div>
 
         {/* Carousel / Grid */}
-        {!shouldLoop ? (
+        {items.length < 3 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl">
             {books.map((book) => (
               <BookShowcaseCard key={book.id} book={book} />
@@ -97,10 +91,6 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
         ) : (
           <div
             className="group/library relative"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onTouchStart={() => setPaused(true)}
-            onTouchEnd={() => setPaused(false)}
           >
             {/* Navigation Arrows */}
             <button
@@ -130,7 +120,7 @@ export function Ma3lumLibrarySection({ books, loading = false }: Ma3lumLibrarySe
               dir="ltr"
               className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               aria-label="مكتبة معلوم"
-              data-paused={isPaused ? "true" : "false"}
+             
             >
               {items.map((book, idx) => (
                 <div

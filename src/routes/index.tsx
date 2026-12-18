@@ -26,6 +26,7 @@ import { type TeacherProfileRow } from "@/lib/teachers";
 import { useTranslation } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readCache, writeCache } from "@/lib/swr-cache";
+import { getCourseTaxonomy, matchesCourseSearch } from "@/lib/courseSubject";
 
 /**
  * Below-fold sections (and their lazy chunks, incl. framer-motion via
@@ -222,24 +223,18 @@ function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const courseCategories = useMemo(
-    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
+    () => Array.from(new Set(courses.map((c) => getCourseTaxonomy(c).category))),
     [courses]
   );
 
   const filteredCourses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return courses.filter((c) => {
-      const matchQuery =
-        !q ||
-        c.title.toLowerCase().includes(q) ||
-        (c.description || "").toLowerCase().includes(q) ||
-        c.instructor.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q);
+      const matchQuery = matchesCourseSearch(c, searchQuery);
       const matchPrice =
         priceFilter === "all" ||
         (priceFilter === "free" && c.price === 0) ||
         (priceFilter === "paid" && c.price > 0);
-      const matchCat = selectedCategory === "all" || c.category === selectedCategory;
+      const matchCat = selectedCategory === "all" || getCourseTaxonomy(c).category === selectedCategory;
       return matchQuery && matchPrice && matchCat;
     });
   }, [courses, searchQuery, priceFilter, selectedCategory]);
@@ -255,7 +250,7 @@ function HomePage() {
     // Independent fetches: each section renders as soon as its own data
     // arrives instead of waiting for the slowest query (teachers/books).
     supabase.from("courses").select("id,title,description,instructor,category,level,students_count,lessons_count,price,currency,image_url,rating_avg,rating_count")
-      .eq("is_published", true).order("created_at", { ascending: false }).limit(8)
+      .eq("is_published", true).order("created_at", { ascending: false })
       .then(({ data }) => {
         if (!mounted) return;
         setCourses(data || []);
@@ -493,9 +488,6 @@ function HomePage() {
                   <p className="text-sm font-semibold text-muted-foreground">
                     لا توجد كورسات مطابقة لبحثك أو الفلاتر المحددة.
                   </p>
-                  <Button type="button" variant="outline" size="sm" onClick={resetCourseFilters}>
-                    مسح الفلاتر
-                  </Button>
                 </div>
               ) : (
                 <Ma3lumCoursesCarousel courses={filteredCourses} enrolledIds={enrolledIds} />

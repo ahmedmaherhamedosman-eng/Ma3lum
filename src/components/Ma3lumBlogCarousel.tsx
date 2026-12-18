@@ -32,14 +32,8 @@ export function Ma3lumBlogCarousel({
   readMoreText,
   locale,
 }: Ma3lumBlogCarouselProps) {
-  const shouldLoop = posts.length >= 3;
-  const items = shouldLoop ? [...posts, ...posts] : posts;
-  const { scrollerRef, isPaused, setPaused, scrollByCard } = useSteppedCarousel({
-    shouldLoop,
-    cardStep: 294,
-    intervalMs: 3600,
-    resetKey: posts.length,
-  });
+  const items = posts;
+  const { scrollerRef, scrollByCard } = useSteppedCarousel({ cardStep: 294 });
 
   if (posts.length === 0) return null;
 
@@ -75,7 +69,7 @@ export function Ma3lumBlogCarousel({
           </Link>
         </div>
 
-        {!shouldLoop ? (
+        {items.length < 3 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl">
             {posts.map((post) => (
               <BlogShowcaseCard
@@ -89,10 +83,6 @@ export function Ma3lumBlogCarousel({
         ) : (
           <div
             className="group/blog relative"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onTouchStart={() => setPaused(true)}
-            onTouchEnd={() => setPaused(false)}
           >
             <button
               type="button"
@@ -119,7 +109,7 @@ export function Ma3lumBlogCarousel({
               dir="ltr"
               className="flex gap-6 carousel-scroller overflow-x-auto py-4 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               aria-label="أحدث المقالات"
-              data-paused={isPaused ? "true" : "false"}
+             
             >
               {items.map((post, idx) => (
                 <div

@@ -1,14 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BookOpen } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
-import { CoursesSearchAndFilters, type PriceFilter } from "@/components/CoursesSearchAndFilters";
+import { CoursesSearchAndFilters, type CourseSort, type PriceFilter } from "@/components/CoursesSearchAndFilters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { readCache, writeCache } from "@/lib/swr-cache";
-import { getCourseSubjectTheme } from "@/lib/courseSubject";
+import { getCourseTaxonomy, matchesCourseSearch } from "@/lib/courseSubject";
 
 interface CourseCardRow {
   id: string;
@@ -29,10 +29,22 @@ interface CourseCardRow {
 }
 
 export const Route = createFileRoute("/courses/")({
-  validateSearch: (search: Record<string, unknown>): { q?: string; all?: boolean } => ({
-    q: typeof search.q === "string" ? search.q : undefined,
-    all: search.all === true || search.all === "true" ? true : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): {
+    q?: string; all?: boolean; price?: "free" | "paid"; category?: string;
+    subject?: string; level?: string; language?: string; sort?: "price-asc" | "lessons-desc";
+  } => {
+    const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+    return {
+      q: str(search.q),
+      all: search.all === true || search.all === "true" ? true : undefined,
+      price: (["free", "paid"].includes(String(search.price)) ? search.price : undefined) as "free" | "paid" | undefined,
+      category: str(search.category),
+      subject: str(search.subject),
+      level: str(search.level),
+      language: str(search.language),
+      sort: (["price-asc", "lessons-desc"].includes(String(search.sort)) ? search.sort : undefined) as "price-asc" | "lessons-desc" | undefined,
+    };
+  },
   head: () => ({
     meta: [
       { title: "كورسات التحصيلي وSAAT — معلوم التعليمية" },
@@ -57,18 +69,40 @@ export const Route = createFileRoute("/courses/")({
 
 function CoursesIndexPage() {
   const { t } = useTranslation();
-  const { q: initialQuery, all: showAll } = Route.useSearch();
+  const searchParams = Route.useSearch();
+  const { q: initialQuery, all: showAll } = searchParams;
+  const navigate = useNavigate();
   const cachedCourses = readCache<CourseCardRow[]>("courses-page");
   const [courses, setCourses] = useState<CourseCardRow[]>(() => (Array.isArray(cachedCourses) ? cachedCourses : []));
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(() => !(Array.isArray(cachedCourses) && cachedCourses.length > 0));
   const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery || "");
-  const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedSubject, setSelectedSubject] = useState("all");
-  const [selectedLevel, setSelectedLevel] = useState("all");
-  const [selectedLanguage, setSelectedLanguage] = useState("all");
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>(searchParams.price || "all");
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.category || "all");
+  const [selectedSubject, setSelectedSubject] = useState(searchParams.subject || "all");
+  const [selectedLevel, setSelectedLevel] = useState(searchParams.level || "all");
+  const [selectedLanguage, setSelectedLanguage] = useState(searchParams.language || "all");
+  const [sort, setSort] = useState<CourseSort>(searchParams.sort || "newest");
+
+  // Reflect filters in the URL so a filtered view is shareable/restorable.
+  useEffect(() => {
+    const next: Record<string, string> = {};
+    if (searchQuery.trim()) next.q = searchQuery.trim();
+    if (priceFilter !== "all") next.price = priceFilter;
+    if (selectedCategory !== "all") next.category = selectedCategory;
+    if (selectedSubject !== "all") next.subject = selectedSubject;
+    if (selectedLevel !== "all") next.level = selectedLevel;
+    if (selectedLanguage !== "all") next.language = selectedLanguage;
+    if (sort !== "newest") next.sort = sort;
+    const cur = new URLSearchParams(window.location.search);
+    const same = Object.keys(next).length === [...cur.keys()].filter((k) => k !== "all").length &&
+      Object.entries(next).every(([k, v]) => cur.get(k) === v);
+    if (!same) {
+      navigate({ to: "/courses", search: next as never, replace: true, resetScroll: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLevel, selectedLanguage, sort]);
 
   useEffect(() => {
     // "View all" (and plain /courses) must show every published course:
@@ -81,42 +115,64 @@ function CoursesIndexPage() {
       setSelectedSubject("all");
       setSelectedLevel("all");
       setSelectedLanguage("all");
+      setSort("newest");
     }
   }, [initialQuery, showAll]);
 
-  const countBy = (fn: (c: CourseCardRow) => string) => {
+  const enriched = useMemo(
+    () => courses.map((c) => ({ ...c, tax: getCourseTaxonomy(c) })),
+    [courses],
+  );
+  type Enriched = (typeof enriched)[number];
+  const matches = (c: Enriched, except?: string) => {
+    const isFreeCourse = c.is_free || c.price === 0;
+    return (
+      (except === "q" || matchesCourseSearch(c, searchQuery)) &&
+      (except === "price" || priceFilter === "all" || (priceFilter === "free" ? isFreeCourse : !isFreeCourse)) &&
+      (except === "category" || selectedCategory === "all" || c.tax.category === selectedCategory) &&
+      (except === "subject" || selectedSubject === "all" || c.tax.subject === selectedSubject) &&
+      (except === "level" || selectedLevel === "all" || c.tax.level === selectedLevel) &&
+      (except === "language" || selectedLanguage === "all" || c.tax.language === selectedLanguage)
+    );
+  };
+  // Faceted counts: each group's counts respect every OTHER active filter,
+  // so a displayed count can never lead to zero results.
+  const facet = (except: string, fn: (c: Enriched) => string) => {
     const m = new Map<string, number>();
-    courses.forEach((c) => { const k = fn(c); if (k) m.set(k, (m.get(k) || 0) + 1); });
+    enriched.forEach((c) => { if (matches(c, except)) { const k = fn(c); if (k) m.set(k, (m.get(k) || 0) + 1); } });
     return Array.from(m, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count);
   };
-  const categories = useMemo(() => countBy((c) => c.category), [courses]);
-  const subjects = useMemo(() => countBy((c) => getCourseSubjectTheme(c.title, c.category).badgeText), [courses]);
-  const levels = useMemo(() => countBy((c) => c.level), [courses]);
-  const languages = useMemo(() => countBy((c) => c.language || ""), [courses]);
+  const categories = useMemo(() => facet("category", (c) => c.tax.category),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enriched, searchQuery, priceFilter, selectedSubject, selectedLevel, selectedLanguage]);
+  const subjects = useMemo(() => facet("subject", (c) => c.tax.subject),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enriched, searchQuery, priceFilter, selectedCategory, selectedLevel, selectedLanguage]);
+  const levels = useMemo(() => facet("level", (c) => c.tax.level),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enriched, searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLanguage]);
+  const languages = useMemo(() => facet("language", (c) => c.tax.language),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enriched, searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLevel]);
+  const priceCounts = useMemo(() => {
+    const base = enriched.filter((c) => matches(c, "price"));
+    const free = base.filter((c) => c.is_free || c.price === 0).length;
+    return { all: base.length, free, paid: base.length - free };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enriched, searchQuery, selectedCategory, selectedSubject, selectedLevel, selectedLanguage]);
 
   const filteredCourses = useMemo(() => {
-    const norm = (v: string) => v.toLowerCase().replace(/[ً-ٰٟ]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
-    const q = norm(searchQuery);
-    return courses.filter((c) => {
-      const hay = norm([c.title, c.description || "", c.instructor, c.category, c.level, c.language || "", getCourseSubjectTheme(c.title, c.category).badgeText].join(" "));
-      const matchQuery = !q || q.split(/\s+/).every((w) => hay.includes(w));
-      const isFreeCourse = c.is_free || c.price === 0;
-      const matchPrice =
-        priceFilter === "all" ||
-        (priceFilter === "free" && isFreeCourse) ||
-        (priceFilter === "paid" && !isFreeCourse);
-      const matchCat = selectedCategory === "all" || c.category === selectedCategory;
-      const matchSubject = selectedSubject === "all" || getCourseSubjectTheme(c.title, c.category).badgeText === selectedSubject;
-      const matchLevel = selectedLevel === "all" || c.level === selectedLevel;
-      const matchLang = selectedLanguage === "all" || (c.language || "") === selectedLanguage;
-      return matchQuery && matchPrice && matchCat && matchSubject && matchLevel && matchLang;
-    });
-  }, [courses, searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLevel, selectedLanguage]);
+    const list = enriched.filter((c) => matches(c));
+    if (sort === "price-asc") return [...list].sort((a, b) => a.price - b.price);
+    if (sort === "lessons-desc") return [...list].sort((a, b) => b.lessons_count - a.lessons_count);
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enriched, searchQuery, priceFilter, selectedCategory, selectedSubject, selectedLevel, selectedLanguage, sort]);
 
   const resetFilters = () => {
     setSearchQuery("");
     setPriceFilter("all");
-    setSelectedCategory("all"); setSelectedSubject("all"); setSelectedLevel("all"); setSelectedLanguage("all");
+    setSelectedCategory("all"); setSelectedSubject("all"); setSelectedLevel("all"); setSelectedLanguage("all"); setSort("newest");
   };
 
   useEffect(() => {
@@ -129,14 +185,17 @@ function CoursesIndexPage() {
         // the page rendered 0 courses while the homepage (which never
         // selected `language`) showed all 8. Language is derived from the
         // title below instead.
-        const [coursesRes, sessionRes] = await Promise.all([
-          supabase
-            .from("courses")
-            .select("id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count")
-            .eq("is_published", true)
-            .order("created_at", { ascending: false }),
-          supabase.auth.getSession(),
-        ]);
+        const baseCols = "id,title,description,instructor,category,level,students_count,lessons_count,is_free,price,currency,image_url,rating_avg,rating_count";
+        const fetchCourses = async () => {
+          // Prefer the real `language` column once the taxonomy migration is
+          // applied; until then PostgREST rejects it, so fall back cleanly.
+          const withLang = await supabase.from("courses").select(`${baseCols},language`)
+            .eq("is_published", true).order("created_at", { ascending: false });
+          if (!withLang.error) return withLang;
+          return supabase.from("courses").select(baseCols)
+            .eq("is_published", true).order("created_at", { ascending: false });
+        };
+        const [coursesRes, sessionRes] = await Promise.all([fetchCourses(), supabase.auth.getSession()]);
 
         if (!mounted) return;
 
@@ -144,9 +203,9 @@ function CoursesIndexPage() {
           console.error("Failed to load courses", coursesRes.error);
           setLoadError(true);
         } else if (coursesRes.data) {
-          const rows = (coursesRes.data as Omit<CourseCardRow, "language">[]).map((c) => ({
+          const rows = (coursesRes.data as CourseCardRow[]).map((c) => ({
             ...c,
-            language: /saat|english/i.test(c.title) ? "English" : "العربية",
+            language: getCourseTaxonomy(c).language,
           }));
           setCourses(rows);
           setLoadError(false);
@@ -246,6 +305,9 @@ function CoursesIndexPage() {
               totalCount={courses.length}
               filteredCount={filteredCourses.length}
               onReset={resetFilters}
+              sort={sort}
+              onSortChange={setSort}
+              priceCounts={priceCounts}
             />
 
             {filteredCourses.length === 0 ? (
@@ -253,9 +315,6 @@ function CoursesIndexPage() {
                 <p className="text-base font-semibold text-muted-foreground">
                   لا توجد كورسات مطابقة لبحثك أو الفلاتر المحددة.
                 </p>
-                <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                  مسح الفلاتر
-                </Button>
               </div>
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-7">
@@ -266,8 +325,8 @@ function CoursesIndexPage() {
                     title={course.title}
                     description={course.description || ""}
                     instructor={course.instructor}
-                    category={course.category}
-                    level={course.level}
+                    category={course.tax.category}
+                    level={course.tax.level}
                     students={course.students_count}
                     lessons={course.lessons_count}
                     price={course.is_free || course.price === 0 ? "مجاني" : course.price}

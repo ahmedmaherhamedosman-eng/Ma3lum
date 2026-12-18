@@ -1,6 +1,7 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 export type PriceFilter = "all" | "free" | "paid";
+export type CourseSort = "newest" | "price-asc" | "lessons-desc";
 
 interface CoursesSearchAndFiltersProps {
   searchQuery: string;
@@ -16,6 +17,9 @@ interface CoursesSearchAndFiltersProps {
   totalCount: number;
   filteredCount: number;
   onReset: () => void;
+  sort?: CourseSort;
+  onSortChange?: (v: CourseSort) => void;
+  priceCounts?: { all: number; free: number; paid: number };
 }
 
 export function CoursesSearchAndFilters({
@@ -31,6 +35,9 @@ export function CoursesSearchAndFilters({
   totalCount,
   filteredCount,
   onReset,
+  sort,
+  onSortChange,
+  priceCounts,
 }: CoursesSearchAndFiltersProps) {
   const hasActiveFilters =
     searchQuery.trim() !== "" || priceFilter !== "all" || selectedCategory !== "all" || selectedSubject !== "all" || selectedLevel !== "all" || selectedLanguage !== "all";
@@ -42,7 +49,7 @@ export function CoursesSearchAndFilters({
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B3B91] dark:text-sky-400" />
           <input
-            type="search"
+            type="text" inputMode="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="ابحث عن كورس، مادة، أو مدرس..."
@@ -65,9 +72,9 @@ export function CoursesSearchAndFilters({
         <div className="flex items-center gap-1.5 rounded-xl border border-blue-100 bg-slate-50/80 p-1 dark:border-slate-800 dark:bg-slate-950/60">
           {(
             [
-              { value: "all", label: "الكل" },
-              { value: "free", label: "مجاني" },
-              { value: "paid", label: "مدفوع" },
+              { value: "all", label: priceCounts ? `الكل (${priceCounts.all})` : "الكل" },
+              { value: "free", label: priceCounts ? `مجاني (${priceCounts.free})` : "مجاني" },
+              { value: "paid", label: priceCounts ? `مدفوع (${priceCounts.paid})` : "مدفوع" },
             ] as const
           ).map((item) => {
             const active = priceFilter === item.value;
@@ -108,7 +115,7 @@ export function CoursesSearchAndFilters({
                 : "border border-blue-200/80 bg-white text-slate-700 hover:border-[#0B3B91]/40 hover:text-[#0B3B91] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             }`}
           >
-            جميع المواد
+            الكل
           </button>
 
           {categories.map((c) => { const cat = typeof c === "string" ? c : c.value; const count = typeof c === "string" ? null : c.count;
@@ -144,6 +151,21 @@ export function CoursesSearchAndFilters({
             ))}
           </div>
         ))}
+        {sort && onSortChange && (
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+            الترتيب:
+            <select
+              value={sort}
+              onChange={(e) => onSortChange(e.target.value as CourseSort)}
+              className="cursor-pointer rounded-full border border-blue-200/80 bg-white px-3 py-1 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              aria-label="ترتيب الكورسات"
+            >
+              <option value="newest">الأحدث</option>
+              <option value="price-asc">السعر: من الأقل</option>
+              <option value="lessons-desc">الأكثر دروسًا</option>
+            </select>
+          </label>
+        )}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
             عرض <strong className="text-foreground">{filteredCount}</strong> من{" "}
@@ -156,7 +178,7 @@ export function CoursesSearchAndFilters({
               className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
             >
               <X className="h-3 w-3" />
-              مسح الفلاتر
+              مسح كل الفلاتر
             </button>
           )}
         </div>

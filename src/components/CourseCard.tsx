@@ -10,13 +10,14 @@ import {
   BadgeCheck,
   BookOpen,
   Calculator,
-  Clock,
+  ListVideo,
+  MonitorSmartphone,
+  BookOpenCheck,
   FlaskConical,
   Languages,
   Microscope,
   PlayCircle,
   Sparkles,
-  Star,
   Users,
 } from "lucide-react";
 
@@ -27,6 +28,8 @@ const SUBJECT_ICONS: Record<CourseSubjectKey, typeof Atom> = {
   math: Calculator,
   english: BookOpen,
   chinese: Languages,
+  digital: MonitorSmartphone,
+  arabic: BookOpenCheck,
   general: Sparkles,
 };
 
@@ -105,7 +108,7 @@ export const CourseCard = memo(function CourseCard({
         type="button"
         onClick={handleStart}
         disabled={loading}
-        className="relative aspect-[16/9] w-full cursor-pointer overflow-hidden bg-[#072462] text-start disabled:opacity-70"
+        className="relative aspect-[16/9] w-full cursor-pointer overflow-hidden bg-gradient-to-br from-[#102F78] via-[#087BC0] to-[#13B9CE] text-start disabled:opacity-70"
         aria-label={`فتح كورس ${title}`}
       >
         <img
@@ -116,11 +119,9 @@ export const CourseCard = memo(function CourseCard({
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          className="h-full w-full object-contain"
         />
 
-        {/* Subtle depth gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#072462]/55 via-transparent to-[#072462]/25" />
 
         {/* Play button on hover */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 group-hover:opacity-100">
@@ -137,10 +138,7 @@ export const CourseCard = memo(function CourseCard({
               {t("card.enrolled")}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#0B3B91]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-              {isFree ? "مجاني" : priceLabel}
-            </span>
+            <span />
           )}
 
           <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm dark:bg-slate-950/90 dark:text-slate-100">
@@ -149,30 +147,6 @@ export const CourseCard = memo(function CourseCard({
           </span>
         </div>
 
-        {/* Signature Blue/Orange Wave + White Arch Transition */}
-        <svg
-          viewBox="0 0 400 54"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -bottom-px h-11 w-full"
-        >
-          <path
-            d="M0,18 Q200,52 400,14 L400,54 L0,54 Z"
-            fill="#F59E0B"
-            fillOpacity="0.92"
-          />
-          <path
-            d="M0,28 Q200,4 400,28 L400,54 L0,54 Z"
-            className="fill-white dark:fill-slate-900"
-          />
-        </svg>
-
-        {/* Centered Orange Course Pill */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center">
-          <span className="rounded-full bg-gradient-to-l from-amber-500 to-orange-500 px-4 py-0.5 text-[11px] font-extrabold text-white shadow-md ring-2 ring-white dark:ring-slate-900">
-            {isFree ? "مجاني" : priceLabel}
-          </span>
-        </div>
       </button>
 
       {/* Body */}
@@ -204,20 +178,28 @@ export const CourseCard = memo(function CourseCard({
         {/* Lessons & Real Rating Row */}
         <div className="mt-3.5 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-orange-50 px-3 py-1 text-[11px] font-bold text-orange-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
-            <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <ListVideo className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             {lessons} {lessons === 1 ? t("courses.lesson") : t("courses.lessons")}
           </span>
 
-          {rating > 0 ? (
-            <div className="flex items-center gap-1" title={`${rating.toFixed(1)} (${ratingCount})`}>
-              <StarRating value={rating} size="sm" readOnly />
-            </div>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300">
-              <Users className="h-3.5 w-3.5" />
-              {students.toLocaleString(lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US")}
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1.5">
+            {level && (
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300">
+                {level}
+              </span>
+            )}
+            {rating > 0 && (
+              <span className="flex items-center gap-1" title={`${rating.toFixed(1)} (${ratingCount})`}>
+                <StarRating value={rating} size="sm" readOnly />
+              </span>
+            )}
+            {students > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B3B91] dark:bg-blue-500/15 dark:text-sky-300">
+                <Users className="h-3.5 w-3.5" />
+                {students.toLocaleString(lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US")}
+              </span>
+            )}
+          </span>
         </div>
 
         {/* Footer: Ma3lum Branding + Royal Blue CTA */}
@@ -227,9 +209,11 @@ export const CourseCard = memo(function CourseCard({
               {instructor || "معلوم التعليمية"}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[10px] font-semibold text-[#0B3B91] dark:text-sky-400">
-                معلوم التعليمية
-              </span>
+              {instructor && !/معلوم/.test(instructor) && (
+                <span className="text-[10px] font-semibold text-[#0B3B91] dark:text-sky-400">
+                  معلوم التعليمية
+                </span>
+              )}
               <img
                 src="https://drive.google.com/thumbnail?id=1eMvZurnLD1n2o3s314RXsterH5b195b8&sz=w128"
                 alt="شعار معلوم"

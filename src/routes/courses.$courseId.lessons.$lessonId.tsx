@@ -192,7 +192,15 @@ function LessonViewerPage() {
       const { session, adminRes, enrollRes } = auth;
       const uid = session?.user.id || null;
       setUserId(uid);
-      setStudentLabel(session?.user.email || null);
+      const meta = session?.user.user_metadata || {};
+      const studentName = meta.full_name || meta.name || "";
+      setStudentLabel(
+        session?.user.email
+          ? studentName
+            ? `${studentName} • ${session.user.email}`
+            : session.user.email
+          : null
+      );
 
       // Full paywall for paid lessons: enrolled students and admin/instructor.
       // A preview lesson in a free course is open to visitors.
@@ -832,6 +840,7 @@ function LessonViewerPage() {
               lessonId={lessonId}
               courseId={courseId}
               title={lesson.title}
+              lessonNumber={Math.max(1, allLessons.findIndex((l) => l.id === lessonId) + 1)}
               resumeSeconds={resumeSeconds}
               completed={completed}
               studentLabel={studentLabel}

@@ -198,8 +198,8 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const mode = String(body.mode || "lesson");
-    const lessonId = body.lessonId ? String(body.lessonId).trim() : null;
-    const courseId = body.courseId ? String(body.courseId).trim() : null;
+    const lessonId = body.lessonId || body.lesson_id ? String(body.lessonId || body.lesson_id).trim() : null;
+    const courseId = body.courseId || body.course_id ? String(body.courseId || body.course_id).trim() : null;
 
     // Resolve optional authenticated user
     let userId: string | null = null;
@@ -284,8 +284,10 @@ serve(async (req) => {
         isEnrolled = !!enrollRow;
       }
 
-      const isFreePreview =
-        !!lessonRow.is_preview && (!!courseRow?.is_free || courseRow?.price === 0);
+      // Preview lessons are open by design: free courses fully open
+      // (all lessons marked preview) and the free first lesson of a
+      // paid course. Non-preview paid lessons stay enrolled-only.
+      const isFreePreview = !!lessonRow.is_preview;
       if (!isAdmin && !isEnrolled && !isFreePreview) {
         await logUnauthorized({
           req,

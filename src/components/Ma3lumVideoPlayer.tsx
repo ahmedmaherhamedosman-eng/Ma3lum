@@ -35,6 +35,7 @@ export interface Ma3lumVideoPlayerProps {
   /** Only used in admin direct preview mode */
   directUrl?: string | null;
   title?: string;
+  lessonNumber?: number;
   poster?: string | null;
   resumeSeconds?: number;
   completed?: boolean;
@@ -101,6 +102,7 @@ export function Ma3lumVideoPlayer({
   courseId,
   directUrl,
   title = "فيديو الدرس",
+  lessonNumber,
   poster,
   resumeSeconds = 0,
   completed = false,
@@ -132,10 +134,31 @@ export function Ma3lumVideoPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [embedLoaded, setEmbedLoaded] = useState(false);
+  const [watermarkPos, setWatermarkPos] = useState(0);
+
+  // Dynamic watermark: moves around the video area every 8 seconds so a
+  // screen recording carries the student's identity in changing places.
+  useEffect(() => {
+    if (!studentLabel) return;
+    const t = window.setInterval(() => setWatermarkPos((p) => (p + 1) % 6), 8000);
+    return () => window.clearInterval(t);
+  }, [studentLabel]);
+
+  // If the embed iframe never loads (bad Drive link / network), surface a
+  // retry instead of a silent black box.
+  useEffect(() => {
+    if (!embedActivated || embedLoaded) return;
+    const t = window.setTimeout(() => {
+      setErrorMsg("تعذر تحميل الفيديو، تأكد من اتصالك ثم اضغط إعادة المحاولة.");
+    }, 30000);
+    return () => window.clearTimeout(t);
+  }, [embedActivated, embedLoaded]);
 
   const resolvePlayback = useCallback(async () => {
     setLoading(true);
     setEmbedActivated(false);
+    setEmbedLoaded(false);
     setErrorMsg(null);
     setIsPlaying(false);
     setCurrentTime(0);
@@ -429,7 +452,14 @@ export function Ma3lumVideoPlayer({
 
       {!loading && !errorMsg && payload?.kind === "embed" && embedActivated && (
         <>
+          {!embedLoaded && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-950/80 text-white">
+              <Loader2 className="h-8 w-8 animate-spin text-primary-glow" />
+              <p className="text-xs font-semibold text-white/85">جاري تحميل الفيديو...</p>
+            </div>
+          )}
           <iframe
+            onLoad={() => setEmbedLoaded(true)}
             src={`${payload.embedUrl}${payload.embedUrl.includes("?") ? "&" : "?"}autoplay=1&playsinline=1`}
             title={title}
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -645,12 +675,33 @@ export function Ma3lumVideoPlayer({
         </>
       )}
 
-      {/* Subtle Brand / Protection Badge */}
+      {/* Lesson title / number header */}
       {!loading && !errorMsg && payload && payload.kind !== "empty" && (
-        <div className="pointer-events-none absolute top-2.5 start-2.5 z-10 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold text-white/85 backdrop-blur-md">
-          <ShieldCheck className="h-3 w-3 text-amber-400" />
-          <span>معلوم</span>
-          {studentLabel && <span className="hidden sm:inline text-white/65">• {studentLabel}</span>}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 bg-gradient-to-b from-black/55 to-transparent px-3 pb-5 pt-2.5 text-white">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span className="truncate text-[11px] font-bold sm:text-xs">
+            {lessonNumber ? `الدرس ${lessonNumber}: ` : ""}{title}
+          </span>
+          <span className="ms-auto shrink-0 text-[10px] font-semibold text-white/75">معلوم</span>
+        </div>
+      )}
+
+      {/* Moving dynamic watermark with student identity */}
+      {studentLabel && !loading && !errorMsg && payload && payload.kind !== "empty" && (
+        <div
+          aria-hidden="true"
+          dir="auto"
+          className="pointer-events-none absolute z-10 max-w-[70%] truncate rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-semibold text-white/45 backdrop-blur-[1px] transition-all duration-1000 sm:text-[11px]"
+          style={[
+            { top: "14%", insetInlineStart: "4%" },
+            { top: "14%", insetInlineEnd: "4%" },
+            { top: "45%", insetInlineStart: "38%" },
+            { bottom: "18%", insetInlineStart: "4%" },
+            { bottom: "18%", insetInlineEnd: "4%" },
+            { top: "68%", insetInlineStart: "30%" },
+          ][watermarkPos]}
+        >
+          {studentLabel}
         </div>
       )}
 

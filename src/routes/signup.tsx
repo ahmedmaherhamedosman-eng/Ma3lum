@@ -9,6 +9,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ARAB_COUNTRIES, getCountryByCode } from "@/lib/arab-countries";
 import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
 import {
+  TeacherApplicationFields,
+  initialTeacherApplicationForm,
+  emptyTeacherApplicationFiles,
+  emptyTeacherApplicationFileUrls,
+  validateTeacherApplication,
+  submitTeacherApplication,
+  uploadTeacherApplicationFiles,
+  type TeacherApplicationForm,
+  type TeacherApplicationFiles,
+} from "@/components/TeacherApplicationFields";
+import {
+  saveTeacherApplicationDraft,
+  clearTeacherApplicationDraft,
+} from "@/lib/teacher-application-draft";
+import {
   Calendar,
   Check,
   CheckCircle2,
@@ -63,6 +78,15 @@ function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [teacherForm, setTeacherForm] = useState<TeacherApplicationForm>(initialTeacherApplicationForm);
+  const [teacherFiles, setTeacherFiles] = useState<TeacherApplicationFiles>(emptyTeacherApplicationFiles);
+  // Teacher outcome shown on the success screen, so nothing is silently lost.
+  const [teacherNotice, setTeacherNotice] = useState("");
+
+  const isTeacher = userType === "teacher";
+  const onTeacherChange = (key: keyof TeacherApplicationForm, value: string | boolean) => {
+    setTeacherForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const country = useMemo(() => getCountryByCode(countryCode)!, [countryCode]);
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -88,10 +112,24 @@ function SignupPage() {
 
     const fullPhone = `${country.dialCode}${cleanPhone.replace(/^0+/, "")}`;
     const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
+    const identity = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: fullPhone,
+      country: country.name,
+    };
+
+    if (isTeacher) {
+      const validationError = validateTeacherApplication(teacherForm, identity);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+    }
 
     setLoading(true);
 
-    const { error: signUpError } = await supabase.auth.signUp({
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -110,6 +148,82 @@ function SignupPage() {
       setError(translateAuthError(signUpError.message));
       setLoading(false);
       return;
+    }
+
+    if (isTeacher) {
+      if (signUpData.session) {
+        // Active session: send the pending application right away.
+        try {
+          const { data: existing } = await supabase
+            .from("teacher_applications")
+            .select("status")
+            .eq("email", identity.email)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (existing) {
+            clearTeacherApplicationDraft();
+            setTeacherNotice(
+              "لديك طلب تقديم كمعلم مسجل لدينا بالفعل، فلم نرسل طلبًا مكررًا. سيصلك رد فريق معلوم بعد مراجعته.",
+            );
+          } else {
+            await submitTeacherApplication(teacherForm, teacherFiles, identity);
+            clearTeacherApplicationDraft();
+            setTeacherNotice(
+              "تم إرسال طلبك كمعلم بنجاح وهو الآن قيد مراجعة فريق معلوم. لن تحصل على صلاحيات التدريس قبل اعتماد الطلب.",
+            );
+          }
+        } catch {
+          // Account exists but the application failed: keep a draft so it is
+          // submitted from /complete-profile instead of being lost.
+          const saved = saveTeacherApplicationDraft({
+            email: identity.email,
+            identity,
+            form: teacherForm,
+            fileUrls: emptyTeacherApplicationFileUrls,
+            missingFileNames: [
+              teacherFiles.profileImage?.name,
+              teacherFiles.resumeFile?.name,
+              ...teacherFiles.certificates.map((f) => f.name),
+            ].filter((n): n is string => Boolean(n)),
+            savedAt: new Date().toISOString(),
+          });
+          setTeacherNotice(
+            saved
+              ? "تم إنشاء حسابك، لكن تعذّر إرسال طلب التقديم كمعلم الآن. حفظنا إجاباتك في هذا المتصفح، وسيُرسل الطلب تلقائيًا عند تسجيل دخولك وإكمال بياناتك، وقد تحتاج إعادة إرفاق الملفات."
+              : "تم إنشاء حسابك، لكن تعذّر إرسال طلب التقديم كمعلم وحفظ إجاباتك في هذا المتصفح. يرجى إرسال الطلب من صفحة «قدم كمعلم» بعد تسجيل الدخول.",
+          );
+        }
+      } else {
+        // No session until email confirmation, and application inserts need
+        // an authenticated user: upload attachments now (anon uploads are
+        // allowed) and keep the answers as a draft in this browser, to be
+        // submitted automatically after first login via /complete-profile.
+        let fileUrls = emptyTeacherApplicationFileUrls;
+        let missingFileNames: string[] = [];
+        try {
+          fileUrls = await uploadTeacherApplicationFiles(teacherFiles);
+        } catch {
+          missingFileNames = [
+            teacherFiles.profileImage?.name,
+            teacherFiles.resumeFile?.name,
+            ...teacherFiles.certificates.map((f) => f.name),
+          ].filter((n): n is string => Boolean(n));
+        }
+        const saved = saveTeacherApplicationDraft({
+          email: identity.email,
+          identity,
+          form: teacherForm,
+          fileUrls,
+          missingFileNames,
+          savedAt: new Date().toISOString(),
+        });
+        setTeacherNotice(
+          saved
+            ? `حفظنا إجابات طلب التقديم كمعلم في هذا المتصفح${missingFileNames.length > 0 ? `، لكن تعذّر رفع الملفات التالية وستحتاج إعادة إرفاقها: ${missingFileNames.join("، ")}` : " مع ملفاتك"}. أكّد بريدك الإلكتروني ثم سجّل دخولك من نفس المتصفح، وسيُرسل طلبك تلقائيًا لفريق معلوم للمراجعة.`
+            : "تعذّر حفظ إجابات طلب التقديم كمعلم في هذا المتصفح. بعد تأكيد بريدك وتسجيل دخولك، يرجى إرسال الطلب من صفحة «قدم كمعلم».",
+        );
+      }
     }
 
     setSuccess(true);
@@ -143,6 +257,12 @@ function SignupPage() {
           <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
             تم إرسال رابط تأكيد إلى بريدك الإلكتروني (<span dir="ltr" className="font-medium text-foreground">{email}</span>). افتح الرابط لتفعيل حسابك.
           </p>
+          {teacherNotice && (
+            <div className="rounded-2xl border border-[#087BC0]/30 bg-[#087BC0]/[0.06] p-4 mb-6 text-start">
+              <h3 className="text-sm font-extrabold text-foreground mb-1.5">طلب التقديم كمعلم</h3>
+              <p className="text-sm text-muted-foreground leading-7">{teacherNotice}</p>
+            </div>
+          )}
           <Link to="/login" search={{ redirect: undefined }}>
             <Button variant="hero" size="lg" className="w-full rounded-xl">
               الانتقال لتسجيل الدخول
@@ -158,6 +278,7 @@ function SignupPage() {
       title="إنشاء حساب جديد"
       subtitle="انضم إلى منصة معلوم مجاناً وابدأ رحلتك التعليمية"
       activeMode="signup"
+      wide={isTeacher}
     >
       {error && (
         <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-xl p-3.5 mb-5 text-center font-medium">
@@ -389,6 +510,25 @@ function SignupPage() {
           )}
         </div>
 
+        {isTeacher && (
+          <section className="rounded-2xl border border-[#087BC0]/25 bg-[#087BC0]/[0.04] p-4 sm:p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#17275B] dark:text-foreground">بيانات التقديم كمعلم</h2>
+              <p className="text-sm text-slate-500 dark:text-muted-foreground mt-1 leading-6">
+                أجب عن أسئلة «قدم كمعلم» التالية لإكمال بياناتك، وسيصل طلبك لفريق معلوم للمراجعة. اسمك وبريدك وجوالك ودولتك بالأعلى ستُستخدم في الطلب، ولن تحصل على صلاحيات التدريس قبل اعتماد الطلب.
+              </p>
+            </div>
+            <TeacherApplicationFields
+              form={teacherForm}
+              onChange={onTeacherChange}
+              files={teacherFiles}
+              onFilesChange={setTeacherFiles}
+              showIdentityFields={false}
+              idPrefix="signup-teacher"
+            />
+          </section>
+        )}
+
         <Button
           type="submit"
           size="lg"
@@ -396,7 +536,13 @@ function SignupPage() {
           disabled={loading}
         >
           <UserPlus className="h-4 w-4" />
-          <span>{loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب"}</span>
+          <span>
+            {loading
+              ? "جاري إنشاء الحساب..."
+              : isTeacher
+                ? "إنشاء الحساب وإرسال طلب المعلم"
+                : "إنشاء الحساب"}
+          </span>
         </Button>
       </form>
 

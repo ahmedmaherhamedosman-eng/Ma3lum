@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
+import { hasTeacherApplicationDraft } from "@/lib/teacher-application-draft";
 import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
@@ -65,7 +66,9 @@ function LoginPage() {
 
       if (!mounted || !user) return;
 
-      if (!(await isProfileComplete(user.id))) {
+      // A teacher application drafted at signup is submitted from
+      // /complete-profile, so route there even if the profile is complete.
+      if (!(await isProfileComplete(user.id)) || hasTeacherApplicationDraft(user.email)) {
         navigate({ to: "/complete-profile" });
         return;
       }
@@ -105,7 +108,10 @@ function LoginPage() {
       return;
     }
 
-    if (data.user && !(await isProfileComplete(data.user.id))) {
+    if (
+      data.user &&
+      (!(await isProfileComplete(data.user.id)) || hasTeacherApplicationDraft(data.user.email))
+    ) {
       navigate({ to: "/complete-profile" });
       return;
     }

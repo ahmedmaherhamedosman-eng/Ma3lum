@@ -16,7 +16,12 @@ import {
   submitTeacherApplication,
   type TeacherApplicationForm,
   type TeacherApplicationFiles,
+  type TeacherApplicationFileUrls,
 } from "@/components/TeacherApplicationFields";
+import {
+  loadTeacherApplicationDraft,
+  clearTeacherApplicationDraft,
+} from "@/lib/teacher-application-draft";
 
 import { BrandLogo } from "@/components/BrandLogo";
 
@@ -50,6 +55,8 @@ function CompleteProfilePage() {
   const [teacherForm, setTeacherForm] = useState<TeacherApplicationForm>(initialTeacherApplicationForm);
   const [teacherFiles, setTeacherFiles] = useState<TeacherApplicationFiles>(emptyTeacherApplicationFiles);
   const [existingApplicationStatus, setExistingApplicationStatus] = useState<string | null>(null);
+  const [draftNotice, setDraftNotice] = useState("");
+  const [draftFileUrls, setDraftFileUrls] = useState<TeacherApplicationFileUrls | null>(null);
 
   const country = useMemo(() => getCountryByCode(countryCode)!, [countryCode]);
   const isTeacher = userType === "teacher";
@@ -62,6 +69,7 @@ function CompleteProfilePage() {
         return;
       }
       setUserEmail(user.email ?? "");
+      let profileComplete = false;
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name, user_type, age, phone, country")
@@ -85,14 +93,11 @@ function CompleteProfilePage() {
           }
         }
 
-        // If profile is already complete, redirect away
-        if (profile.full_name && profile.age && profile.phone && profile.country) {
-          navigate({ to: "/profile" });
-          return;
-        }
+        profileComplete = !!(profile.full_name && profile.age && profile.phone && profile.country);
       }
 
       // Avoid duplicate teacher applications for the same account email.
+      let existingStatus: string | null = null;
       if (user.email) {
         const { data: existing } = await supabase
           .from("teacher_applications")
@@ -101,7 +106,52 @@ function CompleteProfilePage() {
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (existing) setExistingApplicationStatus(existing.status);
+        if (existing) {
+          existingStatus = existing.status;
+          setExistingApplicationStatus(existing.status);
+        }
+      }
+
+      // Teacher application drafted during signup (no session until email
+      // confirmation): submit it now that the user is signed in.
+      const draft = loadTeacherApplicationDraft(user.email);
+      if (draft && existingStatus) {
+        clearTeacherApplicationDraft();
+      } else if (draft) {
+        setUserType("teacher");
+        setTeacherForm(draft.form);
+        setDraftFileUrls(draft.fileUrls);
+        if (profileComplete && draft.missingFileNames.length === 0) {
+          try {
+            await submitTeacherApplication(
+              draft.form,
+              emptyTeacherApplicationFiles,
+              draft.identity,
+              draft.fileUrls,
+            );
+            clearTeacherApplicationDraft();
+            toast.success("تم إرسال طلبك كمعلم بنجاح، وسيتم مراجعته من فريق معلوم");
+            navigate({ to: "/profile" });
+            return;
+          } catch {
+            setDraftNotice(
+              "وجدنا طلب التقديم كمعلم الذي عبّأته عند إنشاء الحساب، لكن تعذّر إرساله تلقائيًا. إجاباتك معبّأة بالأسفل، اضغط «حفظ البيانات وإرسال طلب المعلم» لإرساله الآن.",
+            );
+          }
+        } else {
+          setDraftNotice(
+            draft.missingFileNames.length > 0
+              ? `وجدنا طلب التقديم كمعلم الذي عبّأته عند إنشاء الحساب وعبّأنا إجاباتك بالأسفل. يرجى إعادة إرفاق الملفات التالية ثم الضغط على «حفظ البيانات وإرسال طلب المعلم»: ${draft.missingFileNames.join("، ")}`
+              : "وجدنا طلب التقديم كمعلم الذي عبّأته عند إنشاء الحساب وعبّأنا إجاباتك وملفاتك بالأسفل. أكمل بيانات حسابك واضغط «حفظ البيانات وإرسال طلب المعلم» لإرساله.",
+          );
+        }
+        setChecking(false);
+        return;
+      }
+
+      if (profileComplete) {
+        navigate({ to: "/profile" });
+        return;
       }
       setChecking(false);
     })();
@@ -175,7 +225,8 @@ function CompleteProfilePage() {
 
     if (needsApplication) {
       try {
-        await submitTeacherApplication(teacherForm, teacherFiles, identity);
+        await submitTeacherApplication(teacherForm, teacherFiles, identity, draftFileUrls ?? undefined);
+        clearTeacherApplicationDraft();
         toast.success("تم إرسال طلبك كمعلم بنجاح، وسيتم مراجعته من فريق معلوم");
       } catch {
         setLoading(false);
@@ -272,6 +323,11 @@ function CompleteProfilePage() {
                     أجب عن أسئلة «قدم كمعلم» التالية، وسيصل طلبك لفريق معلوم للمراجعة. لن تحصل على صلاحيات التدريس قبل اعتماد الطلب.
                   </p>
                 </div>
+                {draftNotice && !existingApplicationStatus && (
+                  <div className="rounded-xl border border-[#087BC0]/40 bg-[#087BC0]/[0.07] p-4 text-sm leading-6 text-foreground">
+                    {draftNotice}
+                  </div>
+                )}
                 {existingApplicationStatus ? (
                   <div className="rounded-xl border border-[#F28A13]/40 bg-[#F28A13]/10 p-4 text-sm leading-6 text-foreground">
                     لديك طلب تقديم كمعلم مسجل لدينا بالفعل

@@ -8,9 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Shared «قدم كمعلم» question set.
- * Used by /teach-with-us (full form incl. identity fields) and by
+ * Used by /teach-with-us (full form incl. identity fields), /signup and
  * /complete-profile when the account type is «معلم» (identity fields are
- * reused from the profile data instead of being asked twice).
+ * reused from the account data instead of being asked twice).
  */
 
 export type TeachingType = "live" | "recorded" | "both";
@@ -123,15 +123,26 @@ async function uploadSingleFile(file: File, folder: string) {
   return data.publicUrl;
 }
 
+export interface TeacherApplicationFileUrls {
+  profileImageUrl: string | null;
+  resumeUrl: string | null;
+  certificatesUrls: string[];
+}
+
+export const emptyTeacherApplicationFileUrls: TeacherApplicationFileUrls = {
+  profileImageUrl: null,
+  resumeUrl: null,
+  certificatesUrls: [],
+};
+
 /**
- * Uploads attachments and inserts the application as `pending`
- * (no teaching permissions before admin approval). Throws on failure.
+ * Uploads attachments to the teacher-applications bucket (anon uploads are
+ * allowed, so this also works during signup before email confirmation).
+ * Throws on failure.
  */
-export async function submitTeacherApplication(
-  form: TeacherApplicationForm,
+export async function uploadTeacherApplicationFiles(
   files: TeacherApplicationFiles,
-  identity?: { fullName: string; email: string; phone: string; country: string },
-) {
+): Promise<TeacherApplicationFileUrls> {
   const { profileImage, resumeFile, certificates } = files;
   const uploads: Promise<string>[] = [];
   if (profileImage) uploads.push(uploadSingleFile(profileImage, "profile-images"));
@@ -140,10 +151,32 @@ export async function submitTeacherApplication(
 
   const uploaded = await Promise.all([...uploads, ...certUploads]);
 
-  const profileImageUrl = profileImage ? uploaded[0] : null;
-  const resumeUrl = resumeFile ? uploaded[profileImage ? 1 : 0] : null;
-  const certStart = (profileImage ? 1 : 0) + (resumeFile ? 1 : 0);
-  const certificatesUrls = uploaded.slice(certStart);
+  return {
+    profileImageUrl: profileImage ? uploaded[0] : null,
+    resumeUrl: resumeFile ? uploaded[profileImage ? 1 : 0] : null,
+    certificatesUrls: uploaded.slice((profileImage ? 1 : 0) + (resumeFile ? 1 : 0)),
+  };
+}
+
+/**
+ * Uploads any new attachments and inserts the application as `pending`
+ * (no teaching permissions before admin approval). `preuploaded` carries
+ * URLs of files already uploaded earlier (e.g. during signup); newly
+ * attached files take precedence. Throws on failure.
+ */
+export async function submitTeacherApplication(
+  form: TeacherApplicationForm,
+  files: TeacherApplicationFiles,
+  identity?: { fullName: string; email: string; phone: string; country: string },
+  preuploaded?: TeacherApplicationFileUrls,
+) {
+  const uploaded = await uploadTeacherApplicationFiles(files);
+  const profileImageUrl = uploaded.profileImageUrl ?? preuploaded?.profileImageUrl ?? null;
+  const resumeUrl = uploaded.resumeUrl ?? preuploaded?.resumeUrl ?? null;
+  const certificatesUrls =
+    uploaded.certificatesUrls.length > 0
+      ? uploaded.certificatesUrls
+      : (preuploaded?.certificatesUrls ?? []);
 
   const { error } = await supabase.from("teacher_applications").insert({
     full_name: identity?.fullName ?? form.fullName,

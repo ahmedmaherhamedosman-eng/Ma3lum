@@ -68,18 +68,21 @@ export function AuthLayout({
   title,
   subtitle,
   activeMode,
+  wide = false,
   children,
 }: {
   title: string;
   subtitle: string;
   activeMode?: "login" | "signup";
+  /** Wider form column, e.g. signup with the teacher application section. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="min-h-[calc(100vh-4.5rem)] bg-[#F5F7FB] dark:bg-background py-8 sm:py-12 px-4 flex items-center">
-      <div className="mx-auto w-full max-w-5xl grid lg:grid-cols-12 gap-6 items-stretch">
+      <div className={`mx-auto w-full grid lg:grid-cols-12 gap-6 items-stretch ${wide ? "max-w-6xl" : "max-w-5xl"}`}>
         {/* Form Card */}
-        <div className="lg:col-span-7 bg-white dark:bg-card rounded-3xl border border-slate-200/80 dark:border-border p-6 sm:p-10 shadow-xl shadow-slate-200/50 dark:shadow-none">
+        <div className={`${wide ? "lg:col-span-8" : "lg:col-span-7"} bg-white dark:bg-card rounded-3xl border border-slate-200/80 dark:border-border p-5 sm:p-10 shadow-xl shadow-slate-200/50 dark:shadow-none`}>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <Link to="/" className="inline-flex items-center">
               <BrandLogo size="md" subtitle="منصة تعليمية عربية" />
@@ -123,7 +126,7 @@ export function AuthLayout({
         </div>
 
         {/* Brand Showcase Panel */}
-        <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8] p-8 text-white flex-col justify-between shadow-xl">
+        <aside className={`hidden lg:flex ${wide ? "lg:col-span-4" : "lg:col-span-5"} relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#17275B] via-[#1E3A8A] to-[#2455B8] p-8 text-white flex-col justify-between shadow-xl`}>
           <div
             className="absolute inset-0 opacity-15 pointer-events-none"
             style={{

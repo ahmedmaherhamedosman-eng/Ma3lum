@@ -1,11 +1,22 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Check, GraduationCap, Presentation, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ARAB_COUNTRIES, getCountryByCode } from "@/lib/arab-countries";
+import {
+  TeacherApplicationFields,
+  initialTeacherApplicationForm,
+  emptyTeacherApplicationFiles,
+  validateTeacherApplication,
+  submitTeacherApplication,
+  type TeacherApplicationForm,
+  type TeacherApplicationFiles,
+} from "@/components/TeacherApplicationFields";
 
 import { BrandLogo } from "@/components/BrandLogo";
 
@@ -19,6 +30,12 @@ export const Route = createFileRoute("/complete-profile")({
   component: CompleteProfilePage,
 });
 
+const accountTypes = [
+  { value: "student", label: "طالب", icon: GraduationCap },
+  { value: "teacher", label: "معلم", icon: Presentation },
+  { value: "parent", label: "ولي أمر", icon: Users },
+] as const;
+
 function CompleteProfilePage() {
   const navigate = useNavigate();
   const [checking, setChecking] = useState(true);
@@ -27,10 +44,15 @@ function CompleteProfilePage() {
   const [age, setAge] = useState("");
   const [countryCode, setCountryCode] = useState("SA");
   const [phone, setPhone] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [teacherForm, setTeacherForm] = useState<TeacherApplicationForm>(initialTeacherApplicationForm);
+  const [teacherFiles, setTeacherFiles] = useState<TeacherApplicationFiles>(emptyTeacherApplicationFiles);
+  const [existingApplicationStatus, setExistingApplicationStatus] = useState<string | null>(null);
 
   const country = useMemo(() => getCountryByCode(countryCode)!, [countryCode]);
+  const isTeacher = userType === "teacher";
 
   useEffect(() => {
     (async () => {
@@ -39,6 +61,7 @@ function CompleteProfilePage() {
         navigate({ to: "/login", search: { redirect: "/complete-profile" } });
         return;
       }
+      setUserEmail(user.email ?? "");
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name, user_type, age, phone, country")
@@ -68,9 +91,25 @@ function CompleteProfilePage() {
           return;
         }
       }
+
+      // Avoid duplicate teacher applications for the same account email.
+      if (user.email) {
+        const { data: existing } = await supabase
+          .from("teacher_applications")
+          .select("status")
+          .eq("email", user.email)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (existing) setExistingApplicationStatus(existing.status);
+      }
       setChecking(false);
     })();
   }, [navigate]);
+
+  const onTeacherChange = (key: keyof TeacherApplicationForm, value: string | boolean) => {
+    setTeacherForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,10 +131,27 @@ function CompleteProfilePage() {
     }
 
     const fullPhone = `${country.dialCode}${cleanPhone.replace(/^0+/, "")}`;
+    const identity = {
+      fullName: fullName.trim(),
+      email: userEmail,
+      phone: fullPhone,
+      country: country.name,
+    };
+
+    const needsApplication = isTeacher && !existingApplicationStatus;
+    if (needsApplication) {
+      const validationError = validateTeacherApplication(teacherForm, identity);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+    }
+
     setLoading(true);
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      setLoading(false);
       navigate({ to: "/login", search: {} });
       return;
     }
@@ -112,11 +168,27 @@ function CompleteProfilePage() {
       .eq("user_id", user.id);
 
     if (upErr) {
-      setError(upErr.message);
+      setError("تعذّر حفظ بياناتك، يرجى المحاولة مرة أخرى");
       setLoading(false);
       return;
     }
 
+    if (needsApplication) {
+      try {
+        await submitTeacherApplication(teacherForm, teacherFiles, identity);
+        toast.success("تم إرسال طلبك كمعلم بنجاح، وسيتم مراجعته من فريق معلوم");
+      } catch {
+        setLoading(false);
+        setError(
+          "تم حفظ بيانات حسابك، لكن تعذّر إرسال طلب التقديم كمعلم. يرجى المحاولة مرة أخرى الآن، أو إرسال الطلب من صفحة «قدم كمعلم» بعد تسجيل الدخول.",
+        );
+        return;
+      }
+    } else if (isTeacher && existingApplicationStatus) {
+      toast.info("طلب التقديم كمعلم مسجل لدينا بالفعل، ولا حاجة لإرساله مرة أخرى");
+    }
+
+    setLoading(false);
     navigate({ to: "/profile" });
   };
 
@@ -130,8 +202,8 @@ function CompleteProfilePage() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md">
-        <div className="bg-card rounded-2xl border border-border p-8 shadow-sm">
+      <div className={`w-full transition-[max-width] duration-300 ${isTeacher ? "max-w-3xl" : "max-w-md"}`}>
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-8 shadow-sm">
           <div className="text-center mb-6">
             <div className="flex justify-center mb-4">
               <BrandLogo size="lg" showText={false} />
@@ -143,12 +215,12 @@ function CompleteProfilePage() {
           </div>
 
           {error && (
-            <div className="bg-destructive/10 text-destructive text-sm rounded-lg p-3 mb-4 text-center">
+            <div className="bg-destructive/10 text-destructive text-sm rounded-lg p-3 mb-4 text-center leading-6">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="fullName">الاسم الكامل</Label>
               <Input
@@ -163,18 +235,61 @@ function CompleteProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="userType">نوع الحساب</Label>
-              <Select value={userType} onValueChange={setUserType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر نوع الحساب" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="student">طالب</SelectItem>
-                  <SelectItem value="teacher">معلم</SelectItem>
-                  <SelectItem value="parent">ولي أمر</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label>نوع الحساب</Label>
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                {accountTypes.map(({ value, label, icon: TypeIcon }) => {
+                  const selected = userType === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setUserType(value)}
+                      className={`relative flex flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all ${
+                        selected
+                          ? "border-transparent bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white ring-2 ring-[#F28A13] ring-offset-2 ring-offset-background shadow-md"
+                          : "border-border bg-background/60 text-muted-foreground hover:border-[#087BC0]/50"
+                      }`}
+                    >
+                      {selected && (
+                        <span className="absolute -top-2 -start-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow">
+                          <Check className="h-3 w-3" strokeWidth={3.5} />
+                        </span>
+                      )}
+                      <TypeIcon className="h-5 w-5" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {isTeacher && (
+              <section className="rounded-2xl border border-[#087BC0]/25 bg-[#087BC0]/[0.04] p-4 sm:p-6 space-y-5">
+                <div>
+                  <h2 className="text-lg font-extrabold text-foreground">بيانات التقديم كمعلم</h2>
+                  <p className="text-sm text-muted-foreground mt-1 leading-6">
+                    أجب عن أسئلة «قدم كمعلم» التالية، وسيصل طلبك لفريق معلوم للمراجعة. لن تحصل على صلاحيات التدريس قبل اعتماد الطلب.
+                  </p>
+                </div>
+                {existingApplicationStatus ? (
+                  <div className="rounded-xl border border-[#F28A13]/40 bg-[#F28A13]/10 p-4 text-sm leading-6 text-foreground">
+                    لديك طلب تقديم كمعلم مسجل لدينا بالفعل
+                    {existingApplicationStatus === "pending" ? " وهو قيد المراجعة حاليًا" : ""}،
+                    فلا حاجة لتعبئة الأسئلة مرة أخرى. أكمل بيانات حسابك بالأسفل للمتابعة.
+                  </div>
+                ) : (
+                  <TeacherApplicationFields
+                    form={teacherForm}
+                    onChange={onTeacherChange}
+                    files={teacherFiles}
+                    onFilesChange={setTeacherFiles}
+                    showIdentityFields={false}
+                    idPrefix="complete-profile-teacher"
+                  />
+                )}
+              </section>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="country">الدولة</Label>
@@ -196,7 +311,7 @@ function CompleteProfilePage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="age">السن</Label>
                 <Input
@@ -213,7 +328,7 @@ function CompleteProfilePage() {
               <div className="space-y-2">
                 <Label htmlFor="phone">رقم الجوال</Label>
                 <div className="flex gap-2" dir="ltr">
-                  <div className="flex items-center justify-center px-3 rounded-md border border-input bg-muted text-sm font-medium whitespace-nowrap">
+                  <div className="flex items-center justify-center px-3 rounded-md border border-input bg-muted text-sm font-medium whitespace-nowrap shrink-0">
                     {country.dialCode}
                   </div>
                   <Input
@@ -224,7 +339,7 @@ function CompleteProfilePage() {
                     onChange={(e) => setPhone(e.target.value)}
                     required
                     dir="ltr"
-                    className="text-left flex-1"
+                    className="text-left flex-1 min-w-0"
                     maxLength={15}
                   />
                 </div>
@@ -232,7 +347,11 @@ function CompleteProfilePage() {
             </div>
 
             <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-              {loading ? "جاري الحفظ..." : "حفظ ومتابعة"}
+              {loading
+                ? "جاري الحفظ..."
+                : isTeacher && !existingApplicationStatus
+                  ? "حفظ البيانات وإرسال طلب المعلم"
+                  : "حفظ ومتابعة"}
             </Button>
           </form>
         </div>

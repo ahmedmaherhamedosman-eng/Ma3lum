@@ -10,6 +10,7 @@ import { ARAB_COUNTRIES, getCountryByCode } from "@/lib/arab-countries";
 import { AuthLayout, GoogleIcon, translateAuthError } from "@/components/AuthLayout";
 import {
   Calendar,
+  Check,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -191,7 +192,7 @@ function SignupPage() {
         {/* Account Type Cards */}
         <div className="space-y-2">
           <Label className="text-[#17275B] dark:text-foreground font-semibold">نوع الحساب</Label>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
             {accountTypes.map(({ value, label, icon: TypeIcon }) => {
               const selected = userType === value;
               return (
@@ -199,16 +200,22 @@ function SignupPage() {
                   key={value}
                   type="button"
                   onClick={() => setUserType(value)}
-                  className={`flex flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all ${
+                  aria-pressed={selected}
+                  className={`relative flex flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-xs sm:text-sm font-bold transition-all ${
                     selected
-                      ? "border-[#2455B8] bg-[#2455B8]/[0.06] text-[#17275B] dark:text-white ring-2 ring-[#2455B8]/20 shadow-sm"
-                      : "border-slate-200 dark:border-border bg-[#F5F7FB]/60 dark:bg-background/60 text-slate-600 dark:text-muted-foreground hover:border-[#2455B8]/40 hover:bg-white"
+                      ? "border-transparent bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] text-white ring-2 ring-[#F28A13] ring-offset-2 ring-offset-white dark:ring-offset-card shadow-md"
+                      : "border-slate-200 dark:border-border bg-[#F5F7FB]/60 dark:bg-background/60 text-slate-600 dark:text-muted-foreground hover:border-[#087BC0]/50 hover:bg-white"
                   }`}
                 >
+                  {selected && (
+                    <span className="absolute -top-2 -start-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#F28A13] text-white shadow">
+                      <Check className="h-3 w-3" strokeWidth={3.5} />
+                    </span>
+                  )}
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
                       selected
-                        ? "bg-[#2455B8] text-white"
+                        ? "bg-white/20 text-white"
                         : "bg-white dark:bg-muted text-[#2455B8] border border-slate-200/80 dark:border-border"
                     }`}
                   >

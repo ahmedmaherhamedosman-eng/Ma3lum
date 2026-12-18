@@ -179,7 +179,7 @@ const SUBJECT_SYNONYMS: Record<string, string> = {
   math: "رياضيات math mathematics جبر هندسة",
   english: "إنجليزي english لغة إنجليزية",
   digital: "تحول رقمي digital ذكاء اصطناعي",
-  arabic: "لغة عربية نور البيان arabic",
+  arabic: "لغة عربية نور البيان arabic noor albayan al-bayan",
   chinese: "صيني chinese",
   general: "",
 };

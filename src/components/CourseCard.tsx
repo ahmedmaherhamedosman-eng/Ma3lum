@@ -141,7 +141,7 @@ export const CourseCard = memo(function CourseCard({
             <span />
           )}
 
-          <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm dark:bg-slate-950/90 dark:text-slate-100">
+          <span className="inline-flex max-w-[52%] items-center gap-1.5 truncate rounded-full border border-[#0B3B91]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-md ring-1 ring-black/5 dark:bg-slate-950 dark:text-slate-100">
             <SubjectIcon className="h-3.5 w-3.5 shrink-0 text-[#0B3B91] dark:text-sky-400" />
             <span className="truncate">{category || subjectTheme.badgeText}</span>
           </span>

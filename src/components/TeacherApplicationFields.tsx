@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { Check, Upload, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -251,6 +251,102 @@ export function ChoiceCard({
   );
 }
 
+/**
+ * Arabic upload control replacing the browser-native English
+ * «Choose File / No file chosen» appearance. The real file input stays in
+ * the DOM (screen-reader only) so keyboard/screen-reader access, accept
+ * types and validation behave exactly as before.
+ */
+function FileUploadField({
+  id,
+  label,
+  buttonLabel,
+  accept,
+  multiple = false,
+  selected,
+  onSelect,
+}: {
+  id: string;
+  label: string;
+  buttonLabel: string;
+  accept: string;
+  multiple?: boolean;
+  selected: File[];
+  onSelect: (files: File[]) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const clearInput = () => {
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const removeAt = (index: number) => {
+    onSelect(selected.filter((_, i) => i !== index));
+    clearInput();
+  };
+
+  return (
+    <div className="space-y-2 min-w-0">
+      <Label htmlFor={id} className="text-sm font-semibold text-foreground">
+        {label}
+      </Label>
+      <div className="min-w-0">
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          className="peer sr-only"
+          onChange={(e) => {
+            onSelect(Array.from(e.target.files || []));
+            clearInput();
+          }}
+        />
+        <label
+          htmlFor={id}
+          className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#087BC0]/50 bg-[#087BC0]/5 px-3 py-2 text-sm transition hover:border-[#087BC0] hover:bg-[#087BC0]/10 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#F28A13] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+        >
+          <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] px-3 py-1.5 font-semibold text-white shadow-sm">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            {buttonLabel}
+          </span>
+          <span className="min-w-0 truncate text-muted-foreground" aria-live="polite">
+            {selected.length === 0
+              ? "لم يتم اختيار ملف بعد"
+              : multiple
+                ? `تم اختيار ${selected.length} ${selected.length === 1 ? "ملف" : "ملفات"}`
+                : "تم اختيار الملف"}
+          </span>
+        </label>
+      </div>
+      {selected.length > 0 && (
+        <ul className="space-y-1.5">
+          {selected.map((file, index) => (
+            <li
+              key={`${file.name}-${file.size}-${index}`}
+              className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs"
+            >
+              <Check className="h-3.5 w-3.5 shrink-0 text-[#087BC0]" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate" dir="auto" title={file.name}>
+                {file.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => removeAt(index)}
+                aria-label={`إزالة الملف ${file.name}`}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F28A13]"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function TeacherApplicationFields({
   form,
   onChange,
@@ -346,31 +442,35 @@ export function TeacherApplicationFields({
       </section>
 
       <section className="grid sm:grid-cols-3 gap-4">
-        <Field label="صورة شخصية">
-          <Input
-            type="file"
-            accept="image/*"
-            className="min-w-0"
-            onChange={(e) => onFilesChange({ ...files, profileImage: e.target.files?.[0] || null })}
-          />
-        </Field>
-        <Field label="السيرة الذاتية (PDF)">
-          <Input
-            type="file"
-            accept=".pdf,.doc,.docx"
-            className="min-w-0"
-            onChange={(e) => onFilesChange({ ...files, resumeFile: e.target.files?.[0] || null })}
-          />
-        </Field>
-        <Field label="الشهادات (متعدد)">
-          <Input
-            type="file"
-            multiple
-            accept=".pdf,image/*"
-            className="min-w-0"
-            onChange={(e) => onFilesChange({ ...files, certificates: Array.from(e.target.files || []) })}
-          />
-        </Field>
+        <FileUploadField
+          id={`${idPrefix}-profile-image`}
+          label="صورة شخصية"
+          buttonLabel="اختر صورة"
+          accept="image/*"
+          selected={files.profileImage ? [files.profileImage] : []}
+          onSelect={(selected) =>
+            onFilesChange({ ...files, profileImage: selected[0] || null })
+          }
+        />
+        <FileUploadField
+          id={`${idPrefix}-resume`}
+          label="السيرة الذاتية (PDF)"
+          buttonLabel="اختر ملفًا"
+          accept=".pdf,.doc,.docx"
+          selected={files.resumeFile ? [files.resumeFile] : []}
+          onSelect={(selected) =>
+            onFilesChange({ ...files, resumeFile: selected[0] || null })
+          }
+        />
+        <FileUploadField
+          id={`${idPrefix}-certificates`}
+          label="الشهادات (متعدد)"
+          buttonLabel="اختر ملفات"
+          accept=".pdf,image/*"
+          multiple
+          selected={files.certificates}
+          onSelect={(selected) => onFilesChange({ ...files, certificates: selected })}
+        />
       </section>
 
       <section className="rounded-2xl border border-border bg-muted/30 p-4">

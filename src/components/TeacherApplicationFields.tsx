@@ -305,13 +305,13 @@ function FileUploadField({
         />
         <label
           htmlFor={id}
-          className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#087BC0]/50 bg-[#087BC0]/5 px-3 py-2 text-sm transition hover:border-[#087BC0] hover:bg-[#087BC0]/10 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#F28A13] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+          className="flex w-full min-w-0 cursor-pointer flex-col items-stretch gap-2 rounded-xl border border-dashed border-[#087BC0]/50 bg-[#087BC0]/5 px-3 py-3 text-center text-sm transition hover:border-[#087BC0] hover:bg-[#087BC0]/10 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#F28A13] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
         >
-          <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] px-3 py-1.5 font-semibold text-white shadow-sm">
-            <Upload className="h-4 w-4" aria-hidden="true" />
+          <span className="flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-l from-[#102F78] via-[#087BC0] to-[#13B9CE] px-3 py-2 font-semibold text-white shadow-sm">
+            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
             {buttonLabel}
           </span>
-          <span className="min-w-0 truncate text-muted-foreground" aria-live="polite">
+          <span className="min-w-0 leading-6 text-muted-foreground [overflow-wrap:anywhere]" aria-live="polite">
             {selected.length === 0
               ? "لم يتم اختيار ملف بعد"
               : multiple

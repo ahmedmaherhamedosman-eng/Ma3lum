@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { quizLabel, type LessonQuizResource } from "@/lib/lessonQuizResources";
 import { ChevronDown, Lock, PlayCircle, CheckCircle2, Eye, ClipboardCheck } from "lucide-react";
 
 export interface ChapterWithLessons {
@@ -26,9 +27,10 @@ interface Props {
   chapters: ChapterWithLessons[];
   canAccess: boolean;
   quizzes?: CourseContentQuiz[];
+  quizResources?: LessonQuizResource[];
 }
 
-export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: Props) {
+export function CourseContent({ courseId, chapters, canAccess, quizzes = [], quizResources = [] }: Props) {
   const [open, setOpen] = useState<Record<string, boolean>>(
     () => Object.fromEntries(chapters.map((c, i) => [c.id, i === 0]))
   );
@@ -77,6 +79,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                     // Each lesson is accessible if the user can access the whole course OR it is a preview lesson
                     const lessonAccessible = canAccess || !!l.is_preview; // Preview lessons are open to visitors
                     const lessonQuizzes = quizzes.filter((q) => q.lesson_id === l.id);
+                    const lessonQuizResources = lessonAccessible ? quizResources.filter((r) => r.lesson_id === l.id) : [];
                     const inner = (
                       <div className="flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors">
                         <span className="w-6 text-xs text-muted-foreground text-center">{i + 1}</span>
@@ -111,7 +114,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                         ) : (
                           <div className="opacity-70">{inner}</div>
                         )}
-                        {lessonQuizzes.length > 0 && (
+                        {(lessonQuizzes.length > 0 || lessonQuizResources.length > 0) && (
                           <div className="ps-10 pe-3 pb-2.5 space-y-1">
                             {lessonQuizzes.map((q) =>
                               lessonAccessible ? (
@@ -122,7 +125,7 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                                   className="flex items-center gap-2 rounded-lg bg-primary/5 hover:bg-primary/10 border border-primary/15 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors"
                                 >
                                   <ClipboardCheck size={13} className="shrink-0" />
-                                  <span className="flex-1 truncate">اختبار: {q.title}</span>
+                                  <span className="flex-1 truncate">{quizLabel(q.title)}</span>
                                   {q.estimated_minutes && (
                                     <span className="text-[10px] text-muted-foreground shrink-0">
                                       {q.estimated_minutes} د
@@ -135,10 +138,22 @@ export function CourseContent({ courseId, chapters, canAccess, quizzes = [] }: P
                                   className="flex items-center gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground opacity-70"
                                 >
                                   <ClipboardCheck size={13} className="shrink-0" />
-                                  <span className="flex-1 truncate">اختبار: {q.title}</span>
+                                  <span className="flex-1 truncate">{quizLabel(q.title)}</span>
                                 </div>
                               )
                             )}
+                            {lessonQuizResources.map((r) => (
+                              <a
+                                key={r.id}
+                                href={r.file_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 rounded-lg bg-primary/5 hover:bg-primary/10 border border-primary/15 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors"
+                              >
+                                <ClipboardCheck size={13} className="shrink-0" />
+                                <span className="flex-1 truncate">{quizLabel(r.title)}</span>
+                              </a>
+                            ))}
                           </div>
                         )}
                       </div>

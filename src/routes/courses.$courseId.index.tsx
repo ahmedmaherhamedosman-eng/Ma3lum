@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { StarRating } from "@/components/StarRating";
 import { CourseContent, type ChapterWithLessons } from "@/components/CourseContent";
+import { isQuizResource, type LessonQuizResource } from "@/lib/lessonQuizResources";
 import { RatingDistribution } from "@/components/RatingDistribution";
 import { ReviewsList, type ReviewItem } from "@/components/ReviewsList";
 import { ReviewForm } from "@/components/ReviewForm";
@@ -208,6 +209,7 @@ function CourseDetailPage() {
       completion_passing_percentage: number;
     }>
   >([]);
+  const [quizResources, setQuizResources] = useState<LessonQuizResource[]>([]);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(new Set());
   const [finalExamPassed, setFinalExamPassed] = useState(false);
   const [certificate, setCertificate] = useState<{ id: string; verification_code: string } | null>(null);
@@ -308,6 +310,15 @@ function CourseDetailPage() {
         .eq("is_published", true)
         .order("sort_order");
       setHtmlQuizzes(hqData || []);
+      // Quiz attachments for every lesson (shown under its lesson in the
+      // sidebar). RLS on lesson_resources withholds locked lessons' files.
+      const { data: quizResData } = await supabase
+        .from("lesson_resources")
+        .select("id, title, file_url, file_type, lesson_id, lessons!inner(course_id)")
+        .eq("lessons.course_id", courseId)
+        .order("sort_order");
+      setQuizResources(((quizResData || []) as unknown as LessonQuizResource[]).filter(isQuizResource));
+
 
       if (uid) {
         const [enrRes, roleRes, myRevRes, canRevRes, certRes] = await Promise.all([
@@ -809,6 +820,7 @@ function CourseDetailPage() {
                     ]}
                     canAccess={canAccessLessons}
                     quizzes={htmlQuizzes}
+                    quizResources={quizResources}
                   />
                 </div>
 

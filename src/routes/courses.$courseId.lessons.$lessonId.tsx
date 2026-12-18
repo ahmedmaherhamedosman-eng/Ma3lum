@@ -38,6 +38,7 @@ import {
   type HtmlQuizAttemptRow,
 } from "@/lib/htmlQuizAttempts";
 import { LessonComments } from "@/components/LessonComments";
+import { isQuizResource, type LessonQuizResource } from "@/lib/lessonQuizResources";
 import { issueCertificateIfEligible } from "@/lib/issueCertificate";
 import { Ma3lumVideoPlayer } from "@/components/Ma3lumVideoPlayer";
 import { getGoogleDriveDownloadUrl, isGoogleDriveUrl } from "@/lib/mediaLinks";
@@ -98,6 +99,7 @@ function LessonViewerPage() {
   const [allLessons, setAllLessons] = useState<Lesson[]>([]);
   const [chapters, setChapters] = useState<{ id: string; title: string }[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
+  const [quizResources, setQuizResources] = useState<LessonQuizResource[]>([]);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [progressPct, setProgressPct] = useState(0);
   const [courseTitle, setCourseTitle] = useState("");
@@ -254,6 +256,15 @@ function LessonViewerPage() {
         loadedLesson.content = contentRow.content ?? null;
       }
       if (resourcesRes.data) setResources(resourcesRes.data as Resource[]);
+      // Quiz attachments for every lesson (shown under its lesson in the
+      // sidebar). RLS on lesson_resources withholds locked lessons' files.
+      const { data: quizResData } = await supabase
+        .from("lesson_resources")
+        .select("id, title, file_url, file_type, lesson_id, lessons!inner(course_id)")
+        .eq("lessons.course_id", courseId)
+        .order("sort_order");
+      setQuizResources(((quizResData || []) as unknown as LessonQuizResource[]).filter(isQuizResource));
+
       setCommentsCount(commentsRes.count || 0);
       loadedCourseQuizzes = lessonQuizzesRes.data || [];
       setCourseQuizzes(loadedCourseQuizzes);
@@ -1462,6 +1473,7 @@ function LessonViewerPage() {
           totalCount={totalLessons}
           canAccess={isEnrolled || isAdmin}
           quizzes={sidebarQuizzes as SidebarQuizItem[]}
+          quizResources={quizResources}
           completedQuizIds={completedQuizIds}
           quizStatusMap={quizStatusMap}
           activeQuizId={activeSidebarQuizId}

@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { thumbUrl } from "@/lib/blog";
+import { quizLabel, type LessonQuizResource } from "@/lib/lessonQuizResources";
 import { Link } from "@tanstack/react-router";
 import {
   CheckCircle2,
@@ -50,6 +51,7 @@ interface Props {
   totalCount?: number;
   canAccess?: boolean;
   quizzes?: SidebarQuizItem[];
+  quizResources?: LessonQuizResource[];
   completedQuizIds?: Set<string>;
   quizStatusMap?: QuizStatusMap;
   activeQuizId?: string | null;
@@ -70,6 +72,7 @@ export const LessonSidebar = memo(function LessonSidebar({
   totalCount = 0,
   canAccess = true,
   quizzes = [],
+  quizResources = [],
   completedQuizIds = new Set(),
   quizStatusMap = {},
   activeQuizId = null,
@@ -178,6 +181,7 @@ export const LessonSidebar = memo(function LessonSidebar({
             defaultOpen
             canAccess={canAccess}
             quizzes={quizzes}
+            quizResources={quizResources}
             getQuizState={getQuizState}
             quizStatusMap={quizStatusMap}
             activeQuizId={activeQuizId}
@@ -198,6 +202,7 @@ export const LessonSidebar = memo(function LessonSidebar({
               defaultOpen={hasActive}
               canAccess={canAccess}
               quizzes={quizzes}
+              quizResources={quizResources}
               getQuizState={getQuizState}
               quizStatusMap={quizStatusMap}
               activeQuizId={activeQuizId}
@@ -295,6 +300,7 @@ const Section = memo(function Section({
   defaultOpen = false,
   canAccess,
   quizzes,
+  quizResources,
   getQuizState,
   quizStatusMap,
   activeQuizId,
@@ -309,6 +315,7 @@ const Section = memo(function Section({
   defaultOpen?: boolean;
   canAccess: boolean;
   quizzes: SidebarQuizItem[];
+  quizResources: LessonQuizResource[];
   getQuizState: (quizId: string) => "passed" | "failed" | "none";
   quizStatusMap: QuizStatusMap;
   activeQuizId: string | null;
@@ -444,7 +451,7 @@ const Section = memo(function Section({
                       ) : (
                         <ClipboardCheck size={14} className="text-[#2455B8] shrink-0" />
                       )}
-                      <span className="flex-1 truncate">{q.title}</span>
+                      <span className="flex-1 truncate">{quizLabel(q.title)}</span>
                       {bestPct !== undefined ? (
                         <span
                           className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
@@ -465,6 +472,25 @@ const Section = memo(function Section({
                     </button>
                   );
                 })}
+
+                {/* Quiz attachments (Drive/link resources) for this lesson.
+                    Only rendered when the lesson itself is accessible;
+                    RLS also withholds locked lessons' resources. */}
+                {!locked &&
+                  quizResources
+                    .filter((r) => r.lesson_id === l.id)
+                    .map((r) => (
+                      <a
+                        key={r.id}
+                        href={r.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full flex items-center gap-2 ps-6 pe-2.5 py-1.5 rounded-xl text-xs transition-colors text-start text-muted-foreground hover:text-[#17275B] hover:bg-[#F5F7FB] dark:hover:bg-slate-800/60"
+                      >
+                        <ClipboardCheck size={14} className="text-[#F28B19] shrink-0" />
+                        <span className="flex-1 truncate">{quizLabel(r.title)}</span>
+                      </a>
+                    ))}
               </li>
             );
           })}

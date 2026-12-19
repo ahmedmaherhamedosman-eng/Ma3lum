@@ -1,4 +1,4 @@
-// jspdf + qrcode are heavy and only needed on an explicit download click,
+// jspdf is heavy and only needed on an explicit download click,
 // so they are dynamically imported inside the functions below instead of
 // shipping in every route chunk that references certificates.
 import type { jsPDF } from "jspdf";
@@ -124,7 +124,7 @@ function wrapArabicText(
 
 // Adopted certificate design (Ahmed, 2026-12-19): navy/cyan/orange
 // geometric triangles, double frame, seal, academic supervisor signature,
-// serial number top corner + QR verification.
+// serial number top corner + verification code (no QR/barcode).
 const NAVY = "#082d78", BLUE = "#0878c9", CYAN = "#12b9ce", OR = "#f07812";
 
 function triangles(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, flipX: boolean, flipY: boolean) {
@@ -237,22 +237,14 @@ export async function generateCertificatePDF(data: CertificateData): Promise<jsP
   ctx.fillStyle = NAVY; ctx.font = "700 24px 'Cairo', sans-serif";
   ctx.fillText("شهادة معتمدة", sx, sy+58);
 
-  // QR verification (right)
-  try {
-    const { default: QRCode } = await import("qrcode");
-    const url = await QRCode.toDataURL(verifyUrl(data.verificationCode), { width: 220, margin: 1, color: { dark: NAVY, light: "#ffffff" } });
-    const img = await loadImage(url);
-    if (img) {
-      // White backing card so the QR stays clearly visible/scannable
-      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#d7e2f2"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(CW-415, CH-405, 300, 300, 18); ctx.fill(); ctx.stroke();
-      ctx.drawImage(img, CW-390, CH-380, 250, 250);
-    }
-  } catch { /* silent */ }
+  // Verification code (right) — serial only, no QR/barcode
   ctx.fillStyle = NAVY; ctx.font = "800 28px 'Cairo', sans-serif";
-  ctx.fillText("امسح للتحقق من الشهادة", CW-265, CH-72);
-  ctx.direction = "ltr"; ctx.fillStyle = "#61728d"; ctx.font = "600 22px 'Cairo', sans-serif";
-  ctx.fillText(data.verificationCode, CW-265, CH-42);
+  ctx.fillText("للتحقق من الشهادة", CW-265, CH-150);
+  ctx.direction = "ltr"; ctx.fillStyle = "#61728d"; ctx.font = "600 24px 'Cairo', sans-serif";
+  ctx.fillText(data.verificationCode, CW-265, CH-105);
+  ctx.font = "600 20px 'Cairo', sans-serif";
+  ctx.fillText("ma3lum.vercel.app/certificates", CW-265, CH-65);
+  ctx.direction = "rtl";
 
   doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, W, H);
   return doc;

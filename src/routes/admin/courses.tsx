@@ -667,7 +667,7 @@ function AdminCourses() {
             <div className="space-y-3 sm:col-span-2 rounded-2xl border border-border bg-muted/20 p-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.quiz_gating_enabled} onChange={(e) => setForm({ ...form, quiz_gating_enabled: e.target.checked })} className="rounded" />
-                <span className="text-sm font-bold">بوابة اختبار الدرس: لا انتقال للدرس التالي قبل اجتياز اختبار الدرس الحالي</span>
+                <span className="text-sm font-bold">بوابة اختبار الدرس: لا انتقال للدرس التالي قبل اجتياز اختبار الدرس الحالي (3 محاولات يوميًا لكل طالب)</span>
               </label>
               {form.quiz_gating_enabled && (
                 <div className="flex items-center gap-2 text-sm">

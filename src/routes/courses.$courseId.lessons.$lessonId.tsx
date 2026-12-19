@@ -404,6 +404,10 @@ function LessonViewerPage() {
     const need = quizGating.enabled ? quizGating.passPercentage : fallbackPct;
     return quizAttempts.some((a) => a.html_quiz_record_id === quizId && Number(a.percentage) >= need);
   }, [quizAttempts, quizGating]);
+  const attemptsToday = useCallback((quizId: string) => {
+    const today = new Date().toDateString();
+    return quizAttempts.filter((a) => a.html_quiz_record_id === quizId && new Date(a.created_at).toDateString() === today).length;
+  }, [quizAttempts]);
   const currentGateBlocked = quizGating.enabled && !isAdmin && lessonQuizzes.length > 0 && !lessonQuizzes.every((q) => quizPassed(q.id, q.completion_passing_percentage));
   const blockNext = useCallback(() => {
     toast.error(`اجتز اختبار الدرس الحالي أولًا (النجاح من ${quizGating.passPercentage}%)`);
@@ -994,6 +998,8 @@ function LessonViewerPage() {
             <section className="mb-6 space-y-4">
               {lessonQuizzes.map((q) => {
                 const isOpen = openQuizId === q.id;
+                const dailyUsed = attemptsToday(q.id);
+                const dailyExhausted = quizGating.enabled && !isAdmin && dailyUsed >= 3 && !quizPassed(q.id, q.completion_passing_percentage);
                 const isFs = quizFullscreenId === q.id;
                 let iframeSrc: string | null = null;
                 let iframeSrcDoc: string | null = null;
@@ -1036,7 +1042,9 @@ function LessonViewerPage() {
                           </div>
                           <p className="mt-2 text-xs font-medium text-primary">
                             يُحتسب الدرس مكتملًا عند تحقيق {q.completion_passing_percentage}% على الأقل.
+                            {quizGating.enabled && <> الانتقال للدرس التالي يتطلب اجتياز هذا الاختبار ({quizGating.passPercentage}%)، ولك 3 محاولات يوميًا — استخدمت {dailyUsed}/3 اليوم.</>}
                           </p>
+                          {dailyExhausted && <p className="mt-1 text-xs font-bold text-red-600">استنفدت محاولاتك الثلاث اليوم، حاول غدًا. راجع شرح الإجابات في محاولاتك السابقة.</p>}
                         </div>
                       </div>
 
@@ -1045,9 +1053,10 @@ function LessonViewerPage() {
                           type="button"
                           variant={isOpen ? "outline" : "hero"}
                           size="sm"
+                          disabled={dailyExhausted}
                           onClick={() => setOpenQuizId(isOpen ? null : q.id)}
                         >
-                          {isOpen ? "إخفاء الاختبار" : "فتح الاختبار هنا"}
+                          {dailyExhausted ? "انتهت محاولات اليوم (3/3)" : isOpen ? "إخفاء الاختبار" : "فتح الاختبار هنا"}
                         </Button>
                         <Link to="/quizzes/$quizId" params={{ quizId: q.id }}>
                           <Button type="button" variant="outline" size="sm" className="gap-1">
@@ -1058,7 +1067,7 @@ function LessonViewerPage() {
                       </div>
                     </div>
 
-                    {isOpen && (iframeSrc || iframeSrcDoc) && (
+                    {isOpen && !dailyExhausted && (iframeSrc || iframeSrcDoc) && (
                       <div className={isFs ? "fixed inset-0 z-50 bg-background p-4 flex flex-col gap-3" : "space-y-3"}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-muted-foreground">
@@ -1129,7 +1138,7 @@ function LessonViewerPage() {
                     {lastQuizResult?.quizId === q.id && (
                       <div className={`rounded-xl border p-4 text-sm font-bold ${lastQuizResult.percentage >= (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-red-300 bg-red-50 text-red-800"}`}>
                         نتيجتك: {lastQuizResult.score}/{lastQuizResult.total} ({lastQuizResult.percentage}%) — {lastQuizResult.percentage >= (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) ? "أحسنت، اجتزت الاختبار ويمكنك الانتقال للدرس التالي ✅" : `لم تجتز بعد (النجاح من ${quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage}%). راجع شرح الإجابات الصحيحة داخل الاختبار ثم أعد المحاولة.`}
-                        {lastQuizResult.percentage < (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) && (
+                        {lastQuizResult.percentage < (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) && !dailyExhausted && (
                           <Button type="button" size="sm" className="ms-3" onClick={() => { setQuizRetryKey((k) => k + 1); setOpenQuizId(q.id); }}>إعادة المحاولة</Button>
                         )}
                       </div>

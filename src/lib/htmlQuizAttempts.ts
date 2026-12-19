@@ -27,7 +27,8 @@ export function isHtmlQuizSectionId(value: unknown): value is HtmlQuizSectionId 
 export function parseHtmlQuizResult(value: unknown): HtmlQuizResult | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const payload = value as Record<string, unknown>;
-  const quizId = payload.quizId;
+  const rawQuizId = payload.quizId;
+  const quizId = rawQuizId === "lesson" ? "full" : rawQuizId;
   const toNumber = (input: unknown) =>
     typeof input === "number" || (typeof input === "string" && input.trim() !== "")
       ? Number(input)

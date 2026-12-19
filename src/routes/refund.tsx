@@ -1,70 +1,41 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ContactDetails, LegalPage } from "@/components/LegalPage";
 
 export const Route = createFileRoute("/refund")({
-  head: () => ({
-    meta: [
-      { title: "سياسة الاسترجاع — معلوم" },
-      { name: "description", content: "سياسة استرجاع المدفوعات لمنصة معلوم التعليمية — ضمان استرجاع خلال ٣٠ يوماً." },
-      { property: "og:title", content: "سياسة الاسترجاع — معلوم" },
-      { property: "og:description", content: "ضمان استرجاع المبلغ خلال ٣٠ يوماً من تاريخ الشراء." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "سياسة الاسترجاع — معلوم" },
+    { name: "description", content: "سياسة استرجاع المدفوعات لمنصة معلوم التعليمية للكورسات وباقات الحصص الخصوصية." },
+    { property: "og:title", content: "سياسة الاسترجاع — معلوم" },
+    { property: "og:description", content: "كيفية طلب استرجاع مبلغ كورس أو باقة من منصة معلوم." },
+  ]}),
   component: RefundPage,
 });
 
 function RefundPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16">
-      <h1 className="text-4xl font-bold text-foreground mb-2">سياسة الاسترجاع</h1>
-      <p className="text-sm text-muted-foreground mb-8">آخر تحديث: {new Date().toLocaleDateString("ar-EG")}</p>
-
-      <div className="space-y-8 text-foreground">
-        <section className="p-6 rounded-2xl bg-primary/5 border border-primary/20">
-          <h2 className="text-2xl font-bold mb-3 text-primary">ضمان استرجاع لمدة ٣٠ يوماً</h2>
-          <p className="text-foreground leading-relaxed">
-            في <strong>ma3lum website</strong> نريد أن تكون راضياً تماماً عن تجربتك التعليمية. إذا لم تكن راضياً عن
-            مشترياتك، يمكنك طلب استرجاع كامل للمبلغ خلال <strong>٣٠ يوماً</strong> من تاريخ الشراء.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-bold mb-3">١. مدة الاسترجاع</h2>
-          <p className="text-muted-foreground leading-relaxed">
-            يحق لك طلب استرجاع كامل خلال <strong>٣٠ يوماً</strong> من تاريخ الطلب لأي سبب كان (تغيير الرأي، عدم الرضا، إلخ).
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-bold mb-3">٢. كيفية طلب الاسترجاع</h2>
-          <p className="text-muted-foreground leading-relaxed mb-3">
-            تتم معالجة جميع عمليات الاسترجاع بواسطة موفّر الدفع <strong>Stripe</strong>. لطلب الاسترجاع:
-          </p>
-          <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-            <li>
-              راسلنا مباشرة على: <a href="mailto:info@ma3loom.com" className="text-primary hover:underline">info@ma3loom.com</a>
-              {" "}من نفس البريد الإلكتروني المُستخدَم في الشراء، مع ذكر اسم الكورس وتاريخ الشراء.
-            </li>
-            <li>
-              سنراجع طلبك خلال ٢٤–٤٨ ساعة ونتواصل معك لإتمام الاسترجاع.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-bold mb-3">٣. مدة معالجة الاسترجاع</h2>
-          <p className="text-muted-foreground leading-relaxed">
-            بعد الموافقة على طلب الاسترجاع، تتم إعادة المبلغ إلى وسيلة الدفع الأصلية عادةً خلال <strong>٥–١٠ أيام عمل</strong>،
-            وقد تختلف المدة حسب البنك أو مزوّد الدفع.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-bold mb-3">٥. التواصل</h2>
-          <p className="text-muted-foreground leading-relaxed">
-            أي استفسار بخصوص الاسترجاع: <a href="mailto:info@ma3loom.com" className="text-primary hover:underline">info@ma3loom.com</a>
-          </p>
-        </section>
-      </div>
-    </div>
+    <LegalPage title="سياسة الاسترجاع" intro="توضح هذه السياسة متى وكيف يمكنك طلب استرجاع مبلغ كورس أو باقة حصص خصوصية اشتريتها من منصة معلوم.">
+      <section className="rounded-2xl border border-[#F28A13]/40 bg-[#F28A13]/10 p-6">
+        <h2>ضمان الاسترجاع خلال ٣٠ يومًا</h2>
+        <p>يمكنك طلب استرجاع مبلغ الكورس خلال <strong>٣٠ يومًا من تاريخ الشراء</strong> إذا لم تكن راضيًا عن تجربتك، وفق الشروط الموضحة في هذه الصفحة.</p></section>
+      <section><h2>١. الكورسات</h2>
+        <ul className="list-disc list-inside space-y-2">
+          <li>يُقدَّم طلب الاسترجاع خلال ٣٠ يومًا من تاريخ الشراء.</li>
+          <li>بعد اعتماد الاسترجاع يُلغى الوصول إلى الكورس المسترجع.</li>
+          <li>إذا حصلت على شهادة إتمام للكورس أو ثبتت إساءة استخدام أو مشاركة الحساب والمحتوى، فيجوز رفض الطلب.</li>
+        </ul></section>
+      <section><h2>٢. باقات الحصص الخصوصية</h2>
+        <ul className="list-disc list-inside space-y-2">
+          <li>يمكن طلب إلغاء أو استرجاع الجلسات التي لم تُعقد بعد، وفق سياسة الإلغاء المعروضة في صفحة الباقة وقت الحجز.</li>
+          <li>الجلسة التي عُقدت فعليًا غير قابلة للاسترجاع.</li>
+          <li>إذا تعذر عقد جلسة بسبب من جانبنا ولم يُتفق على موعد بديل مناسب، يُسترجع مقابل تلك الجلسة أو يُعاد جدولتها حسب اختيارك.</li>
+        </ul></section>
+      <section><h2>٣. الدفع المكرر أو الخاطئ</h2>
+        <p>إذا خُصم المبلغ أكثر من مرة عن الطلب نفسه أو حدث خطأ واضح في الخصم، تواصل معنا وسنراجع العملية ونعيد المبلغ الزائد بعد التحقق.</p></section>
+      <section><h2>٤. كيفية تقديم الطلب</h2>
+        <p>أرسل طلبك من البريد الإلكتروني المستخدم في الشراء أو عبر واتساب، واذكر اسمك واسم الكورس أو الباقة وتاريخ الشراء ومرجع العملية إن وجد. نراجع الطلب عادة خلال يومي عمل ونبلغك بالنتيجة أو بأي بيانات إضافية لازمة.</p></section>
+      <section><h2>٥. طريقة ومدة رد المبلغ</h2>
+        <p>بعد الاعتماد، يُرد المبلغ إلى وسيلة الدفع الأصلية كلما أمكن عبر مزوّد الدفع. قد تستغرق المعالجة عادة من ٥ إلى ١٠ أيام عمل بعد إرسال الاسترجاع، وقد تختلف المدة حسب البنك أو مزوّد الدفع أو وسيلة الدفع. تُعرض الأسعار وتُرد المبالغ بالعملة التي تم بها الشراء، وهي الريال السعودي للمنتجات المسعّرة به على المنصة.</p></section>
+      <section><h2>٦. التواصل</h2><ContactDetails /></section>
+    </LegalPage>
   );
 }

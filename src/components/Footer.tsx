@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronLeft, Globe, Mail } from "lucide-react";
+import { ArrowLeft, ChevronLeft, Globe, Mail, MessageCircle } from "lucide-react";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP_DISPLAY, CONTACT_WHATSAPP_URL } from "@/components/LegalPage";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useSocialLinks } from "@/lib/social-links";
 import { useTranslation } from "@/lib/i18n";
@@ -20,9 +21,10 @@ const exploreLinks = [
 ] as const;
 
 const legalLinks = [
-  { to: "/privacy", labelKey: "footer.privacy" },
   { to: "/terms", labelKey: "footer.terms" },
+  { to: "/privacy", labelKey: "footer.privacy" },
   { to: "/refund", labelKey: "footer.refund" },
+  { to: "/contact", labelKey: "nav.contact" },
 ] as const;
 
 export function Footer() {
@@ -124,13 +126,21 @@ export function Footer() {
               <ul className="space-y-3 text-sm text-white/85">
                 <li>
                   <a
-                    href="mailto:info@ma3loom.com"
+                    href={`mailto:${CONTACT_EMAIL}`}
                     className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 border border-white/15">
                       <Mail className="h-4 w-4" />
                     </span>
-                    <span dir="ltr" className="truncate">info@ma3loom.com</span>
+                    <span dir="ltr" className="truncate">{CONTACT_EMAIL}</span>
+                  </a>
+                </li>
+                <li>
+                  <a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2.5 transition-colors hover:text-white">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 border border-white/15">
+                      <MessageCircle className="h-4 w-4" />
+                    </span>
+                    <span dir="ltr">{CONTACT_WHATSAPP_DISPLAY}</span>
                   </a>
                 </li>
                 <li className="inline-flex items-center gap-2.5">

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Plus, RefreshCw, Sparkles, Inbox, UserCheck, Link2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
+import { ensureFreshAdminSession, invokeAdminFunction } from "@/lib/adminFunctionInvoke";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherRequestsTab } from "@/components/admin/teachers/TeacherRequestsTab";
@@ -179,13 +180,11 @@ function AdminTeachersPage() {
     if (!requestId) return;
 
     setSaving(true);
-    const { data, error } = await supabase.functions.invoke("admin-process-teacher-application", {
-      body: {
-        applicationId: requestId,
-        action,
-        decisionReason,
-        reviewNotes,
-      },
+    const { data, error } = await invokeAdminFunction("admin-process-teacher-application", {
+      applicationId: requestId,
+      action,
+      decisionReason,
+      reviewNotes,
     });
 
     if (error) {
@@ -240,6 +239,7 @@ function AdminTeachersPage() {
     if (!confirm("هل تريد حذف هذا الطلب نهائياً؟")) return;
 
     setSaving(true);
+    await ensureFreshAdminSession();
     const { error } = await supabase.from("teacher_applications").delete().eq("id", selectedRequest.id);
     if (error) {
       toast.error("تعذر حذف الطلب", { description: error.message });
@@ -387,6 +387,7 @@ function AdminTeachersPage() {
     if (!confirm("هل تريد حذف هذا المعلم من قسم النخبة؟")) return;
 
     setSaving(true);
+    await ensureFreshAdminSession();
     const { error } = await supabase.from("teacher_applications").delete().eq("id", selectedTeacherId);
 
     if (error) {

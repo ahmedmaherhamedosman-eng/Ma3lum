@@ -5,6 +5,7 @@ import { Eye, Link2, Pencil, RefreshCw, Search, Trash2, UserPlus, Users, Video }
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPaged } from "@/lib/paged-fetch";
 import { extractFunctionErrorMessage } from "@/lib/supabaseFunctionError";
+import { invokeAdminFunction } from "@/lib/adminFunctionInvoke";
 import { formatPrice } from "@/lib/currency";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -371,9 +372,10 @@ function AdminStudents() {
       return;
     }
     if (!confirm(`هل أنت متأكد من حذف "${s.full_name}"؟ سيتم حذف الحساب وكل بياناته نهائياً. لا يمكن التراجع.`)) return;
-    const { data, error } = await supabase.functions.invoke("admin-delete-user", {
-      body: { targetUserId: s.user_id },
-    });
+    const { data, error } = await invokeAdminFunction<{ success?: boolean; error?: string }>(
+      "admin-delete-user",
+      { targetUserId: s.user_id },
+    );
     if (error || !data?.success) {
       toast.error("تعذّر حذف المستخدم", {
         description: await extractFunctionErrorMessage(error, data, "حدث خطأ غير متوقع. حاول مرة أخرى، وإذا تكرر الخطأ راجع سجلات الدالة في Supabase."),

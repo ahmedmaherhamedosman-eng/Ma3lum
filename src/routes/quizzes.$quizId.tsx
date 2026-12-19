@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Tables } from "@/integrations/supabase/types";
 import { QuizAttemptsSummary } from "@/components/quizzes/QuizAttemptsSummary";
+import { enhanceQuizFeedback } from "@/lib/quizFeedback";
 import {
   parseHtmlQuizResult,
   saveHtmlQuizAttempt,
@@ -205,7 +206,7 @@ function QuizPlayPage() {
     const { data } = supabase.storage.from("html-quizzes").getPublicUrl(quiz.html_file_path);
     iframeSrc = data.publicUrl;
   } else if (quiz.source_type === "code" && quiz.html_content) {
-    iframeSrcDoc = quiz.html_content;
+    iframeSrcDoc = enhanceQuizFeedback(quiz.html_content);
   }
 
   const diff = DIFF[quiz.difficulty] || DIFF.medium;

@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { parseQuizGating } from "@/lib/quizGating";
+import { enhanceQuizFeedback } from "@/lib/quizFeedback";
 import { QuizAttemptsSummary } from "@/components/quizzes/QuizAttemptsSummary";
 import {
   parseHtmlQuizResult,
@@ -857,7 +858,7 @@ function LessonViewerPage() {
                   />
                 ) : (
                   <iframe
-                    srcDoc={activeSidebarQuiz.html_content || ""}
+                    srcDoc={enhanceQuizFeedback(activeSidebarQuiz.html_content || "")}
                     title={activeSidebarQuiz.title}
                     ref={(element) => {
                       const key = `sidebar:${activeSidebarQuiz.id}`;
@@ -1010,7 +1011,7 @@ function LessonViewerPage() {
                   const { data } = supabase.storage.from("html-quizzes").getPublicUrl(q.html_file_path);
                   iframeSrc = data.publicUrl;
                 } else if (q.source_type === "code" && q.html_content) {
-                  iframeSrcDoc = q.html_content;
+                  iframeSrcDoc = enhanceQuizFeedback(q.html_content);
                 }
 
                 return (

@@ -31,6 +31,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { parseQuizGating } from "@/lib/quizGating";
 import { QuizAttemptsSummary } from "@/components/quizzes/QuizAttemptsSummary";
 import {
   parseHtmlQuizResult,
@@ -116,6 +117,9 @@ function LessonViewerPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [courseIsFree, setCourseIsFree] = useState(false);
+  const [quizGating, setQuizGating] = useState({ enabled: false, passPercentage: 50 });
+  const [lastQuizResult, setLastQuizResult] = useState<{ quizId: string; score: number; total: number; percentage: number } | null>(null);
+  const [quizRetryKey, setQuizRetryKey] = useState(0);
   const enrollPromiseRef = useRef<Promise<boolean> | null>(null);
   const progressErrorToastRef = useRef(false);
   const [activeTab, setActiveTab] = useState("content");
@@ -161,7 +165,7 @@ function LessonViewerPage() {
         return { session, adminRes, enrollRes };
       });
       const [courseRes, lessonRes, lessonsRes, chaptersRes, auth] = await Promise.all([
-        supabase.from("courses").select("title, price, is_free, image_url").eq("id", courseId).single(),
+        supabase.from("courses").select("title, price, is_free, image_url, certificate_config").eq("id", courseId).single(),
         supabase
           .from("lessons")
           .select("id, title, sort_order, duration_minutes, course_id, chapter_id, is_preview, is_published")
@@ -182,6 +186,7 @@ function LessonViewerPage() {
       if (courseRes.data) {
         setCourseTitle(courseRes.data.title);
         setCourseImageUrl(courseRes.data.image_url || null);
+        setQuizGating(parseQuizGating(courseRes.data.certificate_config));
       }
       if (lessonRes.data) setLesson(lessonRes.data as Lesson);
       if (lessonsRes.data) setAllLessons(lessonsRes.data as Lesson[]);
@@ -395,6 +400,32 @@ function LessonViewerPage() {
     [courseQuizzes, lessonId]
   );
 
+  const quizPassed = useCallback((quizId: string, fallbackPct: number) => {
+    const need = quizGating.enabled ? quizGating.passPercentage : fallbackPct;
+    return quizAttempts.some((a) => a.html_quiz_record_id === quizId && Number(a.percentage) >= need);
+  }, [quizAttempts, quizGating]);
+  const currentGateBlocked = quizGating.enabled && !isAdmin && lessonQuizzes.length > 0 && !lessonQuizzes.every((q) => quizPassed(q.id, q.completion_passing_percentage));
+  const blockNext = useCallback(() => {
+    toast.error(`اجتز اختبار الدرس الحالي أولًا (النجاح من ${quizGating.passPercentage}%)`);
+    if (lessonQuizzes[0]) setOpenQuizId(lessonQuizzes[0].id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return false;
+  }, [lessonQuizzes, quizGating.passPercentage]);
+  // Direct-URL enforcement: earliest earlier lesson with unpassed quiz wins.
+  useEffect(() => {
+    if (loading || !quizGating.enabled || isAdmin || !userId) return;
+    const idx = allLessons.findIndex((l) => l.id === lessonId);
+    if (idx <= 0) return;
+    for (const l of allLessons.slice(0, idx)) {
+      const qs = courseQuizzes.filter((q) => q.lesson_id === l.id);
+      if (qs.length && !qs.every((q) => quizPassed(q.id, q.completion_passing_percentage))) {
+        toast.error("اجتز اختبار الدرس السابق أولًا للانتقال لهذا الدرس");
+        navigate({ to: "/courses/$courseId/lessons/$lessonId", params: { courseId, lessonId: l.id }, replace: true });
+        return;
+      }
+    }
+  }, [loading, quizGating.enabled, isAdmin, userId, allLessons, lessonId, courseQuizzes, quizPassed, courseId, navigate]);
+
   const completedQuizIds = useMemo(
     () => new Set(
       quizAttempts
@@ -536,6 +567,7 @@ function LessonViewerPage() {
       try {
         const saved = await saveHtmlQuizAttempt(frame.quizRecordId, result);
         setQuizAttempts((prev) => [...prev, saved]);
+        setLastQuizResult({ quizId: frame.quizRecordId, score: saved.score, total: saved.total, percentage: Number(saved.percentage) });
         toast.success(`تم حفظ نتيجتك: ${saved.score}/${saved.total} (${saved.percentage}%)`);
 
         const [progressRes, enrollmentRes] = await Promise.all([
@@ -1053,6 +1085,7 @@ function LessonViewerPage() {
                         >
                           {iframeSrc ? (
                             <iframe
+                              key={quizRetryKey}
                               src={iframeSrc}
                               title={q.title}
                               ref={(element) => {
@@ -1071,6 +1104,7 @@ function LessonViewerPage() {
                             />
                           ) : (
                             <iframe
+                              key={quizRetryKey}
                               srcDoc={iframeSrcDoc || ""}
                               title={q.title}
                               ref={(element) => {
@@ -1092,6 +1126,14 @@ function LessonViewerPage() {
                       </div>
                     )}
 
+                    {lastQuizResult?.quizId === q.id && (
+                      <div className={`rounded-xl border p-4 text-sm font-bold ${lastQuizResult.percentage >= (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-red-300 bg-red-50 text-red-800"}`}>
+                        نتيجتك: {lastQuizResult.score}/{lastQuizResult.total} ({lastQuizResult.percentage}%) — {lastQuizResult.percentage >= (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) ? "أحسنت، اجتزت الاختبار ويمكنك الانتقال للدرس التالي ✅" : `لم تجتز بعد (النجاح من ${quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage}%). راجع شرح الإجابات الصحيحة داخل الاختبار ثم أعد المحاولة.`}
+                        {lastQuizResult.percentage < (quizGating.enabled ? quizGating.passPercentage : q.completion_passing_percentage) && (
+                          <Button type="button" size="sm" className="ms-3" onClick={() => { setQuizRetryKey((k) => k + 1); setOpenQuizId(q.id); }}>إعادة المحاولة</Button>
+                        )}
+                      </div>
+                    )}
                     <QuizAttemptsSummary
                       attempts={quizAttempts.filter((a) => a.html_quiz_record_id === q.id)}
                     />
@@ -1348,6 +1390,7 @@ function LessonViewerPage() {
               <Link
                 to="/courses/$courseId/lessons/$lessonId"
                 params={{ courseId, lessonId: next.id }}
+                onClick={(e) => { if (currentGateBlocked) { e.preventDefault(); blockNext(); } }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#17275B] hover:bg-[#2455B8] text-white text-sm font-bold shadow-sm transition-all shrink-0"
               >
                 <span>الدرس التالي</span>
@@ -1419,6 +1462,7 @@ function LessonViewerPage() {
             <Link
               to="/courses/$courseId/lessons/$lessonId"
               params={{ courseId, lessonId: next.id }}
+              onClick={(e) => { if (currentGateBlocked) { e.preventDefault(); blockNext(); } }}
               className="inline-flex items-center justify-center gap-1 h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-sm active:scale-95 transition-all shrink-0"
               aria-label="الدرس التالي"
             >
@@ -1483,9 +1527,13 @@ function LessonViewerPage() {
             setSidebarOpen(false);
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          onSelectLesson={() => {
+          onSelectLesson={(targetId) => {
+            const curIdx = allLessons.findIndex((l) => l.id === lessonId);
+            const tgtIdx = allLessons.findIndex((l) => l.id === targetId);
+            if (currentGateBlocked && tgtIdx > curIdx) { blockNext(); return false; }
             setActiveSidebarQuizId(null);
             setSidebarOpen(false);
+            return true;
           }}
         />
       </aside>

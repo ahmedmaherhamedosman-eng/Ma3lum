@@ -56,7 +56,7 @@ interface Props {
   quizStatusMap?: QuizStatusMap;
   activeQuizId?: string | null;
   onSelectQuiz?: (quiz: SidebarQuizItem) => void;
-  onSelectLesson?: () => void;
+  onSelectLesson?: (lessonId: string) => boolean | void;
   onCollapseDesktop?: () => void;
 }
 
@@ -320,7 +320,7 @@ const Section = memo(function Section({
   quizStatusMap: QuizStatusMap;
   activeQuizId: string | null;
   onSelectQuiz?: (quiz: SidebarQuizItem) => void;
-  onSelectLesson?: () => void;
+  onSelectLesson?: (lessonId: string) => boolean | void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   if (lessons.length === 0) return null;
@@ -416,7 +416,7 @@ const Section = memo(function Section({
                   <Link
                     to="/courses/$courseId/lessons/$lessonId"
                     params={{ courseId, lessonId: l.id }}
-                    onClick={() => onSelectLesson?.()}
+                    onClick={(e) => { if (onSelectLesson?.(l.id) === false) e.preventDefault(); }}
                     className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-colors ${lessonRowClasses}`}
                   >
                     {rowContent}

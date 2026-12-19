@@ -88,6 +88,8 @@ function AdminCourses() {
     lessons_count: 0,
     is_published: false,
     certificate_requirement: "completion" as CertificateRequirement,
+    quiz_gating_enabled: false,
+    quiz_pass_percentage: 50,
     created_at: todayDateInput(),
   });
   const [certConfig, setCertConfig] = useState<CourseCertificateConfig>({
@@ -149,6 +151,8 @@ function AdminCourses() {
       lessons_count: 0,
       is_published: false,
       certificate_requirement: "completion",
+      quiz_gating_enabled: false,
+      quiz_pass_percentage: 50,
       created_at: todayDateInput(),
     });
     setCertConfig({
@@ -170,13 +174,15 @@ function AdminCourses() {
       toast.error("أدخل اسم الكورس");
       return;
     }
-    const { created_at: createdAtDate, ...restForm } = form;
+    const { created_at: createdAtDate, quiz_gating_enabled, quiz_pass_percentage, ...restForm } = form;
     const payload = {
       ...restForm,
       price: form.is_free ? 0 : form.price,
       ...(createdAtDate ? { created_at: new Date(`${createdAtDate}T12:00:00`).toISOString() } : {}),
-      certificate_config:
-        form.certificate_requirement === "none" ? null : (certConfig as unknown as Json),
+      certificate_config: {
+        ...(form.certificate_requirement === "none" ? {} : certConfig),
+        quiz_gating: { enabled: quiz_gating_enabled, pass_percentage: Math.min(100, Math.max(1, quiz_pass_percentage || 50)) },
+      } as unknown as Json,
     };
 
     let courseId = editingId;
@@ -218,6 +224,8 @@ function AdminCourses() {
       is_published: course.is_published,
       certificate_requirement: ((course as Course & { certificate_requirement?: CertificateRequirement })
         .certificate_requirement || "completion") as CertificateRequirement,
+      quiz_gating_enabled: ((course.certificate_config as any)?.quiz_gating?.enabled) === true,
+      quiz_pass_percentage: Number((course.certificate_config as any)?.quiz_gating?.pass_percentage) || 50,
       created_at: course.created_at ? course.created_at.slice(0, 10) : todayDateInput(),
     });
     const rawCert = (course.certificate_config as CourseCertificateConfig | null) || {};
@@ -656,6 +664,19 @@ function AdminCourses() {
                 </label>
               </div>
             )}
+            <div className="space-y-3 sm:col-span-2 rounded-2xl border border-border bg-muted/20 p-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={form.quiz_gating_enabled} onChange={(e) => setForm({ ...form, quiz_gating_enabled: e.target.checked })} className="rounded" />
+                <span className="text-sm font-bold">بوابة اختبار الدرس: لا انتقال للدرس التالي قبل اجتياز اختبار الدرس الحالي</span>
+              </label>
+              {form.quiz_gating_enabled && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Label>نسبة النجاح المطلوبة %</Label>
+                  <Input type="number" min={1} max={100} className="w-24" value={form.quiz_pass_percentage} onChange={(e) => setForm({ ...form, quiz_pass_percentage: Number(e.target.value) })} />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">إعداد خاص بهذا الكورس فقط. الدروس بدون اختبار لا تُقفل، والأدمن غير مقيد.</p>
+            </div>
             <div className="space-y-2 sm:col-span-2">
               <Label>التصنيفات</Label>
               {categories.length === 0 ? (

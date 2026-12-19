@@ -54,7 +54,7 @@ function VerifyCertificate() {
       const { data: cert } = await supabase
         .from("certificates")
         .select("*")
-        .eq("verification_code", code)
+        .eq("verification_code", code.trim().toUpperCase())
         .maybeSingle();
       if (!cert) {
         setLoading(false);
@@ -124,7 +124,7 @@ function VerifyCertificate() {
         <div className="text-6xl mb-4">❌</div>
         <h1 className="text-3xl font-bold mb-3">شهادة غير صالحة</h1>
         <p className="text-muted-foreground mb-2">
-          الكود <code className="bg-muted px-2 py-1 rounded font-mono text-sm">{code}</code>
+          الرقم <code className="bg-muted px-2 py-1 rounded font-mono text-sm">{code}</code>
         </p>
         <p className="text-muted-foreground mb-6">
           غير موجود في سجلاتنا. تأكد من نسخ الكود بالكامل.
@@ -251,7 +251,7 @@ function VerifyCertificate() {
               />
             )}
             <div className="flex-1 text-center md:text-start">
-              <p className="text-xs text-slate-500 mb-1">كود التحقق</p>
+              <p className="text-xs text-slate-500 mb-1">رقم الشهادة التأكيدي</p>
               <p className="font-mono text-sm font-bold text-slate-900 break-all mb-2">
                 {info.verification_code}
               </p>

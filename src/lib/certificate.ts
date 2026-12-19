@@ -121,263 +121,133 @@ function wrapArabicText(
   return lines.length > 0 ? lines : [text];
 }
 
-export async function generateCertificatePDF(
-  data: CertificateData
-): Promise<jsPDF> {
+
+// Adopted certificate design (Ahmed, 2026-12-19): navy/cyan/orange
+// geometric triangles, double frame, seal, academic supervisor signature,
+// serial number top corner + QR verification.
+const NAVY = "#082d78", BLUE = "#0878c9", CYAN = "#12b9ce", OR = "#f07812";
+
+function triangles(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, flipX: boolean, flipY: boolean) {
+  const polys: [string, number[][]][] = [
+    [NAVY, [[100,0],[100,52],[48,0]]], [BLUE, [[48,0],[100,52],[70,60]]],
+    [CYAN, [[48,0],[70,60],[24,0]]], [OR, [[100,52],[100,80],[70,60]]],
+    ["#f9a23a", [[70,60],[100,80],[82,90]]],
+  ];
+  ctx.save(); ctx.translate(x, y); ctx.scale((flipX?-1:1)*s/100, (flipY?-1:1)*s/100);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+  for (const [fill, pts] of polys) {
+    ctx.beginPath(); pts.forEach(([px,py],i)=> i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export async function generateCertificatePDF(data: CertificateData): Promise<jsPDF> {
   const { jsPDF: JsPDF } = await import("jspdf");
   const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
-
-  const cfg = data.config ?? {};
-  const theme = CERTIFICATE_THEMES[cfg.theme || "royal_blue"] ?? CERTIFICATE_THEMES.royal_blue;
-  const titleText = cfg.title?.trim() || "شهادة إتمام كورس";
-  const subtitleText = cfg.subtitle?.trim() || "CERTIFICATE OF COMPLETION";
-  const bodyText = cfg.body_text?.trim() || "تُمنح هذه الشهادة تقديراً لإتمامه بنجاح متطلبات كورس";
-  const sigName = cfg.signature_name?.trim() || data.instructor || "منصة معلوم";
-  const sigTitle = cfg.signature_title?.trim() || "مدرّب الكورس";
-  const showScore = cfg.show_score !== false;
-
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   if (typeof document !== "undefined" && "fonts" in document) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Continue even if font readiness check fails
-    }
+    try { await document.fonts.ready; } catch { /* continue */ }
   }
-
-  // High-resolution offscreen canvas (A4 landscape ~210 DPI)
-  const CW = 2480;
-  const CH = 1754;
+  const CW = 2480, CH = 1754;
   const canvas = document.createElement("canvas");
-  canvas.width = CW;
-  canvas.height = CH;
+  canvas.width = CW; canvas.height = CH;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return doc;
 
-  if (!ctx) {
-    return doc;
-  }
+  const bg = ctx.createRadialGradient(CW/2, CH*0.45, 200, CW/2, CH*0.45, CW*0.75);
+  bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#f3f8ff");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 7; ctx.strokeRect(45, 45, CW-90, CH-90);
+  ctx.strokeStyle = OR; ctx.lineWidth = 2.5; ctx.strokeRect(65, 65, CW-130, CH-130);
+  triangles(ctx, CW-45, 45, 590, true, false);
+  triangles(ctx, 45, CH-45, 590, false, true);
 
-  // 1. Background gradient
-  const grad = ctx.createLinearGradient(0, 0, 0, CH);
-  grad.addColorStop(0, theme.bgTop);
-  grad.addColorStop(1, theme.bgBottom);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CW, CH);
+  // Serial (verification number)
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.fillStyle = "#61728d"; ctx.font = "600 30px 'Cairo', sans-serif";
+  ctx.fillText("رقم الشهادة", CW-160, 140);
+  ctx.direction = "ltr"; ctx.fillStyle = NAVY; ctx.font = "800 34px 'Cairo', sans-serif";
+  ctx.fillText(data.verificationCode, CW-160, 185);
 
-  // 2. Top & bottom luxury accent bars
-  ctx.fillStyle = theme.primary;
-  ctx.fillRect(0, 0, CW, 24);
-  ctx.fillStyle = theme.accent;
-  ctx.fillRect(0, CH - 24, CW, 24);
+  const logo = (await loadImage("/logo.png")) || (await loadImage("/certificate-logo.jpg"));
+  if (logo) ctx.drawImage(logo, CW/2-150, 105, 300, 300);
 
-  // 3. Outer & inner decorative borders
-  ctx.strokeStyle = theme.primary;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(72, 72, CW - 144, CH - 144);
+  ctx.textAlign = "center"; ctx.direction = "rtl";
+  ctx.fillStyle = OR; ctx.font = "700 32px 'Cairo', sans-serif";
+  ctx.fillText("تقديراً للتميز والإنجاز العلمي", CW/2, 460);
+  ctx.fillStyle = NAVY; ctx.font = "700 150px 'Amiri', 'Cairo', serif";
+  ctx.fillText("شهادة إتمام", CW/2, 620);
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(CW/2-420, 665); ctx.lineTo(CW/2-40, 665);
+  ctx.moveTo(CW/2+40, 665); ctx.lineTo(CW/2+420, 665); ctx.stroke();
+  ctx.save(); ctx.translate(CW/2, 665); ctx.rotate(Math.PI/4);
+  ctx.fillStyle = OR; ctx.fillRect(-14,-14,28,28); ctx.restore();
 
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(94, 94, CW - 188, CH - 188);
+  ctx.fillStyle = "#61728d"; ctx.font = "500 42px 'Cairo', sans-serif";
+  ctx.fillText("تشهد منصة معلوم بأن", CW/2, 745);
+  ctx.fillStyle = NAVY; ctx.font = "700 120px 'Amiri', 'Cairo', serif";
+  ctx.fillText(data.studentName || "طالب معلوم", CW/2, 885);
+  const grad = ctx.createLinearGradient(CW/2-700, 0, CW/2+700, 0);
+  grad.addColorStop(0, "transparent"); grad.addColorStop(.5, OR); grad.addColorStop(1, "transparent");
+  ctx.strokeStyle = grad; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(CW/2-700, 925); ctx.lineTo(CW/2+700, 925); ctx.stroke();
 
-  // Corner ornaments
-  const corners = [
-    [94, 94, 1, 1],
-    [CW - 94, 94, -1, 1],
-    [94, CH - 94, 1, -1],
-    [CW - 94, CH - 94, -1, -1],
-  ] as const;
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 5;
-  for (const [cx, cy, dx, dy] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + dy * 75);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx + dx * 75, cy);
-    ctx.stroke();
-  }
+  ctx.fillStyle = "#3a4f73"; ctx.font = "500 38px 'Cairo', sans-serif";
+  ctx.fillText("قد أتمّ بنجاح متطلبات البرنامج التدريبي، وأظهر التزاماً ومشاركة فاعلة", CW/2, 1000);
+  ctx.fillText("ورغبة جادة في اكتساب المعرفة وتطوير المهارات", CW/2, 1055);
+  ctx.fillStyle = BLUE; ctx.font = "700 76px 'Amiri', 'Cairo', serif";
+  const lines = wrapArabicText(ctx, data.courseTitle, CW-700).slice(0,2);
+  lines.forEach((l,i)=> ctx.fillText(`◆ ${l} ◆`, CW/2, 1165+i*85));
 
-  // 4. Logo (top center)
-  const logoImg =
-    (await loadImage("/certificate-logo.jpg")) || (await loadImage("/logo.png"));
-  if (logoImg) {
-    const logoSize = 210;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(CW / 2 - logoSize / 2, 130, logoSize, logoSize, 28);
-    ctx.clip();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(CW / 2 - logoSize / 2, 130, logoSize, logoSize);
-    ctx.drawImage(logoImg, CW / 2 - logoSize / 2, 130, logoSize, logoSize);
-    ctx.restore();
-
-    ctx.strokeStyle = theme.accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(CW / 2 - logoSize / 2, 130, logoSize, logoSize, 28);
-    ctx.stroke();
-  }
-
-  // 5. Title & Subtitle
-  ctx.textAlign = "center";
-  ctx.direction = "ltr";
-  ctx.fillStyle = theme.accent;
-  ctx.font = "700 28px 'Cairo', sans-serif";
-  ctx.fillText(subtitleText.toUpperCase(), CW / 2, 395);
-
-  ctx.direction = "rtl";
-  ctx.fillStyle = theme.primary;
-  ctx.font = "700 84px 'Amiri', 'Cairo', serif";
-  ctx.fillText(titleText, CW / 2, 490);
-
-  // Golden divider
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(CW / 2 - 220, 528);
-  ctx.lineTo(CW / 2 + 220, 528);
-  ctx.stroke();
-
-  // 6. Presenter line
-  ctx.fillStyle = "#475569";
-  ctx.font = "500 38px 'Cairo', sans-serif";
-  ctx.fillText("تُمنح هذه الشهادة إلى الطالب / الطالبة", CW / 2, 610);
-
-  // 7. Student Name (distinct calligraphic/serif bold)
-  ctx.fillStyle = theme.primary;
-  ctx.font = "700 104px 'Amiri', 'Cairo', serif";
-  ctx.fillText(data.studentName || "طالب معلوم", CW / 2, 745);
-
-  // Name underline
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(CW / 2 - 420, 785);
-  ctx.lineTo(CW / 2 + 420, 785);
-  ctx.stroke();
-
-  // 8. Body text & Course Title
-  ctx.fillStyle = "#334155";
-  ctx.font = "500 38px 'Cairo', sans-serif";
-  ctx.fillText(bodyText, CW / 2, 875);
-
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "800 58px 'Cairo', sans-serif";
-  const courseLines = wrapArabicText(ctx, `« ${data.courseTitle} »`, CW - 480);
-  courseLines.slice(0, 2).forEach((line, idx) => {
-    ctx.fillText(line, CW / 2, 975 + idx * 74);
+  const y0 = lines.length>1 ? 1330 : 1250;
+  const cells: [string,string,string][] = [
+    ["مدة البرنامج", data.durationMinutes ? `${Math.round(data.durationMinutes/60*10)/10} ساعة تدريبية` : "—— ساعة تدريبية", CYAN],
+    ["تاريخ الإصدار", formatArabicDate(data.issuedAt), OR],
+    ["التقدير", typeof data.quizScore === "number" ? `اجتياز بنجاح ${data.quizScore}%` : "اجتياز بنجاح", NAVY],
+  ];
+  cells.forEach(([label, value, color], i) => {
+    const x = CW/2 + (1-i)*470 - 215;
+    ctx.fillStyle = "#f6faff"; ctx.strokeStyle = "#d7e2f2"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x, y0, 430, 120, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color; ctx.fillRect(x, y0, 430, 8);
+    ctx.fillStyle = "#61728d"; ctx.font = "600 30px 'Cairo', sans-serif";
+    ctx.fillText(label, x+215, y0+48);
+    ctx.fillStyle = NAVY; ctx.font = "800 36px 'Cairo', sans-serif";
+    ctx.fillText(value, x+215, y0+95);
   });
 
-  // 9. Meta pills (Level, Duration, Score)
-  const metaItems: string[] = [];
-  if (data.level) metaItems.push(`المستوى: ${data.level}`);
-  if (data.durationMinutes && data.durationMinutes > 0) {
-    const hrs = Math.round((data.durationMinutes / 60) * 10) / 10;
-    metaItems.push(`المدة: ${hrs} ساعة`);
-  }
-  if (showScore && typeof data.quizScore === "number") {
-    metaItems.push(`الدرجة: ${data.quizScore}%`);
-  }
+  // Signature (left, as design)
+  ctx.fillStyle = OR; ctx.font = "700 34px 'Cairo', sans-serif";
+  ctx.fillText("المشرف الأكاديمي", 430, CH-215);
+  ctx.fillStyle = NAVY; ctx.font = "700 64px 'Amiri', 'Cairo', serif";
+  ctx.fillText("أحمد ماهر عثمان", 430, CH-140);
+  ctx.strokeStyle = "#8a9bb8"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(200, CH-115); ctx.lineTo(660, CH-115); ctx.stroke();
 
-  if (metaItems.length > 0) {
-    const metaStr = metaItems.join("   •   ");
-    ctx.font = "700 30px 'Cairo', sans-serif";
-    const textW = ctx.measureText(metaStr).width + 90;
-    const pillY = courseLines.length > 1 ? 1095 : 1040;
-    ctx.fillStyle = theme.badgeBg;
-    ctx.beginPath();
-    ctx.roundRect(CW / 2 - textW / 2, pillY, textW, 64, 32);
-    ctx.fill();
-    ctx.fillStyle = theme.badgeText;
-    ctx.fillText(metaStr, CW / 2, pillY + 43);
-  }
+  // Seal (center)
+  const sx = CW/2, sy = CH-185;
+  ctx.beginPath(); ctx.arc(sx, sy, 125, 0, Math.PI*2); ctx.fillStyle = BLUE; ctx.fill();
+  ctx.beginPath(); ctx.arc(sx, sy, 108, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.strokeStyle = OR; ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = NAVY; ctx.font = "800 30px 'Cairo', sans-serif";
+  ctx.fillText("منصة معلوم", sx, sy-28);
+  ctx.fillStyle = OR; ctx.font = "700 26px 'Cairo', sans-serif";
+  ctx.fillText("اكتشف • طوّر • تواصل", sx, sy+18);
+  ctx.fillStyle = NAVY; ctx.font = "700 24px 'Cairo', sans-serif";
+  ctx.fillText("شهادة معتمدة", sx, sy+58);
 
-  // 10. Footer: Signature (Right), Seal (Center), QR + Date (Left)
-  const footerLineY = 1440;
-
-  // Right block: Instructor / Signatory
-  ctx.strokeStyle = "#94A3B8";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(CW - 680, footerLineY);
-  ctx.lineTo(CW - 220, footerLineY);
-  ctx.stroke();
-
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "700 38px 'Amiri', 'Cairo', serif";
-  ctx.fillText(sigName, CW - 450, footerLineY - 26);
-
-  ctx.fillStyle = "#64748B";
-  ctx.font = "600 28px 'Cairo', sans-serif";
-  ctx.fillText(sigTitle, CW - 450, footerLineY + 48);
-
-  // Center block: Official Gold Seal
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(CW / 2, footerLineY - 20, 96, 0, Math.PI * 2);
-  ctx.fillStyle = theme.badgeBg;
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = theme.accent;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(CW / 2, footerLineY - 20, 78, 0, Math.PI * 2);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = theme.primary;
-  ctx.stroke();
-
-  ctx.fillStyle = theme.primary;
-  ctx.font = "800 32px 'Cairo', sans-serif";
-  ctx.fillText("شهادة معتمدة", CW / 2, footerLineY - 24);
-  ctx.fillStyle = theme.accent;
-  ctx.font = "700 24px 'Cairo', sans-serif";
-  ctx.fillText("منصة مَعلوم", CW / 2, footerLineY + 14);
-  ctx.restore();
-
-  // Left block: Issue Date + QR Code
-  ctx.strokeStyle = "#94A3B8";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(220, footerLineY);
-  ctx.lineTo(680, footerLineY);
-  ctx.stroke();
-
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "700 34px 'Cairo', sans-serif";
-  ctx.fillText(formatArabicDate(data.issuedAt), 450, footerLineY - 26);
-
-  ctx.fillStyle = "#64748B";
-  ctx.font = "600 28px 'Cairo', sans-serif";
-  ctx.fillText("تاريخ الإصدار", 450, footerLineY + 48);
-
+  // QR verification (right)
   try {
     const { default: QRCode } = await import("qrcode");
-    const qrDataUrl = await QRCode.toDataURL(verifyUrl(data.verificationCode), {
-      width: 220,
-      margin: 1,
-      color: { dark: theme.primary, light: "#ffffff" },
-    });
-    const qrImg = await loadImage(qrDataUrl);
-    if (qrImg) {
-      ctx.drawImage(qrImg, 180, 1210, 175, 175);
-    }
-  } catch {
-    // QR generation failed — silent fallback
-  }
+    const url = await QRCode.toDataURL(verifyUrl(data.verificationCode), { width: 220, margin: 1, color: { dark: NAVY, light: "#ffffff" } });
+    const img = await loadImage(url);
+    if (img) ctx.drawImage(img, CW-360, CH-330, 200, 200);
+  } catch { /* silent */ }
+  ctx.fillStyle = "#61728d"; ctx.font = "600 26px 'Cairo', sans-serif";
+  ctx.fillText("امسح للتحقق من الشهادة", CW-260, CH-95);
 
-  // Verification code footer
-  ctx.direction = "ltr";
-  ctx.fillStyle = "#64748B";
-  ctx.font = "600 24px 'Cairo', sans-serif";
-  ctx.fillText(
-    `Verification Code: ${data.verificationCode}`,
-    CW / 2,
-    CH - 64
-  );
-
-  const imgData = canvas.toDataURL("image/png");
-  doc.addImage(imgData, "PNG", 0, 0, W, H);
+  doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, W, H);
   return doc;
 }
 

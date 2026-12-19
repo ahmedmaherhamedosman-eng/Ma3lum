@@ -25,17 +25,8 @@ export default function BookingSummaryCard({ pkg }: Props) {
         <div className="font-medium">{pkg.sessions_count}</div>
         <div className="text-muted-foreground">مدة الحصة</div>
         <div className="font-medium">{pkg.duration_minutes} دقيقة</div>
-        <div className="text-muted-foreground">الخصم</div>
-        <div className="font-medium">{pkg.discount_percent ? `${pkg.discount_percent}%` : '—'}</div>
       </div>
 
-      <div className="mt-4">
-        <div className="text-sm text-muted-foreground">السعر الحالي</div>
-        <div className="flex items-baseline gap-3">
-          <div className="text-3xl font-extrabold">{pkg.price} <span className="text-sm">ر.س</span></div>
-          {pkg.old_price && <div className="text-sm text-muted-foreground line-through">{pkg.old_price} ر.س</div>}
-        </div>
-      </div>
 
       {Array.isArray(pkg.feature_list) && pkg.feature_list.length > 0 && (
         <div className="mt-4">

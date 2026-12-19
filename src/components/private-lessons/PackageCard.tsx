@@ -57,7 +57,7 @@ export default function PackageCard({ pkg }:{pkg:Package}){
     try{
       try { localStorage.setItem('selectedPackageId', pkg.id) } catch (e) {}
       setSelectedPackage(pkg.id)
-      navigate({ to: pkg.direct_booking ? '/private-lessons/checkout' : '/private-lessons/confirm', search: { packageId: pkg.id } })
+      navigate({ to: '/private-lessons/checkout', search: { packageId: pkg.id } })
     }catch(e:any){ setError(e?.message || 'حدث خطأ أثناء المتابعة') }
     finally{ setLoading(false) }
   }
@@ -207,7 +207,7 @@ export default function PackageCard({ pkg }:{pkg:Package}){
             aria-label={`احجز الآن ${pkg.name}`}
             className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-l from-amber-500 to-orange-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-amber-500/25 transition-all hover:from-amber-600 hover:to-orange-600 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3B91] focus-visible:ring-offset-2 disabled:opacity-50"
           >
-            <span>{loading ? 'جاري المعالجة...' : 'احجز وادفع الآن'}</span>
+            <span>{loading ? 'جاري المعالجة...' : 'اختر موعد الحصة'}</span>
             {!loading && <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />}
           </button>
 

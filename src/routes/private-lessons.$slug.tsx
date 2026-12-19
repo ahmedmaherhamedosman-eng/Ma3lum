@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, Clock3, HelpCircle, Star, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import BookingButton from "@/components/booking/BookingButton";
+import SessionDateTimePicker, { formatArabicDate, formatArabicTime } from "@/components/private-lessons/SessionDateTimePicker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +19,7 @@ function PrivateLessonPackageDetails() {
   const { slug } = Route.useParams();
   const [pkg, setPkg] = useState<PrivateLessonPackage | null>(null);
   const [teachers, setTeachers] = useState<PrivateLessonTeacher[]>([]);
-  const [subject, setSubject] = useState("رياضيات");
+  const [subject, setSubject] = useState("");
   const [teacherId, setTeacherId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -62,7 +62,6 @@ function PrivateLessonPackageDetails() {
     return <div className="py-20 text-center text-muted-foreground">الباقة غير متاحة حالياً.</div>;
   }
 
-  const checkoutHref = `/private-lessons/checkout?packageId=${pkg.id}&subject=${encodeURIComponent(subject)}&teacherId=${teacherId}&date=${date}&time=${time}`;
 
   return (
     <div className="py-12 lg:py-16">
@@ -78,7 +77,7 @@ function PrivateLessonPackageDetails() {
             <div className="grid sm:grid-cols-2 gap-3 mb-5 text-sm">
               <Meta icon={<Clock3 className="h-4 w-4" />} text={`مدة الحصة: ${pkg.duration_minutes} دقيقة`} />
               <Meta icon={<Users className="h-4 w-4" />} text={`عدد الحصص: ${pkg.sessions_count}`} />
-              <Meta icon={<Star className="h-4 w-4" />} text={`التوفير: ${pkg.discount_percent}%`} />
+              <Meta icon={<Star className="h-4 w-4" />} text="تأكيد الموعد عبر واتساب" />
               <Meta icon={<CalendarDays className="h-4 w-4" />} text={`المقاعد المتبقية: ${pkg.seats_remaining ?? "غير محدود"}`} />
             </div>
 
@@ -125,42 +124,20 @@ function PrivateLessonPackageDetails() {
           <section className="rounded-3xl border border-border bg-card p-6 h-fit sticky top-20">
             <h2 className="text-xl font-bold text-foreground mb-4">احجز هذه الباقة</h2>
 
-            <div className="space-y-3">
-              <Field label="اختيار المادة">
+            <div className="space-y-3 mb-4">
+              <Field label="المادة (اختياري)">
                 <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
               </Field>
-              <Field label="اختيار المعلم">
-                <select
-                  value={teacherId}
-                  onChange={(e) => setTeacherId(e.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  {teachers.map((teacher) => (
-                    <option key={teacher.id} value={teacher.id}>
-                      {teacher.full_name} - {teacher.teaching_subject}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="اختيار التاريخ">
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              </Field>
-              <Field label="اختيار الوقت">
-                <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-              </Field>
             </div>
-
-            <div className="rounded-xl bg-muted/40 border border-border p-3 my-4">
-              <p className="text-xs text-muted-foreground">السعر</p>
-              <p className="text-3xl font-extrabold text-foreground">{pkg.price} <span className="text-sm">ر.س</span></p>
-            </div>
-
-            <BookingButton pkgId={pkg.id} title={pkg.name} price={pkg.price} directBooking={pkg.direct_booking}>
-              <span className={`w-full block text-center py-3.5 font-bold ${"text-white"}`}>
-                احجز الآن
-              </span>
-            </BookingButton>
-
+            <SessionDateTimePicker date={date} time={time} onDate={setDate} onTime={setTime} />
+            <a
+              href={date && time ? `https://wa.me/201060990370?text=${encodeURIComponent(`السلام عليكم، أريد تأكيد حجز حصة في منصة معلوم.\nالباقة: ${pkg.name}${subject.trim() ? `\nالمادة: ${subject.trim()}` : ""}\nالتاريخ: ${formatArabicDate(date)} (${date})\nالوقت: ${formatArabicTime(time)}\nبرجاء تأكيد الموعد. شكرًا لكم.`)}` : undefined}
+              target="_blank" rel="noopener noreferrer" aria-disabled={!date || !time}
+              onClick={(e) => { if (!date || !time) e.preventDefault(); }}
+              className={`mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full px-5 py-3.5 font-extrabold text-white shadow-md transition ${date && time ? "bg-[#25D366] hover:brightness-95" : "cursor-not-allowed bg-slate-400 opacity-70"}`}
+            >
+              {date && time ? "تأكيد الحصة عبر واتساب" : "اختر التاريخ والوقت أولًا"}
+            </a>
             <Link to="/private-lessons" className="mt-3 block text-center text-sm text-primary hover:underline">العودة إلى جميع الباقات</Link>
           </section>
         </div>

@@ -242,10 +242,17 @@ export async function generateCertificatePDF(data: CertificateData): Promise<jsP
     const { default: QRCode } = await import("qrcode");
     const url = await QRCode.toDataURL(verifyUrl(data.verificationCode), { width: 220, margin: 1, color: { dark: NAVY, light: "#ffffff" } });
     const img = await loadImage(url);
-    if (img) ctx.drawImage(img, CW-360, CH-330, 200, 200);
+    if (img) {
+      // White backing card so the QR stays clearly visible/scannable
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#d7e2f2"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(CW-415, CH-405, 300, 300, 18); ctx.fill(); ctx.stroke();
+      ctx.drawImage(img, CW-390, CH-380, 250, 250);
+    }
   } catch { /* silent */ }
-  ctx.fillStyle = "#61728d"; ctx.font = "600 26px 'Cairo', sans-serif";
-  ctx.fillText("امسح للتحقق من الشهادة", CW-260, CH-95);
+  ctx.fillStyle = NAVY; ctx.font = "800 28px 'Cairo', sans-serif";
+  ctx.fillText("امسح للتحقق من الشهادة", CW-265, CH-72);
+  ctx.direction = "ltr"; ctx.fillStyle = "#61728d"; ctx.font = "600 22px 'Cairo', sans-serif";
+  ctx.fillText(data.verificationCode, CW-265, CH-42);
 
   doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, W, H);
   return doc;

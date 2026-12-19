@@ -16,7 +16,7 @@ export const Route = createFileRoute("/quizzes/")({
   component: QuizzesIndex,
 });
 
-type Quiz = Tables<"html_quizzes">;
+type Quiz = Tables<"html_quizzes"> & { course_title?: string };
 
 const CATEGORIES: Record<string, string> = {
   general: "عام",
@@ -49,7 +49,15 @@ function QuizzesIndex() {
         .eq("is_published", true)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
-      setQuizzes(data || []);
+      if (data && data.length > 0) {
+        setQuizzes(data);
+      } else {
+        // RLS hides paid lesson-quiz content from visitors, so the live query
+        // returns 0 rows for them. Fall back to a metadata-only snapshot
+        // (titles/courses, no questions) linking to each quiz's course.
+        const snapshot = (await import("@/data/publishedQuizzes.json")).default as unknown as Quiz[];
+        setQuizzes(snapshot);
+      }
       setLoading(false);
     };
     load();
@@ -161,13 +169,13 @@ function QuizzesIndex() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((q) => {
+            {filtered.slice(0, 60).map((q) => {
               const diff = DIFF_LABEL[q.difficulty] || DIFF_LABEL.medium;
               return (
                 <Link
                   key={q.id}
-                  to="/quizzes/$quizId"
-                  params={{ quizId: q.id }}
+                  to={q.course_title && q.course_id ? "/courses/$courseId" : "/quizzes/$quizId"}
+                  params={(q.course_title && q.course_id ? { courseId: q.course_id } : { quizId: q.id }) as never}
                   className="group bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-lg transition-all"
                 >
                   <div className="relative h-36 bg-gradient-to-br from-primary/20 to-accent/10 overflow-hidden">
@@ -187,13 +195,13 @@ function QuizzesIndex() {
                     )}
                     <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
                       <span className="text-muted-foreground">
-                        {CATEGORIES[q.category] || q.category}
+                        {q.course_title || CATEGORIES[q.category] || q.category}
                       </span>
                       <span className="text-muted-foreground">⏱ {q.estimated_minutes} د</span>
                     </div>
                     <div className="pt-1">
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-primary group-hover:gap-2 transition-all">
-                        ابدأ الاختبار ←
+                        {q.course_title ? "افتح الكورس ←" : "ابدأ الاختبار ←"}
                       </span>
                     </div>
                   </div>
